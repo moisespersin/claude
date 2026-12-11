@@ -43,13 +43,13 @@ header img{position:absolute;left:462px;top:14px;width:436px;opacity:.28}
 .nota b{font-weight:700;color:#7d838d}.nota b.v{color:#2b2f38}
 .thead{position:absolute;left:62px;top:504px;width:741px;height:26px;background:#1f232c;border-radius:15px 15px 0 0;color:#fff;font-size:16px;line-height:26px}
 .thead .bolt{position:absolute;left:-3px;top:-4px;width:34px;height:34px}
-.thead .p{position:absolute;left:46px}.thead .vv{position:absolute;left:515px}.thead .ck{position:absolute;left:712px}
+.thead .p{position:absolute;left:46px}.thead .pp{position:absolute;left:128px}.thead .vv{position:absolute;left:515px}.thead .ck{position:absolute;left:712px}
 .row{position:absolute;left:63px;width:740px;height:25px}
 .row .n{position:absolute;left:0;width:507px;height:25px;background:#eceff2;border-radius:4px;font-size:14px;line-height:25px;padding-left:14px}
 .row .val{position:absolute;left:510px;width:178px;height:25px;background:#454a56;border-radius:4px;color:#fff;font-size:15px;line-height:25px;padding-left:9px;white-space:nowrap}
 .row .val:before{content:"R$";color:#9aa0ab;font-size:11px;margin-right:8px}
 .row .o{position:absolute;left:707px;top:0;width:26px;height:26px;border:1px solid #e3e5e8;border-radius:50%}
-.row.tot .n,.row.tot .val{font-weight:700}
+.row .et{position:absolute;left:45px;font-weight:700;color:#8f959f}.row .pr{position:absolute;left:127px}.row.tot .pr{left:14px}.row.tot .n,.row.tot .val{font-weight:700}
 .t-et{position:absolute;left:63px;width:740px;height:26px;background:#8f959f;color:#fff;font-size:14px;line-height:26px;border-radius:15px 15px 0 0}
 .c1{position:absolute;left:18px}.c2{position:absolute;left:92px}.c3{position:absolute;left:520px}.c4{position:absolute;left:610px}
 .pl{position:absolute;left:63px;width:740px;height:25px;background:#eceff2;border-radius:4px;font-size:14px;line-height:25px}
@@ -71,7 +71,7 @@ def foot(): return '<div class="assin"><b>Moisés Pereira da Silva</b><small>CIR
 
 def pagina(p):
     d,m,a = p["data"]; its=p["itens"]
-    rows=''.join(f'<div class="row" style="top:{545+37*i}px"><div class="n" contenteditable>{E(n)}</div><div class="val" contenteditable>{E(v)}</div><div class="o"></div></div>' for i,(n,v) in enumerate(its))
+    rows=''.join(f'<div class="row" style="top:{545+37*i}px"><div class="n"><span class="et">{i+1}</span><span class="pr" contenteditable>{E(n)}</span></div><div class="val" contenteditable>{E(v)}</div><div class="o"></div></div>' for i,(n,v) in enumerate(its))
     ytot=545+37*len(its); ynote=ytot+25+34
     p1=f'''<section class="sheet">{head()}
 <div class="titulo" style="top:281px">IDENTIFICAÇÃO</div>
@@ -79,24 +79,17 @@ def pagina(p):
 <div class="lab" style="left:64px;top:359px">Data do <b>Orçamento</b></div>
 <div class="data" style="left:229px;top:359px;width:174px"><span contenteditable>{d}</span><i></i><span contenteditable>{m}</span><i></i><span contenteditable>{a}</span></div>
 <div class="nota" style="left:417px;top:362px">Qualquer proposta de tratamento possui validade de <b contenteditable>{E(p["validade"])}</b>.</div>
-<div class="titulo" style="top:462px">ORÇAMENTO</div>
-<div class="thead">{BOLT}<span class="p">Procedimento</span><span class="vv">Valor</span><span class="ck">✓</span></div>
+<div class="titulo" style="top:462px">PLANO DE INVESTIMENTO</div>
+<div class="thead">{BOLT}<span class="p">Etapa</span><span class="pp">Procedimento</span><span class="vv">Valor</span><span class="ck">✓</span></div>
 {rows}
-<div class="row tot" style="top:{ytot}px"><div class="n">Investimento</div><div class="val total">0,00</div><div class="o"></div></div>
+<div class="row tot" style="top:{ytot}px"><div class="n"><span class="pr">Investimento</span></div><div class="val total">0,00</div><div class="o"></div></div>
 <div class="nota" style="left:63px;top:{ynote}px">Os valores de investimento acima citados possuem modalidades de pagamentos<br><b class="v">à vista</b> ou no <b class="v">cartão de crédito</b> em <b class="v">até 12x, com acréscimo</b> das taxas da operadora.</div>
-{foot()}</section>'''
-    pl=''.join(f'<div class="pl" style="top:{357+37*i}px"><span class="c1">{i+1}</span><span class="c2" contenteditable>{E(n)}</span><span class="c3" contenteditable>1</span><span class="c4" contenteditable>—</span></div>' for i,(n,v) in enumerate(its))
-    yo=357+37*len(its)+60
-    p2=f'''<section class="sheet">{head()}
-<div class="titulo" style="top:281px">PLANO DE TRATAMENTO</div>
-<div class="t-et" style="top:319px"><span class="c1">Etapa</span><span class="c2">Procedimento</span><span class="c3">Sessões</span><span class="c4">Intervalo</span></div>
-{pl}
-<div class="titulo" style="top:{yo}px">OBSERVAÇÕES</div>
-<ul class="obs" style="top:{yo+48}px" contenteditable><li>As etapas e os intervalos podem ser ajustados conforme a avaliação clínica e a resposta do paciente.</li><li>Procedimentos não listados neste documento não estão incluídos.</li></ul>
+<div class="titulo" style="top:{ynote+82}px">OBSERVAÇÕES</div>
+<ul class="obs" style="top:{ynote+128}px" contenteditable><li>As etapas e os intervalos podem ser ajustados conforme a avaliação clínica e a resposta do paciente.</li><li>Procedimentos não listados neste documento não estão incluídos.</li></ul>
 {foot()}</section>'''
     return f'''<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Orçamento – {E(p["nome"])}</title><style>{CSS}</style></head><body>
 <div class="hint">Clique nos textos para editar · o total é somado sozinho</div>
-{p1}{p2}
+{p1}
 <script>
 const n=s=>parseFloat(s.replace(/\\./g,'').replace(',','.'))||0;
 function calc(){{let t=0;document.querySelectorAll('.row:not(.tot) .val').forEach(c=>t+=n(c.textContent));
