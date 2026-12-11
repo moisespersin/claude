@@ -4,13 +4,13 @@ import html, subprocess, sys, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 PACIENTES = [
-  dict(nome="Fabiana Domingos da Silva", data=("11","12","2026"), validade="45 dias", itens=[
+  dict(nome="Fabiana Domingos da Silva", data=("11","12","2026"), validade="30 dias", itens=[
     ("Preenchimento de Mento e Pré-Jowl (3 ml)", "2.400,00"),
     ("Preenchimento Labial (1 ml)", "900,00"),
     ("Preenchimento de Mandíbula (3 ml)", "2.400,00"),
-    ("Botox", "900,00"),
+    ("Botox (3 regiões)", "900,00"),
     ("Preenchimento de Olheiras e Pré-maxila (1 ml)", "800,00")]),
-  dict(nome="Ryan Bezerra", data=("25","05","2026"), validade="45 dias", itens=[
+  dict(nome="Ryan Bezerra", data=("25","05","2026"), validade="30 dias", itens=[
     ("Preenchimento de Mandíbula (4 ml)", "2.800,00"),
     ("Preenchimento de Olheiras (1 ml)", "700,00"),
     ("Preenchimento de Mento (1 ml)", "700,00"),
