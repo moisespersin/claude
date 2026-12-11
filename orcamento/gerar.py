@@ -46,7 +46,7 @@ header img{position:absolute;left:462px;top:14px;width:436px;opacity:.28}
 .thead .p{position:absolute;left:46px}.thead .pp{position:absolute;left:128px}.thead .vv{position:absolute;left:515px}.thead .ck{position:absolute;left:712px}
 .row{position:absolute;left:63px;width:740px;height:25px}
 .row .n{position:absolute;left:0;width:507px;height:25px;background:#eceff2;border-radius:4px;font-size:14px;line-height:25px;padding-left:14px}
-.row .val{position:absolute;left:510px;width:178px;height:25px;background:#454a56;border-radius:4px;color:#fff;font-size:15px;line-height:25px;padding-left:9px;white-space:nowrap}
+.row .val{position:absolute;left:510px;width:230px;height:25px;background:#454a56;border-radius:4px;color:#fff;font-size:15px;line-height:25px;padding-left:9px;white-space:nowrap}
 .row .val:before{content:"R$";color:#9aa0ab;font-size:11px;margin-right:8px}
 .row .o{position:absolute;left:707px;top:0;width:26px;height:26px;border:1px solid #e3e5e8;border-radius:50%}
 .row .et{position:absolute;left:45px;font-weight:700;color:#8f959f}.row .pr{position:absolute;left:127px}.row.tot .pr{left:14px}.row.tot .n,.row.tot .val{font-weight:700}
@@ -71,8 +71,8 @@ def foot(): return '<div class="assin"><b>Moisés Pereira da Silva</b><small>CIR
 
 def pagina(p):
     d,m,a = p["data"]; its=p["itens"]
-    rows=''.join(f'<div class="row" style="top:{545+37*i}px"><div class="n"><span class="et">{i+1}</span><span class="pr" contenteditable>{E(n)}</span></div><div class="val" contenteditable>{E(v)}</div><div class="o"></div></div>' for i,(n,v) in enumerate(its))
-    ytot=545+37*len(its); ynote=ytot+25+34
+    rows=''.join(f'<div class="row" style="top:{545+37*i}px"><div class="n"><span class="et">{i+1}</span><span class="pr" contenteditable>{E(n)}</span></div><div class="val" contenteditable>{E(v)}</div></div>' for i,(n,v) in enumerate(its))
+    ytot=545+37*len(its); ynote=ytot+25+18
     p1=f'''<section class="sheet">{head()}
 <div class="titulo" style="top:281px">IDENTIFICAÇÃO</div>
 <div class="lab" style="left:64px;top:321px">Paciente</div><div class="campo" style="left:160px;top:321px;width:645px" contenteditable>{E(p["nome"])}</div>
@@ -80,12 +80,12 @@ def pagina(p):
 <div class="data" style="left:229px;top:359px;width:174px"><span contenteditable>{d}</span><i></i><span contenteditable>{m}</span><i></i><span contenteditable>{a}</span></div>
 <div class="nota" style="left:417px;top:362px">Qualquer proposta de tratamento possui validade de <b contenteditable>{E(p["validade"])}</b>.</div>
 <div class="titulo" style="top:462px">PLANO DE INVESTIMENTO</div>
-<div class="thead">{BOLT}<span class="p">Etapa</span><span class="pp">Procedimento</span><span class="vv">Valor</span><span class="ck">✓</span></div>
+<div class="thead">{BOLT}<span class="p">Etapa</span><span class="pp">Procedimento</span><span class="vv">Valor</span></div>
 {rows}
-<div class="row tot" style="top:{ytot}px"><div class="n"><span class="pr">Investimento</span></div><div class="val total">0,00</div><div class="o"></div></div>
+<div class="row tot" style="top:{ytot}px"><div class="n"><span class="pr">Investimento</span></div><div class="val total">0,00</div></div>
 <div class="nota" style="left:63px;top:{ynote}px">Os valores de investimento acima citados possuem modalidades de pagamentos<br><b class="v">à vista</b> ou no <b class="v">cartão de crédito</b> em <b class="v">até 12x, com acréscimo</b> das taxas da operadora.</div>
-<div class="titulo" style="top:{ynote+82}px">OBSERVAÇÕES</div>
-<ul class="obs" style="top:{ynote+128}px" contenteditable><li>As etapas e os intervalos podem ser ajustados conforme a avaliação clínica e a resposta do paciente.</li><li>Procedimentos não listados neste documento não estão incluídos.</li></ul>
+<div class="titulo" style="top:{ynote+118}px">OBSERVAÇÕES</div>
+<ul class="obs" style="top:{ynote+164}px" contenteditable><li>As etapas e os intervalos podem ser ajustados conforme a avaliação clínica e a resposta do paciente.</li><li>Procedimentos não listados neste documento não estão incluídos.</li></ul>
 {foot()}</section>'''
     return f'''<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Orçamento – {E(p["nome"])}</title><style>{CSS}</style></head><body>
 <div class="hint">Clique nos textos para editar · o total é somado sozinho</div>
