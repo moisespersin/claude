@@ -49,7 +49,7 @@ header img{position:absolute;left:462px;top:14px;width:436px;opacity:.28}
 .row .val{position:absolute;left:510px;width:230px;height:25px;background:#454a56;border-radius:4px;color:#fff;font-size:15px;line-height:25px;padding-left:9px;white-space:nowrap}
 .row .val:before{content:"R$";color:#9aa0ab;font-size:11px;margin-right:8px}
 .row .o{position:absolute;left:707px;top:0;width:26px;height:26px;border:1px solid #e3e5e8;border-radius:50%}
-.row .et{position:absolute;left:45px;font-weight:700;color:#8f959f}.row .pr{position:absolute;left:127px}.row.tot .pr{left:14px}.row.conc .val:before{content:""}.linha{position:absolute;left:80px;top:1182px;width:300px;border-top:1px solid #8f959f}.row.tot .n,.row.tot .val{font-weight:700}
+.row .et{position:absolute;left:45px;font-weight:700;color:#8f959f}.row .pr{position:absolute;left:127px}.row.tot .pr{left:14px}.row.conc .val:before{content:""}.row.final .n{width:740px;background:#1f232c;color:#fff;font-weight:700;letter-spacing:.04em}.linha{position:absolute;left:80px;top:1182px;width:300px;border-top:1px solid #8f959f}.row.tot .n,.row.tot .val{font-weight:700}
 .t-et{position:absolute;left:63px;width:740px;height:26px;background:#8f959f;color:#fff;font-size:14px;line-height:26px;border-radius:15px 15px 0 0}
 .c1{position:absolute;left:18px}.c2{position:absolute;left:92px}.c3{position:absolute;left:520px}.c4{position:absolute;left:610px}
 .pl{position:absolute;left:63px;width:740px;height:25px;background:#eceff2;border-radius:4px;font-size:14px;line-height:25px}
@@ -101,7 +101,8 @@ document.addEventListener('input',calc);calc();
 def prescricao(p):
     d,m,a=p["data"]; its=p["itens"]
     rows=''.join(f'<div class="row conc" style="top:{545+37*i}px"><div class="n"><span class="et">{i+1}</span><span class="pr" contenteditable>{E(n)}</span></div><div class="val" contenteditable>{E(v)}</div></div>' for i,(n,v) in enumerate(its))
-    y=545+37*len(its)+16
+    rows+=f'<div class="row final" style="top:{545+37*len(its)+8}px"><div class="n" contenteditable>{E(p["final"])}</div></div>'
+    y=545+37*len(its)+8+25+16
     if p["uso"]:
         uso_html=f'<div class="titulo" style="top:{y+70}px">MODO DE USO</div><ul class="obs" style="top:{y+116}px" contenteditable>'+"".join(f"<li>{E(x)}</li>" for x in p["uso"])+'</ul>'; ynota=y+260
     else: uso_html=""; ynota=y+60
@@ -126,7 +127,7 @@ if __name__=="__main__":
     for p in PACIENTES:
         base=os.path.join(HERE,"orcamento-"+slug(p["nome"].split()[0]+"-"+p["nome"].split()[-1]))
         open(base+".html","w").write(pagina(p)); jobs.append([base+".html",base+".pdf"])
-    PRESCRICOES=[dict(nome="Maria Tereza de Abreu Bezerra Oliveira",data=("12","12","2026"),itens=[("Niacinamida","10%"),("Alfa-arbutin","2%"),("Ácido Azelaico","8%"),("Ácido Tranexâmico","4%"),("Nanovitamina E","2%"),("Nanovitamina C","2%"),("Sérum qsp","30 ml")],uso=[])]
+    PRESCRICOES=[dict(nome="Maria Tereza de Abreu Bezerra Oliveira",data=("12","12","2026"),itens=[("Niacinamida","10%"),("Alfa-arbutin","2%"),("Ácido Azelaico","8%"),("Ácido Tranexâmico","4%"),("Nanovitamina E","2%"),("Nanovitamina C","2%")],final="Sérum QSP 30 ml",uso=[])]
     for q in PRESCRICOES:
         base=os.path.join(HERE,"prescricao-"+slug(q["nome"].split()[0]+"-"+q["nome"].split()[-1])); open(base+".html","w").write(prescricao(q)); jobs.append([base+".html",base+".pdf"])
     import json
