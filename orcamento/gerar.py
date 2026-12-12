@@ -102,6 +102,9 @@ def prescricao(p):
     d,m,a=p["data"]; its=p["itens"]
     rows=''.join(f'<div class="row conc" style="top:{545+37*i}px"><div class="n"><span class="et">{i+1}</span><span class="pr" contenteditable>{E(n)}</span></div><div class="val" contenteditable>{E(v)}</div></div>' for i,(n,v) in enumerate(its))
     y=545+37*len(its)+16
+    if p["uso"]:
+        uso_html=f'<div class="titulo" style="top:{y+70}px">MODO DE USO</div><ul class="obs" style="top:{y+116}px" contenteditable>'+"".join(f"<li>{E(x)}</li>" for x in p["uso"])+'</ul>'; ynota=y+260
+    else: uso_html=""; ynota=y+60
     return f'''<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prescrição – {E(p["nome"])}</title><style>{CSS}</style></head><body>
 <div class="hint">Clique nos textos para editar</div>
 <section class="sheet">{head()}
@@ -112,9 +115,8 @@ def prescricao(p):
 <div class="titulo" style="top:462px">PRESCRIÇÃO COSMÉTICA</div>
 <div class="thead">{BOLT}<span class="p">Nº</span><span class="pp">Componente</span><span class="vv">Concentração</span></div>
 {rows}
-<div class="titulo" style="top:{y+70}px">MODO DE USO</div>
-<ul class="obs" style="top:{y+116}px" contenteditable>{"".join(f"<li>{E(x)}</li>" for x in p["uso"])}</ul>
-<div class="nota" style="left:64px;top:{y+260}px">Fórmula para manipulação em farmácia. Apresente este documento ao farmacêutico responsável.</div>
+{uso_html}
+<div class="nota" style="left:64px;top:{ynota}px">Fórmula para manipulação em farmácia. Apresente este documento ao farmacêutico responsável.</div>
 <div class="linha"></div>{foot()}</section></body></html>'''
 
 def slug(s): return s.replace(" ","-")
@@ -124,9 +126,9 @@ if __name__=="__main__":
     for p in PACIENTES:
         base=os.path.join(HERE,"orcamento-"+slug(p["nome"].split()[0]+"-"+p["nome"].split()[-1]))
         open(base+".html","w").write(pagina(p)); jobs.append([base+".html",base+".pdf"])
-    PRESCRICOES=[dict(nome="[Nome do paciente]",data=("12","12","2026"),itens=[("[Ativo 1]","[0,0%]"),("[Ativo 2]","[0,0%]"),("[Veículo] qsp","[30 g]")],uso=["[Modo de aplicação, frequência e horário.]","[Cuidados, como uso de protetor solar.]"])]
+    PRESCRICOES=[dict(nome="Maria Tereza de Abreu Bezerra Oliveira",data=("12","12","2026"),itens=[("Niacinamida","10%"),("Alfa-arbutin","2%"),("Ácido Azelaico","8%"),("Ácido Tranexâmico","4%"),("Nanovitamina E","2%"),("Nanovitamina C","2%"),("Sérum qsp","30 ml")],uso=[])]
     for q in PRESCRICOES:
-        base=os.path.join(HERE,"prescricao-modelo"); open(base+".html","w").write(prescricao(q)); jobs.append([base+".html",base+".pdf"])
+        base=os.path.join(HERE,"prescricao-"+slug(q["nome"].split()[0]+"-"+q["nome"].split()[-1])); open(base+".html","w").write(prescricao(q)); jobs.append([base+".html",base+".pdf"])
     import json
     open("/tmp/_pdf.js","w").write(js)
     subprocess.run(["node","/tmp/_pdf.js",json.dumps(jobs)],check=True)
