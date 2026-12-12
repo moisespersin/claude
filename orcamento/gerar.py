@@ -49,7 +49,7 @@ header img{position:absolute;left:462px;top:14px;width:436px;opacity:.28}
 .row .val{position:absolute;left:510px;width:230px;height:25px;background:#454a56;border-radius:4px;color:#fff;font-size:15px;line-height:25px;padding-left:9px;white-space:nowrap}
 .row .val:before{content:"R$";color:#9aa0ab;font-size:11px;margin-right:8px}
 .row .o{position:absolute;left:707px;top:0;width:26px;height:26px;border:1px solid #e3e5e8;border-radius:50%}
-.row .et{position:absolute;left:45px;font-weight:700;color:#8f959f}.row .pr{position:absolute;left:127px}.row.tot .pr{left:14px}.row.tot .n,.row.tot .val{font-weight:700}
+.row .et{position:absolute;left:45px;font-weight:700;color:#8f959f}.row .pr{position:absolute;left:127px}.row.tot .pr{left:14px}.row.conc .val:before{content:""}.linha{position:absolute;left:80px;top:1182px;width:300px;border-top:1px solid #8f959f}.row.tot .n,.row.tot .val{font-weight:700}
 .t-et{position:absolute;left:63px;width:740px;height:26px;background:#8f959f;color:#fff;font-size:14px;line-height:26px;border-radius:15px 15px 0 0}
 .c1{position:absolute;left:18px}.c2{position:absolute;left:92px}.c3{position:absolute;left:520px}.c4{position:absolute;left:610px}
 .pl{position:absolute;left:63px;width:740px;height:25px;background:#eceff2;border-radius:4px;font-size:14px;line-height:25px}
@@ -97,6 +97,26 @@ document.querySelector('.total').textContent=t.toLocaleString('pt-BR',{{minimumF
 document.addEventListener('input',calc);calc();
 </script></body></html>'''
 
+
+def prescricao(p):
+    d,m,a=p["data"]; its=p["itens"]
+    rows=''.join(f'<div class="row conc" style="top:{545+37*i}px"><div class="n"><span class="et">{i+1}</span><span class="pr" contenteditable>{E(n)}</span></div><div class="val" contenteditable>{E(v)}</div></div>' for i,(n,v) in enumerate(its))
+    y=545+37*len(its)+16
+    return f'''<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prescrição – {E(p["nome"])}</title><style>{CSS}</style></head><body>
+<div class="hint">Clique nos textos para editar</div>
+<section class="sheet">{head()}
+<div class="titulo" style="top:281px">IDENTIFICAÇÃO</div>
+<div class="lab" style="left:64px;top:321px">Paciente</div><div class="campo" style="left:160px;top:321px;width:645px" contenteditable>{E(p["nome"])}</div>
+<div class="lab" style="left:64px;top:359px">Data da <b>Prescrição</b></div>
+<div class="data" style="left:247px;top:359px;width:174px"><span contenteditable>{d}</span><i></i><span contenteditable>{m}</span><i></i><span contenteditable>{a}</span></div>
+<div class="titulo" style="top:462px">PRESCRIÇÃO COSMÉTICA</div>
+<div class="thead">{BOLT}<span class="p">Nº</span><span class="pp">Componente</span><span class="vv">Concentração</span></div>
+{rows}
+<div class="titulo" style="top:{y+70}px">MODO DE USO</div>
+<ul class="obs" style="top:{y+116}px" contenteditable>{"".join(f"<li>{E(x)}</li>" for x in p["uso"])}</ul>
+<div class="nota" style="left:64px;top:{y+260}px">Fórmula para manipulação em farmácia. Apresente este documento ao farmacêutico responsável.</div>
+<div class="linha"></div>{foot()}</section></body></html>'''
+
 def slug(s): return s.replace(" ","-")
 if __name__=="__main__":
     js="const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();for(const [h,pdf] of JSON.parse(process.argv[2])){const p=await b.newPage();await p.goto('file://'+h);await p.pdf({path:pdf,format:'A4',printBackground:true});}await b.close()})()"
@@ -104,6 +124,9 @@ if __name__=="__main__":
     for p in PACIENTES:
         base=os.path.join(HERE,"orcamento-"+slug(p["nome"].split()[0]+"-"+p["nome"].split()[-1]))
         open(base+".html","w").write(pagina(p)); jobs.append([base+".html",base+".pdf"])
+    PRESCRICOES=[dict(nome="[Nome do paciente]",data=("12","12","2026"),itens=[("[Ativo 1]","[0,0%]"),("[Ativo 2]","[0,0%]"),("[Veículo] qsp","[30 g]")],uso=["[Modo de aplicação, frequência e horário.]","[Cuidados, como uso de protetor solar.]"])]
+    for q in PRESCRICOES:
+        base=os.path.join(HERE,"prescricao-modelo"); open(base+".html","w").write(prescricao(q)); jobs.append([base+".html",base+".pdf"])
     import json
     open("/tmp/_pdf.js","w").write(js)
     subprocess.run(["node","/tmp/_pdf.js",json.dumps(jobs)],check=True)
