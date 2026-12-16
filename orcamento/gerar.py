@@ -21,6 +21,11 @@ PACIENTES = [
     ("Lábios e comissura/marionete (1 ml)", "800,00"),
     ("Contorno e mento (2 ml)", "1.600,00"),
     ("Têmporas (1 ml)", "800,00")]),
+  dict(nome="Fernanda Nascimento Moura", data=("16","12","2026"), validade="30 dias", itens=[
+    ("Botox (3 regiões)", "900,00"),
+    ("Malar e bigode chinês (2 ml)", "1.600,00"),
+    ("Lábios (1 ml)", "900,00"),
+    ("Olheiras (1 ml)", "800,00")]),
 ]
 
 CSS = """
