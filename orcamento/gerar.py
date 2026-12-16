@@ -15,6 +15,12 @@ PACIENTES = [
     ("Preenchimento de Olheiras (1 ml)", "700,00"),
     ("Preenchimento de Mento (1 ml)", "700,00"),
     ("Rinomodelação (1 ml)", "700,00")]),
+  dict(nome="Kimberly Maxwellem da Costa Serafim", data=("16","12","2026"), validade="30 dias", itens=[
+    ("Nariz e ajustes na mandíbula (2 ml)", "1.600,00"),
+    ("Contorno e mento (2 ml)", "1.600,00"),
+    ("Fossa piriforme e pré-maxila (1 ml)", "800,00"),
+    ("Têmporas (1 ml)", "800,00"),
+    ("Lábios e comissura/marionete (1 ml)", "800,00")]),
 ]
 
 CSS = """
