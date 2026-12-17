@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guia de dermocosméticos e nutricosméticos</title>
+<meta name="claude:search" content="Guia de estudo interativo sobre dermocosméticos e nutricosméticos para prescrição magistral em harmonização orofacial. Tem banco de ativos com concentrações, fórmulas prontas por condição da pele, protocolos pré e pós-procedimento, doses de suplementos orais, montador de receitas, casos clínicos e flashcards. Parecido com um manual de formulário magistral com busca.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Plano: coluna de navegação fixa à esquerda, conteúdo em uma coluna de leitura à direita.
+   Verde-petróleo como cor de marca, magenta-bagaço só para concentrações de peeling e destaques. */
+:root{
+  --bg:#f3f6f6; --surface:#ffffff; --ink:#13262a; --muted:#53686c; --line:#d6e1e2;
+  --brand:#0a6a6e; --brand-soft:#dcefee; --brand-ink:#ffffff;
+  --berry:#a3235a; --berry-soft:#f8e4ee;
+  --ok:#17703f; --ok-soft:#dff2e6; --warn:#8a5200; --warn-soft:#fbeccd; --bad:#a8231c; --bad-soft:#fadfdc;
+  --font-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --font-body:"Instrument Sans","Segoe UI",system-ui,-apple-system,sans-serif;
+  --radius:10px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1a1c; --surface:#142427; --ink:#e4efef; --muted:#9bb0b3; --line:#27393c;
+    --brand:#58c4c4; --brand-soft:#173a3c; --brand-ink:#08201f;
+    --berry:#f08cb8; --berry-soft:#43202f;
+    --ok:#6fd49a; --ok-soft:#163626; --warn:#f0bd62; --warn-soft:#3b2d10; --bad:#f2928b; --bad-soft:#40201e;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1a1c; --surface:#142427; --ink:#e4efef; --muted:#9bb0b3; --line:#27393c;
+  --brand:#58c4c4; --brand-soft:#173a3c; --brand-ink:#08201f;
+  --berry:#f08cb8; --berry-soft:#43202f;
+  --ok:#6fd49a; --ok-soft:#163626; --warn:#f0bd62; --warn-soft:#3b2d10; --bad:#f2928b; --bad-soft:#40201e;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.55}
+h1,h2,h3,h4{font-family:var(--font-display);line-height:1.2;text-wrap:balance;margin:0}
+h2{font-size:1.75rem;margin-bottom:6px}
+h3{font-size:1.2rem;margin:28px 0 10px}
+h4{font-size:1rem;margin:16px 0 6px}
+p{margin:0 0 10px}
+a{color:var(--brand)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px;border-radius:4px}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh}
+nav.side{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;padding:22px 16px;border-right:1px solid var(--line);background:var(--surface)}
+nav.side .brand{font-family:var(--font-display);font-weight:700;font-size:1.05rem;margin-bottom:4px}
+nav.side .sub{color:var(--muted);font-size:.8rem;margin-bottom:16px}
+nav.side a{display:block;padding:7px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.93rem;font-weight:500}
+nav.side a:hover{background:var(--brand-soft)}
+nav.side a.on{background:var(--brand);color:var(--brand-ink)}
+nav.side a span{color:var(--muted);font-variant-numeric:tabular-nums;margin-right:6px}
+nav.side a.on span{color:inherit}
+main{padding:28px clamp(16px,4vw,48px) 80px;max-width:1040px;width:100%}
+section.sec{padding-top:34px;margin-top:10px;border-top:1px solid var(--line)}
+section.sec:first-of-type{border-top:0}
+.lead{color:var(--muted);max-width:68ch;margin-bottom:14px}
+.hero{padding:6px 0 10px}
+.hero h1{font-size:clamp(1.9rem,4vw,2.7rem);margin-bottom:8px}
+.hero p{max-width:66ch;color:var(--muted)}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+.card h4{margin-top:0}
+.card.link{text-decoration:none;color:inherit;display:block}
+.card.link:hover{border-color:var(--brand)}
+.tag{display:inline-block;font-size:.72rem;font-weight:600;letter-spacing:.02em;padding:2px 8px;border-radius:99px;background:var(--brand-soft);color:var(--brand);white-space:nowrap}
+.callout{border-left:4px solid var(--brand);background:var(--brand-soft);padding:10px 14px;border-radius:0 var(--radius) var(--radius) 0;margin:12px 0}
+.callout.warn{border-color:var(--warn);background:var(--warn-soft)}
+.callout.bad{border-color:var(--bad);background:var(--bad-soft)}
+.callout strong:first-child{display:block;margin-bottom:2px}
+ul.clean{margin:0 0 10px;padding-left:20px}
+ul.clean li{margin:3px 0}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:var(--bg);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;font-variant-numeric:tabular-nums;font-weight:600;font-size:.88rem;padding:2px 9px;border-radius:99px;background:var(--brand);color:var(--brand-ink);white-space:nowrap}
+.pill.peel{background:var(--berry)}
+.pill.none{background:var(--line);color:var(--muted)}
+.steps{counter-reset:s;display:grid;gap:10px;padding:0;margin:0;list-style:none}
+.steps li{counter-increment:s;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px 12px 52px;position:relative}
+.steps li::before{content:counter(s);position:absolute;left:14px;top:11px;width:26px;height:26px;border-radius:50%;background:var(--brand);color:var(--brand-ink);font-weight:700;display:grid;place-items:center;font-size:.9rem}
+.steps li b{display:block}
+/* categorias */
+.cat{--h:180;display:inline-block;font-size:.72rem;font-weight:600;padding:2px 8px;border-radius:99px;background:hsl(var(--h) 45% 90%);color:hsl(var(--h) 60% 22%);white-space:nowrap}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .cat{background:hsl(var(--h) 30% 20%);color:hsl(var(--h) 60% 82%)}}
+:root[data-theme="dark"] .cat{background:hsl(var(--h) 30% 20%);color:hsl(var(--h) 60% 82%)}
+.cat-bar{--h:175}.cat-mic{--h:140}.cat-hid{--h:210}.cat-ren{--h:25}.cat-ant{--h:45}.cat-mat{--h:270}.cat-dep{--h:330}.cat-acn{--h:95}
+/* filtros */
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.search{flex:1 1 240px;min-width:0;padding:10px 14px;border:1px solid var(--line);border-radius:99px;background:var(--surface)}
+.chip{border:1px solid var(--line);background:var(--surface);padding:6px 12px;border-radius:99px;cursor:pointer;font-size:.88rem;font-weight:500}
+.chip:hover{border-color:var(--brand)}
+.chip[aria-pressed="true"],.chip.on{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.btn{border:1px solid var(--brand);background:var(--brand);color:var(--brand-ink);padding:7px 14px;border-radius:8px;cursor:pointer;font-weight:600;font-size:.88rem}
+.btn.ghost{background:transparent;color:var(--brand)}
+.btn:hover{filter:brightness(1.08)}
+.btn.sm{padding:4px 10px;font-size:.8rem}
+.count{color:var(--muted);font-size:.88rem;margin:4px 0 8px}
+/* banco de ativos */
+.ativo{display:grid;grid-template-columns:minmax(150px,1.1fr) minmax(120px,.7fr) minmax(0,2.2fr) auto;gap:6px 14px;align-items:start;padding:11px 14px;border-bottom:1px solid var(--line)}
+.ativo:last-child{border-bottom:0}
+.ativo .nm{font-weight:600}
+.ativo .cats{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.ativo .ac{font-size:.92rem}
+.ativo .note{display:block;margin-top:4px;font-size:.82rem;color:var(--warn)}
+.list{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+@media (max-width:720px){.ativo{grid-template-columns:1fr auto}.ativo .ac{grid-column:1/-1}.ativo .ad{grid-column:1/-1}}
+/* abas */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.panel[hidden]{display:none}
+/* fórmulas */
+.formula{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.formula h4{margin:0}
+.formula .ings{border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);padding:6px 0;display:grid;gap:2px}
+.formula .ing{display:flex;gap:8px;align-items:baseline;font-size:.93rem}
+.formula .ing .dots{flex:1;border-bottom:1px dotted var(--muted);transform:translateY(-4px);min-width:10px}
+.formula .ing .v{font-variant-numeric:tabular-nums;font-weight:600}
+.formula .ing .flag{font-size:.74rem;font-weight:600;color:var(--warn);background:var(--warn-soft);padding:1px 7px;border-radius:99px}
+.formula .modo{font-size:.9rem;color:var(--muted)}
+.formula .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.chips-inline{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+/* montador */
+.builder{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.frow{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:10px}
+.field{display:flex;flex-direction:column;gap:3px;font-size:.82rem;color:var(--muted)}
+.field input,.field select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-width:0}
+.field.grow{flex:1 1 220px}
+.num{width:92px}
+.status{font-size:.78rem;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.status.ok{background:var(--ok-soft);color:var(--ok)}
+.status.warn{background:var(--warn-soft);color:var(--warn)}
+.status.bad{background:var(--bad-soft);color:var(--bad)}
+.status.na{background:var(--line);color:var(--muted)}
+pre.rx{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;margin:10px 0 0;overflow-x:auto}
+/* flashcards */
+.fc{min-height:190px;display:flex;flex-direction:column;justify-content:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px;cursor:pointer;text-align:left;width:100%}
+.fc .q{font-family:var(--font-display);font-size:1.25rem}
+.fc .a{border-top:1px dashed var(--line);padding-top:10px}
+.fc small{color:var(--muted)}
+details.case{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;margin:10px 0}
+details.case>summary{cursor:pointer;font-family:var(--font-display);font-weight:700;font-size:1.05rem}
+details.case h4{color:var(--brand)}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+.topbar{display:none}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  nav.side{position:sticky;top:0;z-index:5;height:auto;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:8px 12px;border-right:0;border-bottom:1px solid var(--line)}
+  nav.side .brand,nav.side .sub{display:none}
+  nav.side a{white-space:nowrap;padding:6px 10px}
+  nav.side a span{display:none}
+  html{scroll-padding-top:60px}
+}
+@media print{nav.side,.toolbar,.btn,.tabs{display:none!important}.layout{display:block}.panel[hidden]{display:block}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="side" id="nav" aria-label="Seções do guia">
+  <div class="brand">Guia de dermocosméticos e nutricosméticos</div>
+  <div class="sub">Prescrição magistral em harmonização orofacial</div>
+  <a href="#inicio"><span>0</span>Como usar</a>
+  <a href="#fundamentos"><span>1</span>Fundamentos</a>
+  <a href="#prescricao"><span>2</span>Montando a prescrição</a>
+  <a href="#ativos"><span>3</span>Banco de ativos</a>
+  <a href="#condicoes"><span>4</span>Por condição da pele</a>
+  <a href="#protocolos"><span>5</span>Pré, pós e manutenção</a>
+  <a href="#montador"><span>6</span>Montador de fórmula</a>
+  <a href="#nutri"><span>7</span>Nutricosméticos</a>
+  <a href="#casos"><span>8</span>Casos clínicos</a>
+  <a href="#revisao"><span>9</span>Revisão rápida</a>
+  <a href="#atencao"><span>!</span>Confira antes de prescrever</a>
+</nav>
+
+<main>
+<!-- ===== INÍCIO ===== -->
+<section class="sec hero" id="inicio">
+  <h1>Guia de dermocosméticos e nutricosméticos</h1>
+  <p>O material original (173 slides) foi reorganizado em um fluxo de consulta: entender a pele, escolher veículo e ativos, conferir a concentração, montar a fórmula e prescrever o suplemento oral que acompanha o procedimento.</p>
+  <p class="small muted">Base: aula da Farm. Karla Revorêdo (Companhia da Fórmula). As concentrações são as do material. Pontos em que os slides se contradizem aparecem sinalizados em amarelo.</p>
+  <div class="grid g3" style="margin-top:14px">
+    <a class="card link" href="#ativos"><h4>Consultar um ativo</h4><p class="small muted" style="margin:0">Busque por nome ou efeito e veja a faixa de concentração.</p></a>
+    <a class="card link" href="#montador"><h4>Montar uma receita</h4><p class="small muted" style="margin:0">Some ativos, veja se cada % está na faixa e copie o texto da receita.</p></a>
+    <a class="card link" href="#revisao"><h4>Estudar</h4><p class="small muted" style="margin:0">Flashcards e quatro casos clínicos com sugestão de resposta.</p></a>
+  </div>
+</section>
+
+<!-- ===== 1 FUNDAMENTOS ===== -->
+<section class="sec" id="fundamentos">
+  <h2>1. Fundamentos</h2>
+  <p class="lead">Dermocosméticos são produtos tópicos para necessidades específicas da pele. Na harmonização orofacial eles trabalham a qualidade da pele junto com os procedimentos.</p>
+
+  <div class="grid g3">
+    <div class="card"><span class="tag">Cosmético</span><h4>Everyday skincare</h4><p class="small">Higienizar, perfumar, proteger e melhorar a aparência.</p></div>
+    <div class="card"><span class="tag">Dermocosmético</span><h4>Cuidado direcionado</h4><p class="small">Atende às necessidades e alterações da pele, com ativos e tecnologia escolhidos.</p></div>
+    <div class="card"><span class="tag">Medicamento tópico</span><h4>Tratamento</h4><p class="small">Previne, trata ou controla doenças, conforme indicação e enquadramento regulatório.</p></div>
+  </div>
+
+  <h3>O que a formulação precisa considerar</h3>
+  <ul class="clean">
+    <li>Fisiologia e necessidades da pele</li>
+    <li>Seleção e concentração dos ingredientes</li>
+    <li>Estabilidade e compatibilidade dos componentes</li>
+    <li>Disponibilidade e liberação dos ativos</li>
+    <li>Segurança e tolerabilidade cutânea</li>
+  </ul>
+
+  <h3>A pele é um órgão ativo</h3>
+  <div class="grid g3">
+    <div class="card"><h4>Barreira física e química</h4><p class="small">Protege de agentes externos e controla a perda de água.</p></div>
+    <div class="card"><h4>Barreira imunológica</h4><p class="small">Participa da defesa contra microrganismos e agentes agressivos.</p></div>
+    <div class="card"><h4>Atividade metabólica</h4><p class="small">Renovação celular, síntese de matriz extracelular e reparação.</p></div>
+  </div>
+
+  <h3>Barreira cutânea e manto hidrolipídico</h3>
+  <p>Barreira íntegra preserva a hidratação, protege contra agressores e potencializa os resultados dos procedimentos.</p>
+  <div class="scroll"><table>
+    <tr><th>Camada</th><th>O que é</th></tr>
+    <tr><td><b>Manto hidrolipídico</b></td><td>Filme de água e lipídios que mantém o pH e impede a perda de água.</td></tr>
+    <tr><td><b>Estrato córneo</b></td><td>Corneócitos organizados como «tijolos», unidos por lipídios.</td></tr>
+    <tr><td><b>Epiderme viável</b></td><td>Camada viva que sustenta a renovação e a saúde da pele.</td></tr>
+  </table></div>
+
+  <h3>Sete alvos de atuação</h3>
+  <div class="grid g3">
+    <div class="card"><h4>Barreira cutânea</h4><p class="small">Reduzir a perda de água e melhorar a proteção.</p></div>
+    <div class="card"><h4>Matriz extracelular</h4><p class="small">Manter colágeno e elasticidade.</p></div>
+    <div class="card"><h4>Renovação epidérmica</h4><p class="small">Melhorar textura e uniformidade.</p></div>
+    <div class="card"><h4>Inflamação cutânea</h4><p class="small">Reduzir processos inflamatórios.</p></div>
+    <div class="card"><h4>Melanogênese</h4><p class="small">Controlar a hiperpigmentação.</p></div>
+    <div class="card"><h4>Estresse oxidativo</h4><p class="small">Neutralizar espécies reativas e proteger estruturas celulares.</p></div>
+    <div class="card"><h4>Microbiota</h4><p class="small">Equilibrar o ecossistema cutâneo.</p></div>
+  </div>
+
+  <h3>Onde entram no planejamento</h3>
+  <p>O dermocosmético se integra a procedimentos estéticos, fotoproteção, hábitos de vida e nutricosméticos.</p>
+  <div class="grid g3">
+    <div class="card"><span class="tag">Pré</span><h4>Preparação da pele</h4><ul class="clean small"><li>Melhorar a hidratação</li><li>Equilibrar a função barreira</li><li>Restabelecer a microbiota</li><li>Trabalhar alterações de pigmentação</li></ul></div>
+    <div class="card"><span class="tag">Pós</span><h4>Recuperação cutânea</h4><ul class="clean small"><li>Reparação tecidual</li><li>Controle da inflamação</li><li>Recuperação da barreira</li></ul></div>
+    <div class="card"><span class="tag">Manutenção</span><h4>Preservar o resultado</h4><ul class="clean small"><li>Prevenir fotoenvelhecimento</li><li>Proteção solar</li><li>Controle de alterações pigmentares</li><li>Manter hidratação e qualidade da pele</li></ul></div>
+  </div>
+</section>
+
+<!-- ===== 2 PRESCRIÇÃO ===== -->
+<section class="sec" id="prescricao">
+  <h2>2. Montando a prescrição</h2>
+  <p class="lead">Cada pele pede uma estratégia individual. Siga a ordem abaixo antes de abrir o banco de ativos.</p>
+  <ol class="steps">
+    <li><b>Avalie a paciente</b>Tipo e condição atual da pele, idade, alterações cutâneas, histórico de sensibilização, procedimentos feitos ou programados, objetivo e tolerabilidade/adesão.</li>
+    <li><b>Defina condição e objetivo</b>Condição: oleosidade, ressecamento, sensibilidade, manchas, envelhecimento. Objetivo: hidratação, renovação, uniformização, firmeza ou ação antioxidante.</li>
+    <li><b>Escolha os ativos</b>Pelo mecanismo de ação, concentração, compatibilidade e associações. Use o <a href="#ativos">banco de ativos</a>.</li>
+    <li><b>Escolha o veículo</b>Textura, estabilidade, espalhabilidade e adequação à pele (tabelas abaixo).</li>
+    <li><b>Feche o protocolo</b>Higienização, sérum, creme e fotoproteção, separados em pré, pós e manutenção (<a href="#protocolos">seção 5</a>).</li>
+  </ol>
+
+  <h3>Escolha do veículo</h3>
+  <p>Fatores que influenciam: alvo do ativo, tipo de pele, região do corpo, embalagem, idade e sensibilidade da pele.</p>
+  <div class="grid g3">
+    <div class="card"><span class="tag">Profundidade</span><h4>Alvo do ativo</h4><ul class="clean small"><li><b>Gel, sérum, pomada:</b> ação mais superficial</li><li><b>Emulsões:</b> maior permeação</li><li><b>Veículo transdérmico:</b> corrente sanguínea</li></ul></div>
+    <div class="card"><span class="tag">Gel</span><h4>Peles oleosas e acneicas</h4><p class="small">Dispersão de sólido (resinas, polímeros, derivados de celulose) em água ou álcool/água. Transparente ou translúcido, sem óleo e não comedogênico.</p></div>
+    <div class="card"><span class="tag">Sérum</span><h4>Uso facial, ativos concentrados</h4><p class="small">Base aquosa, textura leve, absorção rápida. Sem hidratantes oclusivos e pode levar altas concentrações de ativos. Fica transparente ou translúcido conforme o ativo.</p></div>
+  </div>
+  <div class="scroll" style="margin-top:12px"><table>
+    <tr><th>Necessidade</th><th>Veículos</th></tr>
+    <tr><td><b>Peles alípicas (secas) e corpo</b></td><td>Cremes, loções cremosas, pomadas, óleos</td></tr>
+    <tr><td><b>Peles oleosas e acneicas</b></td><td>Gel, gel-creme, sérum</td></tr>
+    <tr><td><b>Limpeza</b></td><td>Sabonete, gel de limpeza, espuma</td></tr>
+    <tr><td><b>Lábios</b></td><td>Gloss, lipbalm</td></tr>
+    <tr><td><b>Olhos</b></td><td>Sérum, creme, bastão</td></tr>
+    <tr><td><b>Cabelos</b></td><td>Loção capilar, espuma, shampoo, condicionador</td></tr>
+    <tr><td><b>Emulsões</b></td><td>Cremes, loções e gel-creme</td></tr>
+  </table></div>
+
+  <h3>Veículos funcionais</h3>
+  <p>Vão além de uma base: melhoram a hidratação, ajudam a reconstituir a barreira, suavizam e auxiliam a regeneração.</p>
+  <div class="scroll"><table>
+    <tr><th>Base</th><th>Composição e uso</th></tr>
+    <tr><td><b>Hydrafresh, Second Skin, Ômega Gold</b></td><td>Fosfolipídeos com ômega 3 e 6.</td></tr>
+    <tr><td><b>Cobiogum</b></td><td>Origem 100% vegetal; filmógena e umectante. Usada como sérum.</td></tr>
+    <tr><td><b>Phytopoma</b></td><td>Lipídeos funcionais, vitamina E, fitoesteróis e óleos vegetais. Recupera a barreira e favorece o equilíbrio hídrico.</td></tr>
+    <tr><td><b>Cica Cream</b></td><td>Fosfolipídeos e ativos hidratantes. Regenera, reduz inflamação. Ideal para pós-procedimento.</td></tr>
+  </table></div>
+
+  <h3>Fotoproteção</h3>
+  <p>Indispensável: raios UV causam fotoenvelhecimento (degradação de colágeno e elastina), estresse oxidativo, manchas e agravamento do melasma, inflamação e aumento do risco de câncer de pele. UVB pode causar eritema, queimadura e dano ao DNA; UVA e luz visível contribuem para pigmentação, principalmente em fototipos mais altos.</p>
+  <div class="grid g3">
+    <div class="card"><span class="tag">Físicos</span><h4>Óxido de zinco, dióxido de titânio</h4><p class="small">Atenuam a radiação por absorção, reflexão e espalhamento. Em geral, boa tolerabilidade.</p></div>
+    <div class="card"><span class="tag">Químicos</span><h4>Avobenzona, octocrileno, Uvinul, Tinosorb…</h4><p class="small">Absorvem UV e dissipam a energia. Permitem diferentes texturas e sensoriais.</p></div>
+    <div class="card"><span class="tag">Com cor</span><h4>Pigmentos (óxidos de ferro)</h4><p class="small">Ajudam contra luz visível. Especialmente úteis em melasma e hiperpigmentação pós-inflamatória.</p></div>
+  </div>
+  <div class="callout"><strong>Regra dos protocolos do material</strong>FPS acima de 30 em todas as fases. Em acne, preferir oil free de toque seco (pós-procedimento: filtro físico). Em melasma, filtro com cor.</div>
+
+  <h3>K-beauty: a filosofia por trás de várias fórmulas</h3>
+  <p>Hidratação profunda (água como base da vitalidade celular), barreira forte, prevenção de danos com antioxidantes, reparadores e calmantes, suavidade no tratamento e ativos tecnológicos multifuncionais. Tendências: barreira cutânea, microbioma, peptídeos, renovação celular, proteção da pele, tecnologia e <i>glass skin</i>.</p>
+</section>
+
+<!-- ===== 3 ATIVOS ===== -->
+<section class="sec" id="ativos">
+  <h2>3. Banco de ativos</h2>
+  <p class="lead">Todos os ativos tópicos do material em um só lugar, com a faixa de concentração. Em magenta, a concentração de peeling (uso profissional).</p>
+  <div class="toolbar">
+    <input id="a-search" class="search" type="search" placeholder="Buscar ativo ou efeito (ex.: tirosinase, sebo, colágeno)" aria-label="Buscar ativo">
+  </div>
+  <div class="toolbar" id="a-cats" role="group" aria-label="Filtrar por categoria"></div>
+  <div class="count" id="a-count" aria-live="polite"></div>
+  <div class="list" id="a-list"></div>
+</section>
+
+<!-- ===== 4 CONDIÇÕES ===== -->
+<section class="sec" id="condicoes">
+  <h2>4. Por condição da pele</h2>
+  <p class="lead">Para cada condição: o que acontece, a estratégia, os ativos-chave (clique para abrir no banco) e as fórmulas do material.</p>
+  <div class="tabs" id="c-tabs" role="tablist"></div>
+  <div id="c-panels"></div>
+</section>
+
+<!-- ===== 5 PROTOCOLOS ===== -->
+<section class="sec" id="protocolos">
+  <h2>5. Pré, pós e manutenção</h2>
+  <p class="lead">A estratégia varia com o procedimento, mas a lógica é a mesma: rotina suave e individualizada, controle da irritação e inflamação, recuperação da barreira.</p>
+  <div class="scroll"><table>
+    <tr><th></th><th>Pré-procedimento</th><th>Pós-procedimento</th><th>Manutenção</th></tr>
+    <tr><td><b>Higienização</b></td><td>Gel de limpeza suave (aloe vera, alantoína, PCA-Na)</td><td>Gel de limpeza suave (aloe vera, alantoína, PCA-Na)</td><td>Sabonete iluminador e glicorrenovador (vitamina C / ácido glicólico)</td></tr>
+    <tr><td><b>Sérum</b></td><td><b>Antioxidante:</b> vitamina C, vitamina E, ácido ferúlico ou CoQ10</td><td><b>Reparador:</b> exossomos, D-pantenol, ácido hialurônico, Centella asiatica</td><td><b>Dia:</b> hidratação e revitalização (vitamina C, peptídeos, Hyaxel)</td></tr>
+    <tr><td><b>Creme</b></td><td><b>Hidratante facial:</b> ácido hialurônico, niacinamida, pantenol e beta-glucana (base Hydrafresh)</td><td><b>Reparador:</b> ceramidas, colesterol, ácidos graxos, aveia coloidal e pantenol (Cica Cream)</td><td><b>Noite:</b> renovação, hidratação, firmeza (retinol, peptídeos, PDRN)</td></tr>
+    <tr><td><b>Fotoproteção</b></td><td>FPS acima de 30. Melasma: com cor</td><td>FPS acima de 30. Melasma: com cor</td><td>FPS acima de 30. Melasma: com cor</td></tr>
+  </table></div>
+
+  <h3>Protocolo para acne</h3>
+  <div class="scroll"><table>
+    <tr><th></th><th>Pré-procedimento</th><th>Pós imediato</th><th>Manutenção</th></tr>
+    <tr><td><b>Higienização</b></td><td>Gel de limpeza suave (hamamélis, PCA-Zn)</td><td>Gel suave</td><td>Sabonete líquido ou espuma com Biosulfur, PCA-Zn, ácido salicílico e extratos vegetais (hamamélis, chá verde, sálvia)</td></tr>
+    <tr><td><b>Sérum</b></td><td><b>Seborregulador:</b> Sebonormine, PCA-Zn, Miniporyl, niacinamida</td><td><b>Calmante:</b> pantenol, beta-glucana, Centella asiatica</td><td><b>Controle de acne e oleosidade (manhã):</b> fórmula da seção 4</td></tr>
+    <tr><td><b>Gel-creme</b></td><td><b>Hidratante:</b> aveia coloidal, ácido hialurônico, pantenol</td><td><b>Reparador:</b> niacinamida, ácido hialurônico, ceramidas</td><td><b>Antiacne e clareador (noite):</b> fórmula da seção 4</td></tr>
+    <tr><td><b>Fotoproteção</b></td><td>FPS acima de 30, oil free, toque seco</td><td>Filtro solar físico</td><td>Filtro solar</td></tr>
+  </table></div>
+
+  <h3>Cicatrização: por que o pré e o pós importam</h3>
+  <p>Procedimentos que estimulam colágeno geram uma inflamação controlada. O objetivo é uma cascata de cicatrização ideal e curta; fora de controle, a resposta fica exagerada, prolongada e desorganizada.</p>
+  <div class="grid g3">
+    <div class="card"><h4>Preservar a barreira</h4><p class="small">Impedir a TEWL e barrar a entrada de alérgenos e patógenos.</p></div>
+    <div class="card"><h4>Prevenir danos</h4><p class="small">A abordagem integrada reduz muito o risco de HPI e de eritema persistente.</p></div>
+    <div class="card"><h4>Modular a inflamação</h4><p class="small">O controle nas primeiras horas define a qualidade da cicatrização e evita intercorrências.</p></div>
+  </div>
+  <p class="small muted" style="margin-top:10px">Cascata: hemostasia, inflamação curta, proliferação, remodelamento. Primeiras 72 h: recrutamento de células de defesa e ativação de fibroblastos. Conduta no material: suspender anti-inflamatórios e aumentar o aporte de peptídeos de colágeno e cofatores.</p>
+</section>
+
+<!-- ===== 6 MONTADOR ===== -->
+<section class="sec" id="montador">
+  <h2>6. Montador de fórmula</h2>
+  <p class="lead">Adicione ativos, informe a % e veja na hora se está dentro da faixa do material. Gera o texto da receita e a quantidade de cada ativo.</p>
+  <div class="builder">
+    <div class="frow">
+      <label class="field grow" for="b-base">Veículo / base<input id="b-base" type="text" value="Sérum Cobiogum"></label>
+      <label class="field" for="b-qty">Quantidade<input id="b-qty" class="num" type="number" min="1" step="1" value="30"></label>
+      <label class="field" for="b-unit">Unidade<select id="b-unit"><option value="mL">mL</option><option value="g">g</option></select></label>
+    </div>
+    <div class="frow">
+      <label class="field grow" for="b-add">Adicionar ativo<input id="b-add" list="b-names" type="text" placeholder="Digite para buscar no banco ou escreva um ativo livre"></label>
+      <datalist id="b-names"></datalist>
+      <button class="btn" id="b-addbtn" type="button">Adicionar</button>
+      <button class="btn ghost" id="b-clear" type="button">Limpar</button>
+    </div>
+    <div class="scroll"><table id="b-table">
+      <thead><tr><th>Ativo</th><th>%</th><th>Faixa do material</th><th>Situação</th><th>Quantidade</th><th></th></tr></thead>
+      <tbody id="b-body"></tbody>
+    </table></div>
+    <div class="count" id="b-sum" aria-live="polite"></div>
+    <label class="field" for="b-modo" style="margin-top:6px">Modo de uso (opcional)<input id="b-modo" type="text" placeholder="Ex.: Aplicar na face à noite. Durante o dia usar protetor solar."></label>
+    <pre class="rx" id="b-rx"></pre>
+    <div style="margin-top:10px"><button class="btn" id="b-copy" type="button">Copiar receita</button> <span class="small muted" id="b-copied" role="status"></span></div>
+  </div>
+  <p class="small muted" style="margin-top:8px">A faixa vem do material; ativos sem faixa nos slides aparecem como «sem faixa». A conferência não substitui a avaliação clínica nem a validação de compatibilidade e pH pela farmácia.</p>
+</section>
+
+<!-- ===== 7 NUTRI ===== -->
+<section class="sec" id="nutri">
+  <h2>7. Nutricosméticos</h2>
+  <p class="lead">Suplementos de uso oral formulados para a saúde e a estética de pele, cabelos e unhas. Agem de dentro para fora e tornam o tratamento mais completo. Não basta ingerir nutrientes: eles precisam ser biodisponíveis.</p>
+  <div class="callout"><strong>Por que manipular</strong>Individualização e flexibilidade: associação de ativos, ajuste de dose, forma farmacêutica e veículo adequados, e retirada de sensibilizantes (corantes, conservantes, adoçantes).</div>
+
+  <h3>Formas farmacêuticas orais</h3>
+  <div class="scroll"><table>
+    <tr><th>Forma</th><th>Quando usar / números úteis</th></tr>
+    <tr><td><b>Cápsulas</b></td><td>Duras, moles, vegetais, mastigáveis (Tapiocaps), gastrorresistentes e oleosas. <b>Vantagens:</b> mascara sabor, fácil formulação, baixo risco de contaminação cruzada, boa estabilidade, bom para baixas doses. <b>Limites:</b> dose não fracionável, ativos higroscópicos, dificuldade de deglutição, exige temperatura e umidade adequadas.</td></tr>
+    <tr><td><b>Pastilhas sublinguais</b></td><td>Dificuldade de deglutição, idosos, crianças e doses baixas. Absorção na mucosa oral. Pastilha de 0,65 g comporta até 70 mg de ativos.</td></tr>
+    <tr><td><b>Gotas e xaropes</b></td><td>Deglutição difícil, idosos, crianças. Podem ser sem açúcar e adaptados a alergias e dietas restritivas. Prescrever a dose em X mg/X mL (ou gotas). <b>1 gota = 0,05 mL; 20 gotas = 1 mL.</b> O ideal é que 1 mL não passe de 200 mg. Atenção a ativos que precisam de correção.</td></tr>
+    <tr><td><b>Chocolate</b></td><td>Base de chocolate 70% cacau, adoçado com stévia e maltitol. Comporta em média até 2.500 mg de ativos. Mascara bem o sabor. Há versão para compulsão alimentar.</td></tr>
+    <tr><td><b>Gomas</b></td><td>Gelatina, sem açúcar, vários sabores. Colágeno, vitaminas, minerais, fitoterápicos. Exemplo: goma com 2.500 mg de Verisol + 500 mg de gelatina.</td></tr>
+    <tr><td><b>Shots e shakes</b></td><td>Dose fracionada, sabores variados, sem açúcar. Base de shake: maltodextrina, extrato de soja, fibra vegetal, colágeno hidrolisado. Sachês também servem.</td></tr>
+    <tr><td><b>Tinturas</b></td><td>Soluções extrativas alcoólicas ou hidroalcoólicas, a frio, de erva seca. Tintura a 20% = 20 g de erva em 100 g.</td></tr>
+  </table></div>
+
+  <h3>Ativos orais e doses usuais</h3>
+  <div class="toolbar" id="o-cats" role="group" aria-label="Filtrar nutricosméticos"></div>
+  <div class="scroll"><table id="o-table">
+    <thead><tr><th>Ativo</th><th>Dose usual</th><th>Para que serve</th></tr></thead>
+    <tbody id="o-body"></tbody>
+  </table></div>
+  <p class="small muted" style="margin-top:8px">Antes de prescrever colágeno: avalie função intestinal, aporte proteico da dieta e sono. Use por no mínimo 3 meses (duração dos estudos). Evidência como adjuvante em elasticidade, rugas perioculares, cicatrização, celulite, hidratação e dermatites atópica e alérgica de contato. Colágeno hidrolisado: a quebra gera moléculas menores e mais absorvíveis, que servem de substrato para o colágeno próprio e ajudam a proteger o que já existe.</p>
+
+  <h3>Protocolos orais prontos</h3>
+  <p>Associados a bioestimuladores de colágeno, microagulhamento, peelings químicos, ultrassom microfocado e lasers ablativos.</p>
+  <div class="grid g2" id="o-protos"></div>
+</section>
+
+<!-- ===== 8 CASOS ===== -->
+<section class="sec" id="casos">
+  <h2>8. Casos clínicos para praticar</h2>
+  <p class="lead">Os quatro casos do material, cada um com uma sugestão de resposta montada só com ativos e faixas deste guia. Tente resolver antes de abrir. A sugestão não é gabarito oficial; adapte à avaliação clínica.</p>
+  <div id="cases"></div>
+</section>
+
+<!-- ===== 9 REVISÃO ===== -->
+<section class="sec" id="revisao">
+  <h2>9. Revisão rápida</h2>
+  <p class="lead">Clique no cartão para ver a resposta.</p>
+  <div class="toolbar">
+    <button class="btn ghost" id="fc-prev" type="button">Anterior</button>
+    <button class="btn" id="fc-next" type="button">Próximo</button>
+    <button class="btn ghost" id="fc-shuf" type="button">Embaralhar</button>
+    <span class="count" id="fc-pos" aria-live="polite"></span>
+  </div>
+  <button class="fc" id="fc" type="button" aria-label="Cartão de revisão. Clique para mostrar a resposta."></button>
+</section>
+
+<!-- ===== ATENÇÃO ===== -->
+<section class="sec" id="atencao">
+  <h2>Confira antes de prescrever</h2>
+  <div class="callout warn"><strong>Divergências dentro do próprio material</strong>
+    <ul class="clean" style="margin:6px 0 0">
+      <li><b>Hyaxel:</b> faixa de 5–10%, mas as fórmulas de peptídeos e de melasma usam 3% e 4%.</li>
+      <li><b>Ácido tranexâmico:</b> faixa de 0,5–3%, mas a fórmula de melasma usa 4%.</li>
+      <li><b>Óleo de framboesa:</b> faixa de 5–10%, mas a pomada pós-laser usa 2%.</li>
+      <li><b>Astrasinol:</b> o slide indica 3%; as fórmulas usam 2%.</li>
+      <li><b>Skinbiotics:</b> os slides trocam as descrições de Bifido e Lacto B (a Bifido aparece descrita como <i>Lactobacillus</i>). A fórmula de acne usa 1%, abaixo da faixa de 2–10%.</li>
+      <li><b>Ácido glicólico:</b> 2–10% na lista de renovação e 4–12% na de despigmentantes.</li>
+      <li><b>Nano vitamina C:</b> 2–15% na lista de antioxidantes e 1–10% (VC-IP) na de despigmentantes.</li>
+      <li><b>Ácido azeláico:</b> 10–20% com dois asteriscos sem explicação no slide.</li>
+      <li><b>Terasen:</b> 500–1.000 mg/dia no slide de dose, 300 mg no protocolo «booster».</li>
+      <li><b>Exossomos (Exos.Drone Skin):</b> 5% na rotina em um slide e 1–10% em outro.</li>
+    </ul>
+  </div>
+  <div class="callout bad"><strong>Notas do guia, fora do material (confirme na legislação e na literatura)</strong>
+    <ul class="clean" style="margin:6px 0 0">
+      <li><b>Hidroquinona:</b> a lista traz 2–10%. É medicamento de prescrição e costuma ser usada em concentrações menores e por tempo limitado; confirme a regra vigente antes de prescrever.</li>
+      <li><b>Retinoides e vitamina A em dose alta:</b> o material alerta para toxicidade com vitamina A. Retinoides e vitamina A em dose elevada exigem cuidado em gestantes e em quem pode engravidar.</li>
+      <li><b>Ácidos e retinoides antes de peelings e lasers:</b> o material não detalha quando suspendê-los. Alinhe com o protocolo do procedimento.</li>
+    </ul>
+  </div>
+  <p class="small muted">Erros de digitação dos slides foram corrigidos (por exemplo «cormofitas» para corneócitos). Nomes comerciais foram mantidos como no material.</p>
+</section>
+</main>
+</div>
+
+<script>
+/* ============ DADOS ============ */
+const CATS={bar:"Barreira e calmantes",mic:"Microbioma",hid:"Hidratação",ren:"Renovação",ant:"Antioxidantes",mat:"Matriz e peptídeos",dep:"Despigmentantes",acn:"Acne e oleosidade"};
+/* [id, nome, categorias, min, max, ação, nota, peeling] */
+const A=[
+["niac","Niacinamida (vitamina B3 / nicotinamida)",["bar","dep","acn"],2,10,"Reduz a TEWL; aumenta ceramidas e ácidos graxos do estrato córneo; aumenta queratina, filagrina e involucrina; estimula fibroblastos e colágeno; inibe a transferência de melanossomas; seborregulador; anti-inflamatório.","Na acne o material cita 4%."],
+["aveia","Aveia coloidal",["bar"],2,10,"Ideal para peles sensíveis, sensibilizadas, ressecadas ou com barreira comprometida."],
+["astra","Astrasinol",["bar"],2,3,"Silício biofuncional, Centella asiatica e Astragalus. Calmante, cicatrizante e reparador; preserva a função barreira.","Slide indica 3%; as fórmulas usam 2%."],
+["modu","Modukine",["bar"],0.5,1,"Anti-inflamatório: reduz IL-8 em queratinócitos e linfócitos; normaliza a proliferação de queratinócitos e a perda de água."],
+["physa","Physavie",["bar"],0.5,2,"Corticoid-like. Reduz danos da radiação infravermelha e da luz visível."],
+["karite","Manteiga de karité",["bar"],1,5,"Emoliente e suavizante."],
+["oat","Oat Lipid",["bar"],1,5,"Emoliente, hidratante, anti-irritante, antioxidante, anti-inflamatório. Ajuda a manter a barreira."],
+["cer","Ceramidas",["bar"],0.5,1,"Repõem componentes da matriz lipídica do estrato córneo, organizam lipídios intercelulares e reduzem a TEWL."],
+["trig","Triglicérides cáprico/caprílico",["bar"],2,10,"Emoliente. Favorece o equilíbrio do manto hidrolipídico."],
+["vegelip","Vegelip",["bar"],2,10,"Emoliente e nutritivo. Reduz a TEWL, melhora a inflamação e a função barreira."],
+["framb","Óleo de framboesa",["bar"],5,10,"Rico em ômega 3, 6 e 9. Regenerador, anti-inflamatório, melhora a função barreira."],
+["cent","Centella asiatica (extrato glicólico)",["bar","mat"],2,10,"Triterpenos (madecassosídeo, asiaticosídeo): anti-inflamatório, modulam fibroblastos e a matriz, apoiam a reepitelização e são antioxidantes."],
+["zno","Óxido de zinco",["bar"],null,null,"Usado a 5% na pomada pós-laser. Também é filtro físico.","Sem faixa no material."],
+["bisab","Alfa-bisabolol",["bar","dep"],null,null,"Usado a 1% nas fórmulas de HPI e de melasma resistente.","Sem faixa no material."],
+["stim","Stimuline (β-glucana de Saccharomyces)",["mic","bar"],0.5,2,"Extrato purificado de beta-glucanas. Ação preventiva e reparadora: estimula a imunidade da pele e protege as células sentinelas contra UVB. Antiaging, cicatrização, pós-procedimento."],
+["skinb","Skinbiotics (Bifido / Lacto B)",["mic","bar","acn"],2,10,"Lisados probióticos. Anti-inflamatório, recuperam e fortalecem a barreira, apoiam a homeostase imune. Acne, pele sensível, pós-procedimento.","Slides trocam as descrições de Bifido e Lacto B; fórmula de acne usa 1%."],
+["ecod","Ecodermine",["mic","acn"],1,5,"Prebiótico que restaura o equilíbrio do microbioma cutâneo."],
+["retv","Nano Retinal-V (retinaldeído nanoencapsulado)",["ren","mat"],0.05,2,"Precursor direto do ácido retinoico (uma única conversão). Partículas de 300–500 nm liberam o ativo em queratinócitos e fibroblastos. Renovação, colágeno, recuperação. Para séruns antiaging, cremes noturnos, olhos, acne adulta, unhas e cutículas."],
+["lyt","Lytenol A (bakuchiol)",["ren","acn"],0.5,1,"Fito-retinol de <i>Psoralea corylifolia</i>. Antiaging: colágeno, firmeza, menos inflammaging, mais densidade da derme. Acne: inibe a 5-α redutase, antibacteriano, anti-inflamatório, reduz MMPs, antioxidante."],
+["salicap","Salicap (LHA, ácido caprilóil salicílico)",["ren","acn"],0.2,2,"Derivado lipofílico do ácido salicílico: esfoliação, regula o sebo, anti-inflamatório e antimicrobiano, não comedogênico, estimula o turnover e potencializa a penetração de outros ativos. Melhor tolerância em pele sensível.","Uso domiciliar 0,2–2%.","2,5–5%"],
+["lhala","LHA La Peel",["ren"],null,null,"LHA + ácido lático + complexo calmante (Centella e lipídios ômega 3, 6, 9). «Peeling coreano» de 4ª geração, efeito <i>glass skin</i>, sem desconforto, vermelhidão ou descamação; estímulo suave e prolongado.","Uso profissional; sem faixa no material."],
+["glic","Ácido glicólico",["ren","dep"],2,10,"Renovador celular e esfoliante químico.","Na lista de despigmentantes: 4–12%.","20–70%"],
+["mand","Ácido mandélico",["ren","dep","acn"],2,10,"Renovador, microesfoliante, inibe a síntese de melanina; cicatrizante e antibacteriano.","","30–50%"],
+["retoic","Ácido retinoico",["ren","dep","acn"],0.01,0.1,"Queratolítico e esfoliante. Reduz a metilação do DNA e, com isso, o MITF.","","5–10%"],
+["glucon","Gluconolactona",["ren","acn","ant"],1,10,"Renovador celular, antioxidante e anti-inflamatório.","","20–30%"],
+["aha","AHA Complex",["ren"],2,10,"Regenerador celular, esfoliante químico superficial, antioxidante.","","20–70%"],
+["renew","Renew Zyme",["ren","hid"],2,10,"Renovação celular, hidratação imediata, equilíbrio hídrico, estimula colágeno e previne danos da radiação UV.","","10–30% (enzimático)"],
+["ferul","Ácido ferúlico",["ant"],0.5,1,"Antioxidante."],
+["lactob","Ácido lactobiônico",["ant","hid"],2,10,"Antioxidante, hidratante, rejuvenescedor, cicatrizante."],
+["coq10","Lipossomas de coenzima Q10",["ant"],1,10,"Antioxidante."],
+["vite","Nano vitamina E",["ant"],2,10,"Antioxidante."],
+["vitc","Nano vitamina C",["ant","dep"],2,15,"Antioxidante, hidratante, regenerador, clareador.","Na lista de despigmentantes (VC-IP): 1–10%."],
+["phlo","Phloretin",["ant"],0.2,0.6,"Antioxidante. Reduz a expressão de metaloproteinases e elastase e inibe a tirosinase."],
+["resv","Resveratrol",["ant","dep"],0.5,2,"Antioxidante; inibe a tirosinase.","Na lista de despigmentantes: 1–3%."],
+["ghk","GHK-Cu (copper tripeptide-1)",["mat"],1,5,"Proteção celular, reparo tecidual, regeneração da pele. Antiaging, antioxidante, anti-inflamatório, cicatrização; mantém a fase anágena do ciclo capilar."],
+["matrixyl","Matrixyl (palmitoil pentapeptídeo-4)",["mat"],3,8,"Estimula fibroblastos; repara matriz extracelular e junção dermoepidérmica; síntese de colágeno I e IV, fibronectina e GAGs. Reduz profundidade e volume das rugas (estudo clínico)."],
+["exos","Exos.Drone Skin (exossomos biomiméticos)",["mat"],1,40,"Nanovesículas com mais de 10 peptídeos de fatores de crescimento em hidrogel de ácido hialurônico com nicotinamida e glutationa (40 bilhões de exossomos/mL). Comunicação e reparo celular, diferenciação de fibroblastos, menos inflammaging, regenera a barreira, controla células senescentes, melhora a função mitocondrial.","Profissional: puro 100%. Pós imediato (paciente): 30–40% em sérum, 2x/dia até 15 dias. Rotina: 5% (outro slide: 1–10%)."],
+["centrev","Centella Reversa (células-tronco vegetais de Centella)",["mat","bar"],1,3,"Bilhões de exossomas vegetais, mais de 500 peptídeos, Phyto-PDRN e Exo-PDRN e fatores de crescimento. Rejuvenescimento e regeneração."],
+["drie","Drieline (beta-glucanas)",["mat"],1,2,"Anti-inflamatório e regenerador; estimula a síntese de colágeno."],
+["nag","N-acetil D-glucosamina",["mat"],2,8,"Antioxidante e inibidor de metaloproteinases; aumenta colágeno e ácido hialurônico, melhora firmeza e hidratação."],
+["sculpt","Sculptessence",["mat"],3,10,"Remodelador cutâneo: estimula glicosaminoglicanas e protege o colágeno da degradação."],
+["turm","Turmeria Zen",["mat","bar"],0.5,2,"Inibe colagenase, elastase e hialuronidase, modula marcadores inflamatórios, restabelece a barreira e melhora a hidratação."],
+["adeno","Adenosina",["mat"],null,null,"Usada a 0,1–0,2% nas fórmulas antiaging.","Sem faixa no material."],
+["argi","Argireline",["mat"],null,null,"Usada a 4% na fórmula de peptídeos.","Sem faixa no material."],
+["spic","Spicule Cream",["mat"],null,null,"Creme pronto com 2% de espículas de esponja <i>Spongilla</i> («microagulhamento natural»), óleos de coco, linhaça, amêndoas e oliva e manteiga de manga. Clareamento de manchas, uniformidade, poros, rejuvenescimento. Uso profissional ou domiciliar, diário, puro (100%) ou incorporado a outro veículo.","Usado a 10% na fórmula antiaging."],
+["colsol","Colágeno solúvel",["mat"],null,null,"Usado a 2% na fórmula de peptídeos.","Sem faixa no material."],
+["ah","Ácido hialurônico",["hid"],1,3,"Hidratante."],
+["densi","Densi Skin",["hid"],1,6,"Bioprotetor, suavizante, hidratante; preserva a elasticidade."],
+["epid","Epiderfill",["hid"],3,5,"Ácido hialurônico de baixo peso molecular com efeito preenchedor."],
+["hyaxel","Hyaxel",["hid"],5,10,"Silício e ácido hialurônico de baixo peso molecular. Hidratante, preenchedor e firmador.","Fórmulas do material usam 3–4%."],
+["hymagic","Hymagic 4D",["hid"],1,10,"Quatro tipos de ácido hialurônico. Atua em todas as camadas, hidrata e reduz a TEWL."],
+["oligo","Oligo HA",["hid"],0.01,0.3,"Ácido hialurônico de baixíssimo peso molecular. Retém água na matriz intercelular, aumenta elasticidade e preenchimento."],
+["lac","Ácido lático",["hid","ren"],2,10,"Hidratante e umectante."],
+["alant","Alantoína",["hid","bar"],0.2,2,"Cicatrizante, hidratante, estimula a proliferação celular (também queratolítica)."],
+["aqua","Aquaporine Active",["hid"],2,5,"Estimula aquaporinas, melhorando o transporte de água entre as camadas da pele."],
+["pant","D-Pantenol",["hid","bar"],1,5,"Cicatrizante, umectante e estimulante do metabolismo epitelial."],
+["glic3","Glicerina",["hid"],3,10,"Umectante e protetora da pele."],
+["hidrov","Hidroviton",["hid"],1,5,"Hidratante e nutritivo."],
+["pca","PCA-Na",["hid"],1,5,"Aumenta suavidade, maciez e elasticidade."],
+["fitico","Ácido fítico",["dep"],0.5,4,"Antioxidante, anti-inflamatório e inibidor da tirosinase."],
+["kojico","Ácido kójico",["dep"],1,4,"Inibe a tirosinase por quelação de cobre; reduz eumelanina em células hiperpigmentadas."],
+["tranex","Ácido tranexâmico",["dep"],0.5,3,"Inibe a tirosinase e remove a hemossiderina.","Fórmula de melasma do material usa 4%."],
+["aarb","Alpha arbutin",["dep"],0.2,2,"Bloqueia a síntese epidérmica de melanina ao inibir a oxidação da tirosina a DOPA."],
+["licor","Aqua Licorice PT",["dep"],0.5,1,"Inibidor da tirosinase."],
+["arb","Arbutin",["dep"],0.5,3,"Inibidor da tirosinase."],
+["biow","Biowhite",["dep"],1,4,"Inibidor da tirosinase, antioxidante e anti-inflamatório."],
+["cistea","Cisteamina",["dep"],5,5,"Inibidor da tirosinase, antioxidante e anti-inflamatório. Creme a 5% mostrou mais eficácia e melhor tolerância que a fórmula de Kligman modificada no melasma (menor mMASI, melhor MelasQoL)."],
+["inac","Inacelar",["dep"],1,1,"Estimula DKK-1 (suprime a produção de melanina) e inibe endotelina-1 e MART-1."],
+["hq","Hidroquinona",["dep"],2,10,"Inibe a tirosinase e aumenta a degradação de melanossomas.","Ver nota de atenção no fim do guia."],
+["lumi","Lumiskin",["dep"],4,4,"Bloqueia receptores de estresse nos melanócitos, reduz o fluxo de cálcio e mantém a tirosinase inativa."],
+["media","Mediatone",["dep"],2.5,4,"Modula a pigmentação limitando a produção de tirosinase, reduz a fagocitose e fortalece a barreira."],
+["mela","Melavoid",["dep"],1,3,"Regula a melanogênese por modulação gênica dos melanócitos e reduz a expressão da tirosinase."],
+["neuro","Neurolight",["dep"],1.5,1.5,"Inibe a expressão de POMC (precursor do alfa-MSH)."],
+["nopig","Nopigmerin",["dep"],3,5,"Inibe tirosinase, TRP-1, TRP-2 e MITF; inibe a fagocitose de melanossomas."],
+["synov","Synovea HR",["dep"],0.5,1,"Antioxidante e inibidor de peroxidase e tirosinase."],
+["tgp2","TGP-2 (peptídeo)",["dep"],2,5,"Despigmentante com ação anti-inflamatória."],
+["wonder","Wonderlight",["dep"],3,3,"Combate a dendritogênese, evitando espalhamento e aprofundamento da melanina. Indicado em sardas e manchas senis."],
+["b12","Vitamina B12",["dep"],null,null,"Usada a 0,025% na fórmula de melasma.","Sem faixa no material."],
+["azel","Ácido azelaico",["acn"],10,20,"Seborregulador, antimicrobiano, renovador celular, anti-inflamatório.","Slide marca «10–20%**» sem explicar o asterisco."],
+["salic","Ácido salicílico",["acn"],0.5,5,"Queratoplástico, queratolítico, bacteriostático e fungicida. Desobstrução folicular."],
+["acneb","Acnebiol",["acn"],4,8,"Sebonormalizante, queratolítico, anti-inflamatório."],
+["asebi","Asebiol",["acn"],1,10,"Seborregulador."],
+["azeglic","Azeloglicina",["acn"],5,10,"Seborregulador, antimicrobiano, renovador celular, anti-inflamatório."],
+["biosul","Enxofre líquido (Biosulfur)",["acn"],0.5,10,"Antisséptico, queratolítico, antisseborreico."],
+["microb","Microbiox",["acn"],0.5,1.25,"Antisséptico e seborregulador."],
+["minip","Miniporyl",["acn"],0.5,2,"Diminui a produção de sebo, estimula a queratinização, contrai o colágeno e reduz o tamanho dos poros."],
+["melal","Nano Melaleuca",["acn"],0.5,6,"Anti-inflamatório e antisséptico."],
+["rice","Rice Silk",["acn"],0.5,5,"Seda de arroz. Efeito mate, absorve oleosidade."],
+["sebon","Sebonormine",["acn"],2,5,"Antisseborreico, adstringente, antimicrobiano."],
+["b6","Vitamina B6",["acn"],0.2,2,"Antisseborreico."],
+["pcazn","PCA-Zinco",["acn"],0.1,1,"Bacteriostático, antifúngico, antisseborreico."]
+].map(r=>({id:r[0],nome:r[1],cats:r[2],min:r[3],max:r[4],acao:r[5],nota:r[6]||"",peel:r[7]||""}));
+const AM=Object.fromEntries(A.map(a=>[a.id,a]));
+
+const F=(n)=>String(n).replace(".",",");
+const rng=a=>a.min==null?"sem faixa":(a.min===a.max?F(a.min)+"%":F(a.min)+"–"+F(a.max)+"%");
+
+/* ---- fórmulas do material ---- */
+const FORM=[
+{id:"f1",cond:"sensivel",titulo:"Nano regenerador cutâneo",uso:"Pós-procedimento",it:[["aveia",4],["modu",1],["centrev",2],["niac",4],["pant",3]],base:"Base Second Skin",qty:30,un:"g",modo:"Aplicar na pele pós-procedimento 2 vezes ao dia. Manter o uso por até 7 dias."},
+{id:"f2",cond:"sensivel",titulo:"Pomada regeneradora pós-laser",uso:"Pós-laser",it:[["vegelip",3],["karite",3],["zno",5],["exos",5],["astra",2],["framb",2]],base:"Phytopoma",qty:30,un:"g",modo:"Aplicar na pele pós-procedimento 2 vezes ao dia. Manter o uso por até 7 dias."},
+{id:"f3",cond:"envelhecimento",titulo:"Antiaging com retinal e peptídeo",uso:"Rejuvenescimento",it:[["retv",0.1],["matrixyl",3],["niac",4],["adeno",0.2],["vite",2],["vitc",5],["pant",1],["spic",10]],base:"Sérum de Cobiogum (ou Ômega Gold qsp 30 g)",qty:30,un:"mL",modo:"Ver nota do guia: retinoides costumam ser usados à noite, com fotoproteção de dia."},
+{id:"f4",cond:"envelhecimento",titulo:"Sérum de peptídeos",uso:"Rejuvenescimento",it:[["ghk",2],["matrixyl",3],["argi",4],["oligo",0.1],["ah",3],["hyaxel",3],["niac",2],["adeno",0.1],["turm",0.5],["colsol",2]],base:"Sérum",qty:30,un:"mL",modo:""},
+{id:"f5",cond:"hiperpigmentacao",titulo:"Sérum despigmentante para melasma",uso:"Melasma",it:[["niac",10],["tranex",4],["aarb",2],["cent",3],["hyaxel",4],["pant",2],["b12",0.025]],base:"Sérum",qty:30,un:"mL",modo:""},
+{id:"f6",cond:"hiperpigmentacao",titulo:"Fórmula para HPI",uso:"Hiperpigmentação pós-inflamatória",it:[["niac",5],["bisab",1],["tranex",3],["biow",3],["tgp2",2],["aarb",2]],base:"Cica Cream",qty:30,un:"g",modo:"Aplicar na face pela manhã e à noite. Durante o dia usar protetor solar."},
+{id:"f7",cond:"hiperpigmentacao",titulo:"Noturno para pele sensível com manchas",uso:"No slide, sob o título «Pele sensível»",it:[["retv",0.05],["niac",4],["media",2.5],["glucon",4],["turm",1],["physa",0.5]],base:"Ômega Gold",qty:30,un:"g",modo:"Aplicar na face à noite. Durante o dia usar protetor solar."},
+{id:"f8",cond:"hiperpigmentacao",titulo:"Melasma epidérmico resistente",uso:"Máscara de contato",it:[["cistea",5],["niac",4],["tranex",3],["bisab",1]],base:"Stabcys",qty:15,un:"g",modo:"Aplicar sobre a pele por 15 minutos e remover. Aumentar o tempo de exposição de forma gradativa até o máximo de 3 horas."},
+{id:"f9",cond:"acne",titulo:"Sérum para controle de acne e oleosidade",uso:"Manhã",it:[["sebon",3],["azeglic",5],["niac",4],["skinb",1],["lyt",1],["rice",2]],base:"Sérum Cobiogum",qty:30,un:"mL",modo:"Aplicar na face pela manhã."},
+{id:"f10",cond:"acne",titulo:"Gel-creme antiacne e clareador",uso:"Noite",it:[["sebon",3],["azeglic",5],["niac",4],["glucon",2],["astra",2]],base:"Gel-creme",qty:30,un:"g",modo:"Aplicar na face à noite."}
+];
+
+/* ---- condições ---- */
+const COND=[
+{id:"sensivel",nome:"Pele sensível",
+ intro:`<div class="grid g3"><div class="card"><span class="tag">Sensível</span><p class="small" style="margin:6px 0 0">Desconforto, ardência, prurido ou repuxamento diante de estímulos normalmente bem tolerados.</p></div><div class="card"><span class="tag">Sensibilizada</span><p class="small" style="margin:6px 0 0">Condição que pode ser temporária: procedimentos, excesso de ativos ou barreira comprometida.</p></div><div class="card"><span class="tag">Reativa</span><p class="small" style="margin:6px 0 0">Respostas exacerbadas a estímulos ambientais, cosméticos ou físicos.</p></div></div>`,
+ estr:null,
+ chaves:["niac","aveia","astra","stim","skinb","alant","modu","physa","karite","oat","cer","trig","vegelip","framb"],
+ extra:`<div class="callout"><strong>Lógica</strong>Calmar (anti-inflamatórios) e reconstruir a barreira (lipídios, ceramidas, emolientes). Aveia coloidal e Astrasinol (3%) são os destaques para barreira comprometida; Stimuline e Skinbiotics apoiam microbioma e imunidade da pele.</div>`,
+ forms:["f1","f2"]},
+{id:"envelhecimento",nome:"Envelhecimento",
+ intro:`<p>Mecanismos envolvidos: redução progressiva da atividade dos fibroblastos; alterações na síntese e degradação do colágeno; fragmentação das fibras elásticas; perda de componentes da matriz extracelular; estresse oxidativo; alteração da renovação epidérmica; menor hidratação e barreira alterada.</p>`,
+ estr:[["Renovação epidérmica","Ácido glicólico, retinoides, retinal, gluconolactona","Estímulo à renovação e melhora da textura"],["Ação antioxidante","Vitamina C, vitamina E, ácido ferúlico, resveratrol","Proteção contra danos oxidativos"],["Suporte à matriz extracelular","Peptídeos sinalizadores, como Matrixyl","Apoio à sinalização relacionada à matriz"],["Hidratação","Ácido hialurônico, glicerina, D-pantenol, niacinamida","Mais hidratação e melhor aspecto"],["Melhora da barreira","Ceramidas, fosfolipídeos, ácidos graxos","Reposição lipídica e menos perda de água"]],
+ chaves:["retv","lyt","salicap","glic","glucon","retoic","ferul","vitc","vite","coq10","phlo","resv","ghk","matrixyl","exos","centrev","drie","nag","sculpt","turm","ah","hyaxel","oligo","pant"],
+ extra:`<div class="grid g2"><div class="card"><h4>Nano Retinal-V x retinol convencional</h4><p class="small">Retinal é precursor direto do ácido retinoico (uma etapa de conversão na pele). A nanotecnologia (300–500 nm) favorece permeação e liberação enzimática direcionada a queratinócitos e fibroblastos.</p></div><div class="card"><h4>Exossomos e PDRN</h4><p class="small">Exos.Drone Skin: profissional puro a 100%; paciente pós-procedimento imediato 30–40% em sérum 2x/dia por até 15 dias; rotina 5%. Indicado após Lavieen, laser fracionado de CO₂, peeling, microagulhamento, preenchimento e luz intensa pulsada.</p></div><div class="card"><h4>Spicule Cream</h4><p class="small">«Microagulhamento biológico»: espículas de esponja marinha (2%) mais óleos e manteiga. Pode ser associado a outros ativos para otimizar a permeação.</p></div><div class="card"><h4>Microbioma e K-beauty</h4><p class="small">Peptídeos, renovação suave e barreira forte aparecem juntos nas rotinas de <i>glass skin</i>.</p></div></div>`,
+ forms:["f3","f4"]},
+{id:"hiperpigmentacao",nome:"Hiperpigmentação",
+ intro:`<p>A melanogênese é um mecanismo complexo, com vários fatores e etapas. Na <b>hiperpigmentação pós-inflamatória (HPI)</b> a resposta inflamatória estimula a pigmentação.</p><h4>Quem tem maior predisposição à HPI</h4><ul class="clean"><li>Fototipos mais altos, especialmente IV, V e VI</li><li>Histórico de melasma ou de HPI</li><li>Inflamação intensa ou prolongada</li><li>Procedimentos com parâmetros inadequados ou agressividade excessiva</li><li>Sol e luz visível sem fotoproteção adequada durante a recuperação</li></ul><p class="small muted">A HPI depende da predisposição individual, da intensidade da agressão e dos cuidados posteriores.</p>`,
+ estr:null,
+ chaves:["fitico","glic","kojico","mand","retoic","tranex","aarb","licor","arb","biow","cistea","inac","hq","lumi","media","mela","vitc","neuro","niac","nopig","resv","synov","tgp2","wonder"],
+ extra:`<div class="callout"><strong>Fotoproteção</strong>Em melasma e HPI, use filtro com cor (óxidos de ferro) e FPS acima de 30. Sem isso, nenhum despigmentante compensa.</div><div class="callout"><strong>Cisteamina 5%</strong>No estudo apresentado, o creme de cisteamina 5% foi mais eficaz que a fórmula de Kligman modificada (MKF) no melasma, com melhor tolerância: redução significativa do mMASI e melhora de MelasQoL, brilho, luminosidade, homogeneidade e intensidade das manchas.</div>`,
+ forms:["f5","f6","f7","f8"]},
+{id:"acne",nome:"Acne e oleosidade",
+ intro:`<p>Mecanismos: hiperqueratinização folicular, formação de comedões, participação de <i>Cutibacterium acnes</i> e resposta inflamatória.</p>`,
+ estr:[["Controle da oleosidade","Niacinamida, PCA-zinco","Controle do brilho e da oleosidade"],["Desobstrução folicular","Ácido salicílico","Ação queratolítica e comedolítica"],["Renovação celular","Retinoides, ácido glicólico","Prevenção de comedões"],["Ação anti-inflamatória","Ácido azeláico, niacinamida","Menos manifestações inflamatórias"],["Hiperpigmentação pós-acne","Ácido mandélico, ácido tranexâmico","Melhora gradual da uniformidade do tom"]],
+ chaves:["azel","mand","retoic","salic","acneb","asebi","azeglic","ecod","biosul","glucon","lyt","microb","minip","melal","niac","rice","sebon","b6","pcazn","skinb"],
+ extra:`<div class="callout warn"><strong>Alerta do caso clínico do material</strong>Produtos adstringentes diários deixam a pele sensibilizada. Em acne, trate a barreira em paralelo ao controle da oleosidade.</div>`,
+ forms:["f9","f10"]}
+];
+
+/* ---- nutricosméticos ---- */
+const OG={col:"Colágeno e cofatores",si:"Silício",colp:"Peptídeos de colágeno",ant:"Antioxidantes e fotoproteção",reg:"Regeneração e senoterapia"};
+const O=[
+["col","Vitamina C","50–1.000 mg/dia","Cofator das 2 etapas da produção de colágeno."],
+["col","PureWay-C","100–400 mg/dia","Vitamina C com bioflavonoides cítricos e ácidos graxos: protege a vitamina C de oxidantes, aumenta absorção intestinal e captação nas células."],
+["col","Zinco","10–60 mg/dia","Cofator da prolil-hidroxilase e da lisil-oxidase; regula proliferação e diferenciação celular; cicatrização. Pode causar náusea e dor de estômago: orientar tomar após refeição e perguntar se já usou zinco. Zinco quelato: 15 mg."],
+["col","Cobre","0,5–5 mg/dia","Cofator da lisil-oxidase, que estabiliza o colágeno."],
+["col","Manganês","2–20 mg/dia","Ativa a prolil-hidroxilase; dá resistência à tração ao colágeno."],
+["col","Vitamina A","5.000–50.000 UI/dia","Diferenciação celular e síntese de proteínas estruturais. Atenção: doses excessivas por tempo prolongado, ou mesmo em dose única, podem causar toxicidade severa."],
+["si","Silício quelato","2–10 mg/dia","Ácido ortosilícico: pele, cabelo e unha; síntese das «3 proteínas da beleza» (colágeno, elastina e queratina). O teor cai com a idade."],
+["si","Exsynutriment","50–600 mg/dia","Silício estabilizado em colágeno marinho. Hidratação profunda, efeito lifting, modula colágeno e elastina, bioestimulador do tecido conjuntivo."],
+["si","Nutricolin","50–600 mg/dia","Ácido ortosilícico estabilizado em colina. Reduz rugas e linhas, aumenta densidade e firmeza, hidrata, estabiliza e aumenta GAGs."],
+["si","Mesoporosil","50–100 mg/dia","Silício com dupla tecnologia e alta biodisponibilidade. Elasticidade, hidratação, unhas e cabelos."],
+["colp","Peptídeos de colágeno","500–10.000 mg/dia","Hidratação, estímulo de colágeno, densidade dérmica, cabelos e unhas. Uso mínimo de 3 meses. Verisol: 2.500 mg na goma."],
+["colp","Morikol","a partir de 500 mg/dia","Tripeptídeos de colágeno marinho de baixíssimo peso molecular. Estimula fibroblastos (colágeno tipo I), fornece aminoácidos livres e reduz MMPs."],
+["ant","Pomegranate (romã)","50–1.000 mg/dia","Protege contra danos do sol, reduz inflamação; ácido punícico hidrata e nutre."],
+["ant","Picnogenol","25–200 mg/dia","Extrato de <i>Pinus pinaster</i>: combate radicais livres, anti-inflamatório, protege colágeno e elastina de colagenase e elastase."],
+["ant","Polypodium leucotomos (Heliorall)","240–360 mg/dia","Antioxidante, anti-inflamatório; fotoprotetor oral e prevenção do envelhecimento."],
+["ant","Licopeno","5–15 mg/dia","Carotenoide antioxidante (tomate, goiaba, melancia)."],
+["ant","Resveratrol (Resvitec)","50 mg/dia","10x mais biodisponível; liberação sustentada por 24 h (tecnologia Fenumat). Anti-inflamatório e antioxidante."],
+["ant","Coenzima Q10 (CavaQ10)","30–250 mg/dia","18x mais biodisponível. Antioxidante, metabolismo energético celular, imunidade. Cápsula, goma, pastilha, sachê ou shot."],
+["reg","Cerasomosides","20–160 mg/dia (tópico 0,5–10%)","Ativo «in & out»: glicosilceramidas, digalactosildiglicerídeos e ômegas 3, 6, 9. Barreira, hidratação, anti-inflamatório, regeneração; pré e pós-procedimento."],
+["reg","Terasen","500–1.000 mg/dia","Senoterápico: ácidos fenólicos, rutina, quercetina, CG3, betacaroteno, geranilgeraniol e delta-tocotrienol. Pré e pós-procedimento; melasma, rosácea, dermatite atópica, acne. Iniciar 15 dias antes e retomar 48–72 h após."]
+];
+const OP=[
+{t:"Colágeno: ataque e manutenção",s:"Para bioestimuladores, microagulhamento, peelings, ultrassom microfocado e lasers ablativos.",it:[["Colágeno","10 g"],["Vitamina C","500 mg"],["Exsynutriment ou Nutricolin","100 mg"],["Selênio","50 mcg"],["Vitamina A","200 UI"],["Vitamina E","200 UI"],["Zinco","15 mg"],["Cobre","1 mg"],["Manganês","2 mg"]],m:"1 dose 2x/dia, de 1 semana antes até 3 semanas depois (1 mês). Manutenção: 1 dose/dia por mais 2 meses (colágeno hidrolisado ou Verisol)."},
+{t:"Booster para estímulo de colágeno",s:"Mesmos procedimentos do protocolo acima.",it:[["Terasen","300 mg"],["Morikol","500 mg"],["PureWay","100 mg"],["Mesoporosil","50 mg"]],m:"Iniciar 15 dias antes, 1 dose/dia. Manter 1 dose/dia a partir de 48 h após o procedimento."},
+{t:"Barreira e regeneração pré/pós",s:"Cerasomosides.",it:[["Cerasomosides","50 mg"],["PureWay C","100 mg"],["Ubiqsome","50 mg"]],m:"1 dose/dia começando 15 dias antes do procedimento e mantendo por 30 dias depois."},
+{t:"Melasma: fotoprotetor oral",s:"Associar ao antioxidante abaixo.",it:[["Polypodium leucotomos","240 mg"],["Pomegranate","200 mg"],["Pycnogenol","50 mg"],["Active Olea","100 mg"],["Astaxantina","5 mg"]],m:"1 dose ao dia, pela manhã."},
+{t:"Melasma: antioxidante e energia celular",s:"Associar ao fotoprotetor oral.",it:[["Resveratrol","20 mg"],["Ubiqsome","50 mg"],["PQQ","10 mg"],["Cureit","50 mg"]],m:"1 dose ao dia, pela manhã."},
+{t:"Zinco + fitase para toxina botulínica",s:"A fitase degrada o fitato, que inibe a absorção de zinco. Em estudo duplo-cego com 77 participantes, 92% dos que tomaram 50 mg de citrato de zinco + 3.000 PU de fitase tiveram aumento médio de cerca de 30% na duração do efeito da toxina (J Drugs Dermatol 2012).",it:[["Fitase","3.000 PU"],["Citrato de zinco","50 mg"]],m:"Mande 10 cápsulas. 1 dose de 12/12 h, iniciando 4 dias antes da aplicação e repetindo no dia. Zinco quelato: 15 mg."}
+];
+
+/* ---- casos ---- */
+const CASOS=[
+{t:"Grupo 1: fotoenvelhecimento e perda de firmeza",caso:"Mulher, 52 anos, pele seca, linhas finas, perda de viço, flacidez leve, repuxamento após a higienização, pouco protetor solar. Procedimento: microagulhamento.",
+ html:`<h4>Leitura do caso</h4><p>Pele seca com repuxamento indica barreira fragilizada (e possível higienização agressiva). Pré e pós pedem hidratação, barreira e antioxidante; sem esquecer a fotoproteção.</p>
+ <h4>Pré-procedimento</h4><ul class="clean"><li><b>Limpeza:</b> gel suave com aloe vera, alantoína e PCA-Na.</li><li><b>Sérum antioxidante (dia), Cobiogum qsp 30 mL:</b> Nano vitamina C 5%, ácido ferúlico 0,5%, Nano vitamina E 2%.</li><li><b>Creme hidratante e de barreira, base Hydrafresh qsp 30 g (emulsão, por ser pele seca):</b> ácido hialurônico 2%, niacinamida 4%, D-pantenol 3%, ceramidas 0,5%, aveia coloidal 3%.</li><li><b>FPS acima de 30.</b></li></ul>
+ <h4>Pós-procedimento</h4><ul class="clean"><li><b>Sérum reparador:</b> Exos.Drone Skin 30% em sérum, 2x/dia por até 15 dias (ou o <a href="#condicoes" data-go="f1">Nano regenerador cutâneo</a> por até 7 dias).</li><li><b>Creme reparador:</b> Cica Cream (ceramidas, aveia coloidal, pantenol).</li><li><b>Fotoproteção</b> de manhã, mesmo em casa.</li></ul>
+ <h4>Oral</h4><p>Protocolo de colágeno (1 semana antes até 3 semanas depois) ou o booster iniciado 15 dias antes.</p>`},
+{t:"Grupo 2: acne, oleosidade e manchas residuais",caso:"Mulher, 29 anos, pele oleosa, poros aparentes, comedões na testa e no mento, algumas lesões inflamatórias, manchas acastanhadas pós-acne, usa adstringentes todo dia e sente a pele sensibilizada. Procedimento: peeling químico superficial, após controle das lesões inflamatórias.",
+ html:`<h4>Leitura do caso</h4><p>Dois problemas: acne/oleosidade e uma barreira sensibilizada pelos adstringentes. Suspender o adstringente e usar veículos leves (gel, gel-creme, sérum).</p>
+ <h4>Pré-procedimento</h4><ul class="clean"><li><b>Limpeza:</b> gel suave com hamamélis e PCA-Zn.</li><li><b>Sérum seborregulador, qsp 30 mL:</b> Sebonormine 3%, PCA-Zn 0,5%, Miniporyl 1%, niacinamida 4%.</li><li><b>Gel-creme hidratante, qsp 30 g:</b> aveia coloidal 3%, ácido hialurônico 1,5%, D-pantenol 2%.</li><li><b>FPS acima de 30, oil free, toque seco.</b></li></ul>
+ <h4>Pós-procedimento</h4><ul class="clean"><li><b>Sérum calmante, qsp 30 mL:</b> D-pantenol 3%, Drieline (beta-glucana) 1,5%, Centella asiatica 3%.</li><li><b>Gel-creme reparador, qsp 30 g:</b> niacinamida 4%, ácido hialurônico 2%, ceramidas 0,5%.</li><li><b>Filtro solar físico.</b></li></ul>
+ <h4>Manutenção</h4><ul class="clean"><li>Sabonete ou espuma com Biosulfur, PCA-Zn, ácido salicílico e extratos (hamamélis, chá verde, sálvia).</li><li>Manhã: <a href="#condicoes" data-go="f9">sérum de acne e oleosidade</a>. Noite: <a href="#condicoes" data-go="f10">gel-creme antiacne e clareador</a>.</li><li>Manchas residuais: incluir ácido tranexâmico 3% ou ácido mandélico 4% conforme tolerância.</li></ul>`},
+{t:"Grupo 3: melasma e hiperpigmentação",caso:"Mulher, 43 anos, fototipo IV, melasma bilateral malar e frontal, piora com sol, HPI prévia após procedimentos, pele mista e sensibilidade leve. Procedimento: laser não ablativo, após avaliação de indicação e riscos.",
+ html:`<h4>Leitura do caso</h4><p>Fototipo IV, histórico de melasma e de HPI: risco alto. A prioridade é controlar a melanogênese, proteger a barreira e evitar qualquer inflamação desnecessária.</p>
+ <h4>Pré-procedimento</h4><ul class="clean"><li><b>Sérum de uniformização, qsp 30 mL:</b> niacinamida 5%, ácido tranexâmico 3%, alpha arbutin 2%, Centella asiatica 3%, Hyaxel 5%, D-pantenol 2%.</li><li><b>Oral:</b> fotoprotetor oral + antioxidantes (ver <a href="#nutri">protocolos de melasma</a>).</li><li><b>Fotoprotetor com cor</b>, FPS acima de 30, para luz visível.</li></ul>
+ <h4>Pós-procedimento</h4><ul class="clean"><li><b>Controle de HPI:</b> <a href="#condicoes" data-go="f6">fórmula para HPI</a> em Cica Cream, manhã e noite.</li><li>Sérum reparador com exossomos e Centella para recuperação da barreira.</li><li>Fotoproteção com cor sem interrupção.</li></ul>
+ <h4>Se resistir</h4><p>Melasma epidérmico resistente: <a href="#condicoes" data-go="f8">cisteamina 5%</a> em contato por 15 min, aumentando até 3 h.</p>`},
+{t:"Grupo 4: pele sensível, desidratada e com barreira comprometida",caso:"Mulher, 48 anos, pele fina, seca, sensível, com vermelhidão frequente, ardência com cosméticos comuns, descamação perioral e malar, desconforto após higienizar. Quer rejuvenescimento facial; o procedimento só ocorre após recuperar a barreira e avaliar a sensibilidade.",
+ html:`<h4>Leitura do caso</h4><p>O primeiro objetivo é a barreira, não o antiaging. Nada de ácidos e retinoides até a pele tolerar. Evite componentes potencialmente irritantes na base.</p>
+ <h4>Pré-procedimento (recuperação da barreira)</h4><ul class="clean"><li><b>Limpeza:</b> gel suave com aloe vera, alantoína e PCA-Na.</li><li><b>Creme, base Cica Cream ou Second Skin qsp 30 g:</b> aveia coloidal 4%, niacinamida 4%, ceramidas 0,5%, D-pantenol 3%, Oat Lipid 2%, Skinbiotics 3%.</li><li><b>Oral:</b> Cerasomosides 50 mg + PureWay C 100 mg + Ubiqsome 50 mg, a partir de 15 dias antes.</li><li><b>Filtro físico</b> de boa tolerância.</li></ul>
+ <h4>Pós-procedimento</h4><ul class="clean"><li><a href="#condicoes" data-go="f1">Nano regenerador cutâneo</a> 2x/dia por até 7 dias, ou <a href="#condicoes" data-go="f2">pomada regeneradora pós-laser</a> se a agressão for maior.</li><li>Base Phytopoma ou Cica Cream: equilíbrio hídrico e regeneração.</li><li>Manter o oral por 30 dias.</li></ul>`}
+];
+
+/* ---- flashcards ---- */
+const FC=[
+["Qual a diferença entre cosmético, dermocosmético e medicamento tópico?","Cosmético: higienizar, perfumar, proteger e melhorar a aparência. Dermocosmético: cuidados direcionados às necessidades e alterações da pele. Medicamento tópico: prevenir, tratar ou controlar doenças."],
+["Cite os 7 alvos de atuação dos dermocosméticos.","Barreira cutânea, matriz extracelular, renovação epidérmica, inflamação, melanogênese, estresse oxidativo e microbiota."],
+["Que fatores influenciam a escolha do veículo?","Alvo do ativo, tipo de pele, região do corpo, embalagem, idade e sensibilidade da pele."],
+["Gel, sérum e pomada penetram mais ou menos que emulsões?","Têm ação mais superficial. Emulsões têm maior permeação. Veículo transdérmico chega à corrente sanguínea."],
+["Qual veículo para pele oleosa e acneica? E para pele alípica?","Oleosa/acneica: gel, gel-creme, sérum. Alípica e corpo: cremes, loções cremosas, pomadas, óleos."],
+["Faixa de concentração da niacinamida e três efeitos.","2–10%. Reduz a TEWL, aumenta ceramidas/queratina/filagrina, inibe a transferência de melanossomas, regula o sebo e é anti-inflamatória."],
+["Por que o Nano Retinal-V é interessante? Faixa?","Retinal é precursor direto do ácido retinoico (1 conversão); nanopartículas de 300–500 nm. Faixa 0,05–2%."],
+["Faixa e função do Matrixyl.","3–8%. Estimula fibroblastos; síntese de colágeno I e IV, fibronectina e GAGs; reduz profundidade e volume das rugas."],
+["Salicap (LHA): faixa em casa e em peeling.","Home care 0,2–2%; peeling 2,5–5%."],
+["Como usar exossomos (Exos.Drone Skin)?","Profissional: puro a 100%. Paciente, pós imediato: 30–40% em sérum 2x/dia por até 15 dias. Rotina: 5%."],
+["Quem tem maior risco de HPI?","Fototipos IV a VI, histórico de melasma/HPI, inflamação intensa ou prolongada, procedimentos agressivos e sol/luz visível sem proteção na recuperação."],
+["Como usar a fórmula de melasma resistente com cisteamina 5%?","Em Stabcys, com niacinamida 4%, tranexâmico 3% e bisabolol 1%: aplicar 15 min e remover, aumentando até no máximo 3 horas."],
+["Qual filtro solar para melasma e HPI?","Filtro com cor (óxidos de ferro), FPS acima de 30, que também protege contra luz visível."],
+["Quais os mecanismos da acne?","Hiperqueratinização folicular, formação de comedões, <i>C. acnes</i> e resposta inflamatória."],
+["Quanto tempo usar colágeno oral e o que checar antes?","Mínimo de 3 meses. Checar função intestinal, aporte proteico e sono."],
+["Protocolo de colágeno «ataque» e manutenção.","Colágeno 10 g + vit. C 500 mg + Exsynutriment/Nutricolin 100 mg + selênio, vit. A, vit. E, zinco 15 mg, cobre 1 mg, manganês 2 mg. 2x/dia de 1 semana antes até 3 semanas depois; depois 1 dose/dia por 2 meses."],
+["Como prescrever zinco + fitase com toxina botulínica?","Fitase 3.000 PU + citrato de zinco 50 mg (quelato: 15 mg), 10 cápsulas, 12/12 h iniciando 4 dias antes e repetindo no dia da aplicação."],
+["Conversão de gotas e limite de dose por mL em gotas orais.","1 gota = 0,05 mL; 20 gotas = 1 mL. O ideal é no máximo 200 mg por mL."],
+["Quanto cabe em uma pastilha sublingual e em um chocolate?","Pastilha de 0,65 g: até 70 mg de ativos. Chocolate 70% cacau: em média até 2.500 mg."],
+["Cuidados com zinco e vitamina A orais.","Zinco: náusea e dor de estômago; tomar após refeição e perguntar uso prévio. Vitamina A: dose excessiva, prolongada ou única, pode causar toxicidade severa."],
+["Dose do Terasen e quando começar.","500–1.000 mg/dia pela manhã, ideal 15 dias antes; retomar 48–72 h após. O protocolo booster usa 300 mg."]
+];
+
+/* ============ UTIL ============ */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let toast;
+function copyText(txt,done){
+  const ok=()=>{if(done)done(true)};
+  try{navigator.clipboard.writeText(txt).then(ok,()=>fallback())}catch(e){fallback()}
+  function fallback(){try{const t=document.createElement("textarea");t.value=txt;document.body.appendChild(t);t.select();document.execCommand("copy");t.remove();ok()}catch(e){if(done)done(false)}}
+}
+function catTags(cs){return cs.map(c=>`<span class="cat cat-${c}">${CATS[c]}</span>`).join("")}
+
+/* ============ BANCO DE ATIVOS ============ */
+let aCat="all";
+function renderAtivos(){
+  const q=$("a-search").value.trim().toLowerCase();
+  const rows=A.filter(a=>(aCat==="all"||a.cats.includes(aCat))&&(!q||(a.nome+" "+a.acao+" "+a.nota).toLowerCase().includes(q))).sort((x,y)=>x.nome.localeCompare(y.nome,"pt"));
+  $("a-count").textContent=rows.length+" de "+A.length+" ativos";
+  $("a-list").innerHTML=rows.length?rows.map(a=>`<div class="ativo">
+    <div><div class="nm">${a.nome}</div><div class="cats">${catTags(a.cats)}</div></div>
+    <div class="ad"><span class="pill${a.min==null?" none":""}">${rng(a)}</span>${a.peel?` <span class="pill peel" title="Concentração de peeling">peeling ${a.peel}</span>`:""}</div>
+    <div class="ac">${a.acao}${a.nota?`<span class="note">${a.nota}</span>`:""}</div>
+    <div><button class="btn ghost sm" data-add="${a.id}" type="button">+ Montador</button></div></div>`).join(""):`<div class="ativo"><div class="ac muted">Nenhum ativo encontrado. Tente outro termo ou «Todos».</div></div>`;
+}
+function initAtivos(){
+  const wrap=$("a-cats");
+  wrap.innerHTML=`<button class="chip" data-cat="all" aria-pressed="true" type="button">Todos</button>`+Object.entries(CATS).map(([k,v])=>`<button class="chip" data-cat="${k}" aria-pressed="false" type="button">${v}</button>`).join("");
+  wrap.addEventListener("click",e=>{const b=e.target.closest("[data-cat]");if(!b)return;aCat=b.dataset.cat;wrap.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",c===b));renderAtivos()});
+  $("a-search").addEventListener("input",renderAtivos);
+  $("a-list").addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(b){builderAdd(b.dataset.add);$("montador").scrollIntoView()}});
+  renderAtivos();
+}
+
+/* ============ CONDIÇÕES + FÓRMULAS ============ */
+function flagsFor(f){
+  return f.it.map(([id,p])=>{const a=AM[id];if(!a||a.min==null)return"";if(p<a.min||p>a.max)return"fora da faixa do material ("+rng(a)+")";return""});
+}
+function rxText(f){
+  const lines=f.it.map(([id,p])=>{const n=AM[id].nome.replace(/ \(.*\)$/,"");return line(n,F(p)+"%")});
+  lines.push(line(f.base.replace(/ \(.*\)$/,""),"qsp "+f.qty+" "+f.un));
+  return f.titulo+"\n"+lines.join("\n")+(f.modo?"\n\n"+f.modo:"");
+}
+function line(a,b){const w=Math.max(2,44-a.length-b.length);return a+" "+"_".repeat(w)+" "+b}
+function formulaCard(f){
+  const fl=flagsFor(f);
+  return `<div class="formula" id="form-${f.id}"><div><span class="tag">${f.uso}</span></div><h4>${f.titulo}</h4>
+  <div class="ings">${f.it.map(([id,p],i)=>`<div class="ing"><span>${AM[id].nome.replace(/ \(.*\)$/,"")}</span><span class="dots"></span><span class="v">${F(p)}%</span>${fl[i]?`<span class="flag" title="${fl[i]}">fora da faixa</span>`:""}</div>`).join("")}
+  <div class="ing"><span><b>${f.base}</b></span><span class="dots"></span><span class="v">qsp ${f.qty} ${f.un}</span></div></div>
+  ${fl.some(Boolean)?`<div class="small" style="color:var(--warn)">Atenção: ${f.it.map(([id,p],i)=>fl[i]?AM[id].nome.replace(/ \(.*\)$/,"")+" "+F(p)+"% (faixa "+rng(AM[id])+")":"").filter(Boolean).join("; ")}.</div>`:""}
+  ${f.modo?`<div class="modo">${f.modo}</div>`:""}
+  <div class="acts"><button class="btn sm" data-copyf="${f.id}" type="button">Copiar receita</button><button class="btn ghost sm" data-load="${f.id}" type="button">Abrir no montador</button></div></div>`;
+}
+function initCond(){
+  $("c-tabs").innerHTML=COND.map((c,i)=>`<button class="chip" role="tab" id="tab-${c.id}" aria-controls="pan-${c.id}" aria-selected="${i===0}" aria-pressed="${i===0}" data-tab="${c.id}" type="button">${c.nome}</button>`).join("");
+  $("c-panels").innerHTML=COND.map((c,i)=>`<div class="panel" role="tabpanel" id="pan-${c.id}" aria-labelledby="tab-${c.id}" ${i?"hidden":""}>
+    <div style="margin-top:10px">${c.intro}</div>
+    ${c.estr?`<h4>Estratégia: objetivo e ativos</h4><div class="scroll"><table><tr><th>Objetivo</th><th>Ativos de interesse</th><th>Benefício esperado</th></tr>${c.estr.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</table></div>`:""}
+    <h4>Ativos-chave (clique para abrir no banco)</h4>
+    <div class="chips-inline">${c.chaves.map(id=>`<button class="chip" data-find="${id}" type="button">${AM[id].nome.replace(/ \(.*\)$/,"")} <span class="muted small">${rng(AM[id])}</span></button>`).join("")}</div>
+    ${c.extra||""}
+    <h4>Fórmulas do material</h4>
+    <div class="grid g2">${c.forms.map(id=>formulaCard(FORM.find(f=>f.id===id))).join("")}</div></div>`).join("");
+  const tabs=$("c-tabs");
+  tabs.addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)showTab(b.dataset.tab)});
+  $("c-panels").addEventListener("click",e=>{
+    const f=e.target.closest("[data-find]");
+    if(f){const a=AM[f.dataset.find];$("a-search").value=a.nome.replace(/ \(.*\)$/,"");aCat="all";$("a-cats").querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",c.dataset.cat==="all"));renderAtivos();$("ativos").scrollIntoView();return}
+    const cp=e.target.closest("[data-copyf]");
+    if(cp){const fm=FORM.find(x=>x.id===cp.dataset.copyf);const old=cp.textContent;copyText(rxText(fm),ok=>{cp.textContent=ok?"Copiado":"Copie manualmente";setTimeout(()=>cp.textContent=old,1600)});return}
+    const ld=e.target.closest("[data-load]");
+    if(ld){builderLoad(FORM.find(x=>x.id===ld.dataset.load));$("montador").scrollIntoView()}
+  });
+}
+function showTab(id){
+  COND.forEach(c=>{const on=c.id===id;$("pan-"+c.id).hidden=!on;const t=$("tab-"+c.id);t.setAttribute("aria-selected",on);t.setAttribute("aria-pressed",on)});
+}
+function goForm(fid){const f=FORM.find(x=>x.id===fid);showTab(f.cond);$("condicoes").scrollIntoView();setTimeout(()=>{const el=$("form-"+fid);if(el)el.scrollIntoView({block:"center"})},350)}
+
+/* ============ MONTADOR ============ */
+let B={base:"Sérum Cobiogum",qty:30,unit:"mL",modo:"",rows:[]}; /* rows: {id|null, nome, p} */
+function builderAdd(id,nome){
+  if(id&&AM[id]){const a=AM[id];B.rows.push({id,nome:a.nome.replace(/ \(.*\)$/,""),p:a.min==null?"":a.min})}
+  else if(nome){const hit=A.find(a=>a.nome.toLowerCase()===nome.toLowerCase()||a.nome.replace(/ \(.*\)$/,"").toLowerCase()===nome.toLowerCase());
+    if(hit)return builderAdd(hit.id);B.rows.push({id:null,nome,p:""})}
+  renderBuilder();
+}
+function builderLoad(f){
+  B={base:f.base.replace(/ \(.*\)$/,""),qty:f.qty,unit:f.un,modo:f.modo.startsWith("Ver nota")?"":f.modo,rows:f.it.map(([id,p])=>({id,nome:AM[id].nome.replace(/ \(.*\)$/,""),p}))};
+  renderBuilder();
+}
+function statusOf(r){
+  const a=r.id&&AM[r.id];const p=parseFloat(String(r.p).replace(",","."));
+  if(isNaN(p))return["na","informe a %"];
+  if(!a||a.min==null)return["na","sem faixa"];
+  if(p<a.min)return["warn","abaixo"];
+  if(p>a.max)return["bad","acima"];
+  return["ok","na faixa"];
+}
+function amount(r){const p=parseFloat(String(r.p).replace(",","."));const q=parseFloat(B.qty);if(isNaN(p)||isNaN(q))return"";const v=q*p/100;return (v>=1?v.toFixed(2):v.toFixed(3)).replace(".",",")+" "+B.unit}
+function renderBuilder(){
+  $("b-base").value=B.base;$("b-qty").value=B.qty;$("b-unit").value=B.unit;$("b-modo").value=B.modo;
+  $("b-body").innerHTML=B.rows.length?B.rows.map((r,i)=>{const a=r.id&&AM[r.id];const s=statusOf(r);
+    return `<tr><td><b>${esc(r.nome)}</b></td><td><input class="num" type="number" step="any" min="0" id="b-p-${i}" data-i="${i}" value="${r.p}" aria-label="Porcentagem de ${esc(r.nome)}"></td><td class="n">${a?rng(a):"sem faixa"}</td><td><span class="status ${s[0]}" id="b-s-${i}">${s[1]}</span></td><td class="n" id="b-a-${i}">${amount(r)}</td><td><button class="btn ghost sm" data-rm="${i}" type="button" aria-label="Remover ${esc(r.nome)}">Remover</button></td></tr>`}).join(""):`<tr><td colspan="6" class="muted">Nenhum ativo ainda. Use «+ Montador» no banco de ativos, abra uma fórmula pronta ou digite acima.</td></tr>`;
+  updateSummary();
+}
+function updateSummary(){
+  const tot=B.rows.reduce((s,r)=>{const p=parseFloat(String(r.p).replace(",","."));return s+(isNaN(p)?0:p)},0);
+  const warn=B.rows.filter(r=>["warn","bad"].includes(statusOf(r)[0])).length;
+  $("b-sum").innerHTML=`Soma dos ativos: <b>${F(+tot.toFixed(3))}%</b>`+(tot>=100?` <span class="status bad">passa de 100%</span>`:` · veículo qsp ${B.qty||"?"} ${B.unit}`)+(warn?` · <span class="status warn">${warn} fora da faixa</span>`:"");
+  const lines=B.rows.filter(r=>r.p!=="").map(r=>line(r.nome,F(parseFloat(String(r.p).replace(",",".")))+"%"));
+  const base=(B.base||"Veículo")+" qsp "+B.qty+" "+B.unit;
+  $("b-rx").textContent=B.rows.length?lines.concat([line(B.base||"Veículo","qsp "+B.qty+" "+B.unit)]).join("\n")+(B.modo?"\n\n"+B.modo:""):"A receita aparece aqui.";
+}
+function initBuilder(){
+  $("b-names").innerHTML=A.map(a=>`<option value="${esc(a.nome)}">`).join("");
+  $("b-base").addEventListener("input",e=>{B.base=e.target.value;updateSummary()});
+  $("b-qty").addEventListener("input",e=>{B.qty=e.target.value;B.rows.forEach((r,i)=>{$("b-a-"+i).textContent=amount(r)});updateSummary()});
+  $("b-unit").addEventListener("change",e=>{B.unit=e.target.value;renderBuilder()});
+  $("b-modo").addEventListener("input",e=>{B.modo=e.target.value;updateSummary()});
+  const add=()=>{const v=$("b-add").value.trim();if(v){builderAdd(null,v);$("b-add").value=""}};
+  $("b-addbtn").addEventListener("click",add);
+  $("b-add").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();add()}});
+  $("b-clear").addEventListener("click",()=>{B.rows=[];renderBuilder()});
+  $("b-body").addEventListener("input",e=>{const i=e.target.dataset.i;if(i==null)return;const r=B.rows[i];r.p=e.target.value;const s=statusOf(r);const el=$("b-s-"+i);el.className="status "+s[0];el.textContent=s[1];$("b-a-"+i).textContent=amount(r);updateSummary()});
+  $("b-body").addEventListener("click",e=>{const b=e.target.closest("[data-rm]");if(b){B.rows.splice(+b.dataset.rm,1);renderBuilder()}});
+  $("b-copy").addEventListener("click",()=>copyText($("b-rx").textContent,ok=>{$("b-copied").textContent=ok?"Receita copiada.":"Não consegui copiar; selecione o texto acima.";setTimeout(()=>$("b-copied").textContent="",2200)}));
+  window.claude?.hot?.snapshot?.(()=>B);
+  const start=d=>{if(d&&Array.isArray(d.rows)&&d.rows.length)B=Object.assign(B,d);renderBuilder()};
+  if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(null);
+}
+
+/* ============ NUTRI ============ */
+let oCat="all";
+function renderOral(){
+  $("o-body").innerHTML=O.filter(o=>oCat==="all"||o[0]===oCat).map(o=>`<tr><td><b>${o[1]}</b><div><span class="tag">${OG[o[0]]}</span></div></td><td class="n"><span class="pill">${o[2]}</span></td><td>${o[3]}</td></tr>`).join("");
+}
+function initNutri(){
+  const w=$("o-cats");
+  w.innerHTML=`<button class="chip" data-o="all" aria-pressed="true" type="button">Todos</button>`+Object.entries(OG).map(([k,v])=>`<button class="chip" data-o="${k}" aria-pressed="false" type="button">${v}</button>`).join("");
+  w.addEventListener("click",e=>{const b=e.target.closest("[data-o]");if(!b)return;oCat=b.dataset.o;w.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",c===b));renderOral()});
+  renderOral();
+  $("o-protos").innerHTML=OP.map((p,i)=>`<div class="formula"><h4>${p.t}</h4><div class="small muted">${p.s}</div>
+   <div class="ings">${p.it.map(([n,d])=>`<div class="ing"><span>${n}</span><span class="dots"></span><span class="v">${d}</span></div>`).join("")}</div>
+   <div class="modo">${p.m}</div><div class="acts"><button class="btn sm" data-copyp="${i}" type="button">Copiar</button></div></div>`).join("");
+  $("o-protos").addEventListener("click",e=>{const b=e.target.closest("[data-copyp]");if(!b)return;const p=OP[+b.dataset.copyp];const old=b.textContent;
+    copyText(p.t+"\n"+p.it.map(([n,d])=>line(n,d)).join("\n")+"\n\n"+p.m,ok=>{b.textContent=ok?"Copiado":"Copie manualmente";setTimeout(()=>b.textContent=old,1600)})});
+}
+
+/* ============ CASOS ============ */
+function initCasos(){
+  $("cases").innerHTML=CASOS.map(c=>`<details class="case"><summary>${c.t}</summary><p style="margin-top:10px"><b>Caso:</b> ${c.caso}</p><details><summary class="small muted" style="cursor:pointer">Ver sugestão de resposta</summary>${c.html}</details></details>`).join("");
+  $("cases").addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){e.preventDefault();goForm(g.dataset.go)}});
+}
+
+/* ============ FLASHCARDS ============ */
+let order=FC.map((_,i)=>i),pos=0,shown=false;
+function renderFc(){
+  const c=FC[order[pos]];
+  $("fc").innerHTML=`<div class="q">${c[0]}</div>`+(shown?`<div class="a">${c[1]}</div>`:`<small>Clique para ver a resposta</small>`);
+  $("fc-pos").textContent=(pos+1)+" de "+FC.length;
+}
+function initFc(){
+  $("fc").addEventListener("click",()=>{shown=!shown;renderFc()});
+  $("fc-next").addEventListener("click",()=>{pos=(pos+1)%FC.length;shown=false;renderFc()});
+  $("fc-prev").addEventListener("click",()=>{pos=(pos-1+FC.length)%FC.length;shown=false;renderFc()});
+  $("fc-shuf").addEventListener("click",()=>{for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}pos=0;shown=false;renderFc()});
+  renderFc();
+}
+
+/* ============ NAV ============ */
+function initNav(){
+  const links=[...document.querySelectorAll("#nav a")];
+  const secs=links.map(a=>$(a.getAttribute("href").slice(1)));
+  const io=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){links.forEach(l=>l.classList.toggle("on",l.getAttribute("href")==="#"+en.target.id))}})},{rootMargin:"-20% 0px -70% 0px"});
+  secs.forEach(s=>s&&io.observe(s));
+}
+
+initAtivos();initCond();initBuilder();initNutri();initCasos();initFc();initNav();
+</script>
+</body>
+</html>
