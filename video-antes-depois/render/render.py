@@ -33,7 +33,7 @@ CARD = {"pre": load("cir_pre.jpg"), "pos": load("cir_pos.jpg")}
 
 # pontos de referência (coordenadas da foto original)
 TIP = {"antes_perfil": (905, 1388), "depois_perfil": (928, 1214),
-       "antes_obl": (590, 1165), "depois_obl": (532, 1140)}
+       "antes_obl": (532, 1140), "depois_obl": (590, 1165)}
 DORSO_A = [(772, 1185), (789, 1215), (809, 1245), (844, 1290), (884, 1335), (914, 1372), (919, 1390)]
 DORSO_D = [(789, 1062), (814, 1095), (854, 1135), (899, 1175), (934, 1205), (944, 1220)]
 HUMP_A = (812, 1250)
@@ -181,16 +181,16 @@ def with_alpha(spr, a):
 
 # ---------- legendas (script) ----------
 CAPS = [
-    (0.6, 1.9, "Operou o *nariz*...", "hook"), (1.9, 3.4, "e o *incômodo* voltou?", "hook"),
-    (3.4, 6.0, "Ela já tinha *operado* pra regularizar o nariz.", "n"), (6.0, 7.6, "Parecia *resolvido*.", "n"),
-    (7.6, 10.0, "Mas o *osso* voltou a crescer,", "n"), (10.0, 13.0, "e a *protuberância* voltou a marcar no perfil.", "n"),
+    (0.6, 2.2, "Olha a *transformação*", "hook"), (2.2, 3.4, "desse *perfil*.", "hook"),
+    (3.4, 5.5, "Tudo começou com uma *cirurgia* pra regularizar o nariz.", "n"), (5.5, 7.6, "E ele ficou mais *regular*.", "n"),
+    (7.6, 10.0, "Mas o *osso* voltou a crescer,", "n"), (10.0, 13.0, "e a *protuberância* voltou. Ela *me procurou*.", "n"),
     (13.0, 15.6, "Com *ácido hialurônico*, ajustamos quatro pontos.", "n"),
     (15.6, 17.6, "Regularizamos o *dorso*.", "step1"), (17.6, 19.6, "Camuflamos a *protuberância*.", "step2"),
     (19.6, 21.6, "Estruturamos a *base* do nariz.", "step3"), (21.6, 23.6, "E empinamos a *ponta*.", "step4"),
-    (23.6, 25.4, "E o *resultado*? Olha só.", "big"),
+    (23.6, 25.4, "E a *transformação*? Olha só.", "big"),
     (25.4, 30.0, "Um perfil mais *harmônico*: dorso regular e ponta mais elevada.", "n"),
-    (30.0, 33.4, "Antes... e *depois*. Mesma paciente, outro equilíbrio.", "split"),
-    (33.4, 38.0, "O seu nariz também *incomoda*? Me chama e vamos avaliar o seu caso.", "cta"),
+    (30.0, 33.4, "Antes... e *depois*. Mesma paciente, nova *história*.", "split"),
+    (33.4, 38.0, "Quer a sua *transformação*? Me chama no direct.", "cta"),
 ]
 CAP_SPR = {}
 def cap_sprite(i):
@@ -512,6 +512,8 @@ def scene(t):
         return im
     # 33,4 – fim
     im = cta_scene(t)
+    k_ = 0.8 * e_out(seg(t, T["end"], T["end"] + 0.4))
+    if k_ > 0: im = Image.blend(im, Image.new("RGB", (W, H), DARK), k_)
     f = seg(t, DUR - 0.6, DUR)
     if f > 0: im = Image.blend(im, Image.new("RGB", (W, H), DARK), f)
     return im
@@ -527,10 +529,22 @@ def labels(im, t):
     if T["split"] <= t < T["cta"]:
         draw_label(im, "ANTES", t, T["split"] + 0.1, T["cta"] - 0.1, (44, 40)); draw_label(im, "DEPOIS", t, T["split"] + 0.1, T["cta"] - 0.1, (44, H // 2 + 40))
 
+HANDLE = "@moisespersin"
+def handle_overlay(im, t):
+    if T["cta"] + 0.5 <= t < T["end"]:
+        al = min(e_out(seg(t, T["cta"] + 0.5, T["cta"] + 0.9)), 1 - seg(t, T["end"] - 0.1, T["end"]))
+        sp = text_sprite(HANDLE, 54, maxw=900, base_w="extrabold", color=NUDE_L); sp = with_alpha(sp, al)
+        im.paste(sp, ((W - sp.width) // 2, 1480), sp)
+    if t >= T["end"]:
+        al = e_out(seg(t, T["end"] + 0.1, T["end"] + 0.5))
+        sp = text_sprite(HANDLE, 92, maxw=960, base_w="extrabold", color=WHITE); sp = with_alpha(sp, al)
+        im.paste(sp, ((W - sp.width) // 2, 880 - int((1 - al) * -20)), sp)
+        ln = Image.new("RGBA", (240, 8), NUDE + (int(255 * al),)); im.paste(ln, ((W - 240) // 2, 1085), ln)
+
 def frame(t, captions):
     im = scene(t)
     if t >= T["tens"] and t < T["rev"] and t >= T["wipe"] + 0.0: pass
-    inset(t, im); labels(im, t)
+    inset(t, im); labels(im, t); handle_overlay(im, t)
     clean = im
     if not captions: return clean
     cap = clean.convert("RGBA"); draw_captions(cap, t); return cap.convert("RGB")
