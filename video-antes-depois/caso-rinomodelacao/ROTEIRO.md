@@ -1,6 +1,6 @@
 Olha como estava esse perfil, e a história por trás dele.
 
-Tudo começou com uma cirurgia pra regularizar o nariz, e ele ficou mais regular.
+A paciente havia feito cirurgia no nariz tempos atrás, e ele ficou mais regular.
 
 Mas o osso voltou a crescer, e a protuberância voltou. E aí ela me procurou.
 

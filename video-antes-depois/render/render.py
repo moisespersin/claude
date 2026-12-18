@@ -38,6 +38,7 @@ TIP = {"antes_perfil": (905, 1388), "depois_perfil": (928, 1214),
 DORSO_A = [(772, 1185), (789, 1215), (809, 1245), (844, 1290), (884, 1335), (914, 1372), (919, 1390)]
 DORSO_D = [(789, 1062), (814, 1095), (854, 1135), (899, 1175), (934, 1205), (944, 1220)]
 HUMP_A = (812, 1250)
+OUT_D = 40  # px de tela entre a silhueta do dorso e a linha do resultado
 BASE_A = [(800, 1492), (830, 1470), (870, 1462)]
 
 # ---------- utilidades ----------
@@ -184,7 +185,7 @@ def with_alpha(spr, a):
 # zona: "A" = base (pescoço/roupa, texto claro) · "R"+y = coluna na parede à direita (texto grafite) · "L"+y = coluna à esquerda (texto claro)
 CAPS = [
     (0.35, 2.45, "Olha como estava esse *perfil*,", "hook", "R560"), (2.45, 3.95, "e a *história* por trás dele.", "hook", "L600"),
-    (4.05, 6.8, "Tudo começou com uma *cirurgia* pra regularizar o nariz,", "n", "A"), (6.8, 8.35, "e ele ficou mais *regular*.", "n", "A"),
+    (4.05, 6.8, "A paciente havia feito *cirurgia* no nariz tempos atrás,", "n", "A"), (6.8, 8.35, "e ele ficou mais *regular*.", "n", "A"),
     (8.45, 9.95, "Mas o *osso* voltou a crescer,", "n", "A"), (9.95, 11.45, "e a *protuberância* voltou.", "n", "R560"),
     (11.45, 13.3, "E aí ela *me procurou*.", "n", "A"),
     (13.4, 15.6, "Com o *ácido hialurônico*, ajustamos quatro pontos.", "n", "R560"),
@@ -367,7 +368,9 @@ def seg_reveal(t):
     cam = anchor("depois_perfil", (690, 850), lerp(1.28, 1.42, e_io(seg(t, T["rev"], T["obl2"]))))
     im, mp, k = view(IM["depois_perfil"], cam); ov = Overlay()
     pr = e_io(seg(t, T["rev"] + 0.3, T["rev"] + 1.5))
-    ov.shadowed(lambda d, sh, o, al: dashed(d, poly_cut([mp(p) for p in smooth(DORSO_D)], pr), sh or LGRAY, 7, dash=34, gap=0.001, alpha=al))
+    # linha simbólica POR FORA da silhueta: deslocada para fora do dorso (normal para cima/direita), sem tocar o nariz
+    off = lambda p: (p[0] + 0.72 * OUT_D, p[1] - 0.69 * OUT_D)
+    ov.shadowed(lambda d, sh, o, al: dashed(d, poly_cut([off(mp(p)) for p in smooth(DORSO_D[:-1])], pr), sh or LGRAY, 6, dash=34, gap=0.001, alpha=al))
     im.paste(ov.final(), (0, 0), ov.final()); return flash(im, 0.3 * (1 - seg(t, T["rev"], T["rev"] + 0.6)))
 
 def seg_obl2(t): return obl_view("depois_obl", t, T["obl2"], T["split"], 1.15, 1.45)
