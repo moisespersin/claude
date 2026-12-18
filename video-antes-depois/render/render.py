@@ -13,11 +13,11 @@ SRC, OUT = sys.argv[1], sys.argv[2]
 ONLY = float(sys.argv[3]) if len(sys.argv) > 3 else None      # renderiza só 1 quadro (teste)
 FONTS = os.path.join(os.path.dirname(__file__), "fonts")
 W, H, FPS = 1080, 1920, 30
-DUR = 39.5
+DUR = 39.2
 
 # ---------- paleta (cinzas = prioridade; nude = detalhes; sem azul) ----------
 DARK = (31, 34, 40); GRAPH = (69, 73, 83); GRAY = (145, 152, 160)
-LGRAY = (199, 205, 211); WHITE = (237, 240, 240); NUDE_L = (217, 208, 193); NUDE = (191, 168, 147)
+LGRAY = (199, 205, 211); WHITE = (237, 240, 240); NUDE_L = WHITE; NUDE = LGRAY   # (nude removido: apenas cinzas)
 
 def font(w, size):
     return ImageFont.truetype(os.path.join(FONTS, f"manrope-{w}.ttf"), size)
@@ -151,7 +151,7 @@ def parse(txt):
         n = w.count("*"); toks.append((w.replace("*", ""), state or n > 0))
         if n % 2 == 1: state = not state
     return toks
-def text_sprite(txt, size, maxw=840, align="center", base_w="bold", kw_w="extrabold", color=WHITE, kw_color=NUDE_L, lh=1.18):
+def text_sprite(txt, size, maxw=840, align="center", base_w="regular", kw_w="bold", color=WHITE, kw_color=WHITE, lh=1.02):
     toks = parse(txt)
     def meas(sz):
         lines = []; cur = []; cw = 0
@@ -172,8 +172,8 @@ def text_sprite(txt, size, maxw=840, align="center", base_w="bold", kw_w="extrab
     for li, l in enumerate(lines):
         lw = sum(x[3] for x in l); x = (wpx - lw) / 2 if align == "center" else 40; y = 40 + li * lhp
         for w, b, f, ww in l:
-            ds.text((x + 2, y + 4), w, font=f, fill=(0, 0, 0, 150)); dd.text((x, y), w, font=f, fill=(NUDE_L if b else color) + (255,)); x += ww
-    sh = sh.filter(ImageFilter.GaussianBlur(7)); out = Image.new("RGBA", (wpx, hpx), (0, 0, 0, 0)); out.alpha_composite(sh); out.alpha_composite(spr)
+            dd.text((x, y), w, font=f, fill=(NUDE_L if b else color) + (255,)); x += ww
+    out = spr
     return out
 def with_alpha(spr, a):
     if a >= 0.999: return spr
@@ -190,28 +190,24 @@ CAPS = [
     (23.6, 25.4, "E a *transformação*? Olha só.", "big"),
     (25.4, 30.0, "Um perfil mais *harmônico*: dorso regular e ponta mais elevada.", "n"),
     (30.0, 33.4, "Antes... e *depois*. Mesma paciente, nova *história*.", "split"),
-    (33.4, 38.0, "Quer a sua *transformação*? Me chama no direct.", "cta"),
+    (33.4, 36.0, "Se o seu nariz ainda te *incomoda* no espelho,", "cta"), (36.0, 38.0, "vamos *conversar*?", "cta"),
 ]
 CAP_SPR = {}
 def cap_sprite(i):
     if i not in CAP_SPR:
         _, _, txt, st = CAPS[i]
         size = {"hook": 112, "big": 100, "cta": 66}.get(st, 66)
-        CAP_SPR[i] = text_sprite(txt, size, maxw=880 if st != "hook" else 900, base_w="extrabold" if st in ("hook", "big") else "bold")
+        CAP_SPR[i] = text_sprite(txt, size, maxw=880 if st != "hook" else 900, base_w="regular")
     return CAP_SPR[i]
 CHIP_SPR = {}
 def chip_sprite(n):
     if n not in CHIP_SPR:
         s = Image.new("RGBA", (150, 150), (0, 0, 0, 0)); d = ImageDraw.Draw(s)
-        d.ellipse([10, 10, 140, 140], fill=NUDE + (255,)); f = F("extrabold", 62); txt = f"0{n}"
+        d.ellipse([10, 10, 140, 140], fill=NUDE + (255,)); f = F("bold", 62); txt = f"0{n}"
         d.text((75, 78), txt, font=f, fill=DARK + (255,), anchor="mm"); CHIP_SPR[n] = s
     return CHIP_SPR[n]
 
 def draw_captions(base, t):
-    # gradiente inferior p/ legibilidade
-    g = np.zeros((H, W, 4), np.uint8); ys = np.linspace(0, 1, H - 1150)[:, None]
-    g[1150:, :, :3] = DARK; g[1150:, :, 3] = (np.clip(ys * 1.25, 0, 1) ** 1.5 * 165).astype(np.uint8)
-    gi = Image.fromarray(g, "RGBA"); base.paste(gi, (0, 0), gi)
     for i, (a, b, txt, st) in enumerate(CAPS):
         if a - 0.01 <= t <= b + 0.12:
             fin = e_out(seg(t, a, a + 0.18)); fout = 1 - seg(t, b - 0.02, b + 0.1)
@@ -227,7 +223,7 @@ def draw_captions(base, t):
                 base.paste(with_alpha(cs, al), ((W - cs.width) // 2, 1210 + int((1 - fin) * 20)), with_alpha(cs, al))
             base.paste(with_alpha(spr, al), (x, y), with_alpha(spr, al))
     if t >= T["end"]:
-        s = text_sprite("Resultados variam de pessoa para pessoa.", 34, maxw=800, base_w="medium", color=LGRAY)
+        s = text_sprite("Resultados variam de pessoa para pessoa.", 34, maxw=800, base_w="regular", color=LGRAY)
         al = e_out(seg(t, T["end"], T["end"] + 0.3)); base.paste(with_alpha(s, al), ((W - s.width) // 2, 1480), with_alpha(s, al))
 
 # ---------- rótulos ----------
@@ -235,9 +231,8 @@ LABELS = [(0.9, 3.4, "ANTES"), (7.6, 24.9, "ANTES"), (25.4, 30.0, "DEPOIS")]
 LAB_SPR = {}
 def label_sprite(txt):
     if txt not in LAB_SPR:
-        f = F("extrabold", 40); w = int(f.getlength(txt)) + 74; s = Image.new("RGBA", (w + 40, 110 + 40), (0, 0, 0, 0))
+        f = F("bold", 40); w = int(f.getlength(txt)) + 74; s = Image.new("RGBA", (w + 40, 110 + 40), (0, 0, 0, 0))
         sh = Image.new("RGBA", s.size, (0, 0, 0, 0)); ImageDraw.Draw(sh).rounded_rectangle([20, 24, 20 + w, 24 + 80], 40, fill=(0, 0, 0, 120))
-        s.alpha_composite(sh.filter(ImageFilter.GaussianBlur(8)))
         d = ImageDraw.Draw(s); d.rounded_rectangle([20, 20, 20 + w, 20 + 80], 40, fill=DARK + (215,))
         d.ellipse([20 + 26, 20 + 31, 20 + 44, 20 + 49], fill=NUDE + (255,))
         d.text((20 + 56, 20 + 41), txt, font=f, fill=WHITE + (255,), anchor="lm"); LAB_SPR[txt] = s
@@ -512,8 +507,6 @@ def scene(t):
         return im
     # 33,4 – fim
     im = cta_scene(t)
-    k_ = 0.8 * e_out(seg(t, T["end"], T["end"] + 0.4))
-    if k_ > 0: im = Image.blend(im, Image.new("RGB", (W, H), DARK), k_)
     f = seg(t, DUR - 0.6, DUR)
     if f > 0: im = Image.blend(im, Image.new("RGB", (W, H), DARK), f)
     return im
@@ -533,18 +526,18 @@ HANDLE = "@moisespersin"
 def handle_overlay(im, t):
     if T["cta"] + 0.5 <= t < T["end"]:
         al = min(e_out(seg(t, T["cta"] + 0.5, T["cta"] + 0.9)), 1 - seg(t, T["end"] - 0.1, T["end"]))
-        sp = text_sprite(HANDLE, 54, maxw=900, base_w="extrabold", color=NUDE_L); sp = with_alpha(sp, al)
+        sp = text_sprite(HANDLE, 54, maxw=900, base_w="bold", color=NUDE_L); sp = with_alpha(sp, al)
         im.paste(sp, ((W - sp.width) // 2, 1480), sp)
     if t >= T["end"]:
         al = e_out(seg(t, T["end"] + 0.1, T["end"] + 0.5))
-        sp = text_sprite(HANDLE, 92, maxw=960, base_w="extrabold", color=WHITE); sp = with_alpha(sp, al)
+        sp = text_sprite(HANDLE, 92, maxw=960, base_w="bold", color=WHITE); sp = with_alpha(sp, al)
         im.paste(sp, ((W - sp.width) // 2, 880 - int((1 - al) * -20)), sp)
         ln = Image.new("RGBA", (240, 8), NUDE + (int(255 * al),)); im.paste(ln, ((W - 240) // 2, 1085), ln)
 
 def frame(t, captions):
     im = scene(t)
     if t >= T["tens"] and t < T["rev"] and t >= T["wipe"] + 0.0: pass
-    inset(t, im); labels(im, t); handle_overlay(im, t)
+    inset(t, im); labels(im, t)
     clean = im
     if not captions: return clean
     cap = clean.convert("RGBA"); draw_captions(cap, t); return cap.convert("RGB")

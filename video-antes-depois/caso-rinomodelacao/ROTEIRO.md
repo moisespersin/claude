@@ -1,6 +1,6 @@
 # Roteiro de voz — Rinomodelação (história de uma transformação)
 
-**Duração:** 39,5 s · **Tom:** técnico, leve, de igual para igual · **Ritmo:** ~2,5 palavras/s
+**Duração:** 39,2 s · **Tom:** técnico, leve, de igual para igual · **Ritmo:** ~2,5 palavras/s
 **Narrativa:** a transformação (gancho) → o começo da história → o problema → o plano → a virada → a nova história → convite.
 `[pausa]` = respiro de ~0,3–0,5 s, que coincide com um impacto/efeito sonoro.
 
@@ -18,11 +18,11 @@
 | 0:23,6–0:25,4 | Tensão (escurece, riser) | "E a transformação? [pausa] Olha só." |
 | **0:25,4–0:30,0** | **REVELAÇÃO** — cortina, flash, "Depois" | "Um perfil mais harmônico: dorso regular e ponta mais elevada." |
 | 0:30,0–0:33,4 | Tela dividida Antes × Depois | "Antes... [pausa] e depois. Mesma paciente, nova história." |
-| 0:33,4–0:38,0 | CTA + @moisespersin | "Quer a sua transformação? [pausa] Me chama no direct." |
-| 0:38,0–0:39,5 | Cartão final com @moisespersin | *(silêncio)* |
+| 0:33,4–0:38,0 | Convite suave (sem @, sem "venda") | "Se o seu nariz ainda te incomoda no espelho... [pausa] vamos conversar?" |
+| 0:38,0–0:39,2 | Respiro final na foto do resultado | *(silêncio)* |
 
 ## Texto corrido
-Olha a transformação desse perfil. Tudo começou com uma cirurgia pra regularizar o nariz. E ele ficou mais regular. Mas o osso voltou a crescer, e a protuberância voltou. Ela me procurou. Com ácido hialurônico, ajustamos quatro pontos. Regularizamos o dorso. Camuflamos a protuberância. Estruturamos a base do nariz. E empinamos a ponta. E a transformação? Olha só. Um perfil mais harmônico: dorso regular e ponta mais elevada. Antes... e depois. Mesma paciente, nova história. Quer a sua transformação? Me chama no direct.
+Olha a transformação desse perfil. Tudo começou com uma cirurgia pra regularizar o nariz. E ele ficou mais regular. Mas o osso voltou a crescer, e a protuberância voltou. Ela me procurou. Com ácido hialurônico, ajustamos quatro pontos. Regularizamos o dorso. Camuflamos a protuberância. Estruturamos a base do nariz. E empinamos a ponta. E a transformação? Olha só. Um perfil mais harmônico: dorso regular e ponta mais elevada. Antes... e depois. Mesma paciente, nova história. Se o seu nariz ainda te incomoda no espelho, vamos conversar?
 
 ## Dicas de gravação
 - No gancho, fale **devagar e com peso**: "Olha a transformação... desse perfil."
