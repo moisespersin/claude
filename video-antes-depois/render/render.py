@@ -13,7 +13,7 @@ SRC, OUT = sys.argv[1], sys.argv[2]
 ONLY = float(sys.argv[3]) if len(sys.argv) > 3 else None      # renderiza só 1 quadro (teste)
 FONTS = os.path.join(os.path.dirname(__file__), "fonts")
 W, H, FPS = 1080, 1920, 30
-DUR = 47.3
+DUR = 39.0
 
 # ---------- paleta (cinzas = prioridade; nude = detalhes; sem azul) ----------
 DARK = (31, 34, 40); GRAPH = (69, 73, 83); GRAY = (145, 152, 160)
@@ -23,12 +23,13 @@ def font(w, size):
     return ImageFont.truetype(os.path.join(FONTS, f"manrope-{w}.ttf"), size)
 
 # ---------- linha do tempo ----------
-T = dict(hist=6.0, hist2=8.4, prob=11.0, plan=17.0, s1=20.0, s2=22.3, s3=24.6, s4=26.9, tens=29.2,
-         wipe=30.6, rev=31.6, obl2=34.6, split=37.0, split2=39.0, cta=41.0, end=46.0)
+# tempos alinhados à voz gravada (transcrição palavra a palavra; voz entra em 0,4 s)
+T = dict(hist=3.95, hist2=6.8, prob=8.35, plan=13.3, s1=15.6, s2=17.15, s3=18.9, s4=20.4, tens=22.0,
+         wipe=22.85, rev=23.6, obl2=25.5, split=28.7, split2=30.6, cta=33.4, end=37.3)
 
 # ---------- fotos ----------
 def load(n): return Image.open(os.path.join(SRC, n)).convert("RGB")
-IM = {k: load(f"{k}.jpg") for k in ["antes_perfil", "depois_perfil", "antes_obl", "depois_obl"]}
+IM = {k: load(f"{k}.jpg") for k in ["antes_perfil", "depois_perfil", "antes_obl", "depois_obl", "final"]}
 CARD = {"pre": load("cir_pre.jpg"), "pos": load("cir_pos.jpg")}
 
 # pontos de referência (coordenadas da foto original)
@@ -170,7 +171,7 @@ def text_sprite(txt, size, maxw=840, align="center", base_w="regular", kw_w="bol
     spr = Image.new("RGBA", (wpx, hpx), (0, 0, 0, 0))
     sh = Image.new("RGBA", (wpx, hpx), (0, 0, 0, 0)); dd = ImageDraw.Draw(spr); ds = ImageDraw.Draw(sh)
     for li, l in enumerate(lines):
-        lw = sum(x[3] for x in l); x = (wpx - lw) / 2 if align == "center" else 40; y = 40 + li * lhp
+        lw = sum(x[3] for x in l); x = (wpx - lw) / 2 if align == "center" else (wpx - 40 - lw + F(kw_w, sz).getlength(" ") if align == "right" else 40); y = 40 + li * lhp
         for w, b, f, ww in l:
             dd.text((x, y), w, font=f, fill=(kw_color if b else color) + (255,)); x += ww
     out = spr
@@ -182,26 +183,29 @@ def with_alpha(spr, a):
 # ---------- legendas (script) ----------
 # zona: "A" = base (pescoço/roupa, texto claro) · "R"+y = coluna na parede à direita (texto grafite) · "L"+y = coluna à esquerda (texto claro)
 CAPS = [
-    (0.5, 3.0, "Olha como estava esse *perfil*", "hook", "R520"), (3.0, 6.0, "e a *história* por trás dele.", "hook", "L560"),
-    (6.0, 8.6, "Tudo começou com uma *cirurgia* pra regularizar o nariz.", "n", "A"), (8.6, 11.0, "E ele ficou mais *regular*.", "n", "A"),
-    (11.0, 13.8, "Mas o *osso* voltou a crescer,", "n", "A"), (13.8, 17.0, "e a *protuberância* voltou. Ela *me procurou*.", "n", "R560"),
-    (17.0, 20.0, "Com *ácido hialurônico*, ajustamos quatro pontos.", "n", "R520"),
-    (20.0, 22.3, "Regularizamos o *dorso*.", "step1", "R520"), (22.3, 24.6, "Camuflamos a *protuberância*.", "step2", "R430"),
-    (24.6, 26.9, "Estruturamos a *base* do nariz.", "step3", "R520"), (26.9, 29.2, "E empinamos a *ponta*.", "step4", "R740"),
-    (29.2, 31.6, "E a *transformação*? Olha só.", "big", "A"),
-    (31.6, 34.6, "Um perfil mais *harmônico*,", "n", "A"), (34.6, 37.0, "dorso regular e ponta mais elevada.", "n", "L560"),
-    (37.0, 39.0, "Antes... e *depois*.", "n", "R620"), (39.0, 41.0, "Mesma paciente, nova *história*.", "n", "L1360"),
-    (41.0, 43.8, "Se o seu nariz ainda te *incomoda* no espelho,", "n", "A"), (43.8, 46.0, "vamos *conversar*?", "n", "R520"),
+    (0.35, 2.45, "Olha como estava esse *perfil*,", "hook", "R560"), (2.45, 3.95, "e a *história* por trás dele.", "hook", "L600"),
+    (4.05, 6.8, "Tudo começou com uma *cirurgia* pra regularizar o nariz,", "n", "A"), (6.8, 8.35, "e ele ficou mais *regular*.", "n", "A"),
+    (8.45, 9.95, "Mas o *osso* voltou a crescer,", "n", "A"), (9.95, 11.45, "e a *protuberância* voltou.", "n", "R560"),
+    (11.45, 13.3, "E aí ela *me procurou*.", "n", "A"),
+    (13.4, 15.6, "Com o *ácido hialurônico*, ajustamos quatro pontos.", "n", "R560"),
+    (15.65, 17.15, "Regularizamos o *dorso*,", "step1", "R560"), (17.15, 18.9, "camuflamos a *protuberância*,", "step2", "R470"),
+    (18.95, 20.4, "estruturamos a *base* do nariz", "step3", "R560"), (20.45, 22.0, "e empinamos a *ponta*.", "step4", "R760"),
+    (22.1, 23.75, "E a *transformação*... olha só.", "big", "A"),
+    (23.85, 25.5, "Um perfil mais *harmônico*,", "n", "A"), (25.55, 28.7, "dorso regular e a ponta mais *elevada*.", "n", "L600"),
+    (28.85, 30.6, "Antes e *depois*.", "n", "R620"), (30.65, 33.3, "A mesma paciente, uma nova *história*.", "n", "L1330"),
+    (33.6, 35.3, "Se o seu nariz ainda te *incomoda* no espelho,", "wide", "R430"), (35.35, 37.2, "me chama e vamos *conversar*.", "n", "D1400"),
 ]
 CAP_SPR = {}
 def zone_of(z): return z[0], (int(z[1:]) if len(z) > 1 else None)
 def cap_sprite(i):
     if i not in CAP_SPR:
         _, _, txt, st, z = CAPS[i]; zk, _ = zone_of(z)
-        if zk == "A": size, mw, al, col = ({"big": 80}.get(st, 58)), 760, "center", WHITE
-        elif zk == "R": size, mw, al, col = 44, 275, "left", DARK
-        else: size, mw, al, col = 48, 290, "left", WHITE
+        if zk == "A": size, mw, al, col = ({"big": 76}.get(st, 56)), (880 if st == "big" else 800), "center", WHITE
+        elif zk == "R": size, mw, al, col = 46, 340, "right", DARK
+        elif zk == "D": size, mw, al, col = 48, 360, "left", DARK
+        else: size, mw, al, col = 48, 340, "left", WHITE
         if st == "hook": size += 8
+        if st == "wide": mw = 450
         CAP_SPR[i] = text_sprite(txt, size, maxw=mw, align=al, color=col, kw_color=col)
     return CAP_SPR[i]
 CHIP_SPR = {}
@@ -216,22 +220,22 @@ def chip_sprite(n, dark=True):
 def draw_captions(cv, t):
     for i, (a, b, txt, st, z) in enumerate(CAPS):
         if not (a - 0.01 <= t <= b + 0.15): continue
-        fin = e_out(seg(t, a + 0.08, a + 0.5)); fout = 1 - seg(t, b - 0.08, b + 0.1)
+        fin = e_out(seg(t, a, a + 0.35)); fout = 1 - seg(t, b - 0.08, b + 0.1)
         al = min(fin, fout)
         if al <= 0: continue
         zk, yc = zone_of(z); spr = cap_sprite(i); block = spr.height - 80; yoff = int((1 - fin) * 14)
-        if zk == "A": x = (W - spr.width) // 2; cy = 1410
-        elif zk == "R": x = 712 - 40; cy = yc
-        else: x = 72 - 40; cy = yc
+        if zk == "A": x = (W - spr.width) // 2; cy = 1370
+        elif zk == "R": x = 955 + 40 - spr.width; cy = yc
+        else: x = 110 - 40; cy = yc
         y = int(cy - spr.height / 2 + yoff)
         if st.startswith("step"):
             cs = with_alpha(chip_sprite(int(st[-1]), dark=(zk == "R")), al)
-            cx = (W - cs.width) // 2 if zk == "A" else (x + 40)
+            cx = (W - cs.width) // 2 if zk == "A" else (955 - cs.width if zk == "R" else 110)
             cv.paste(cs, (cx, int(cy - block / 2 - 14 - cs.height + yoff)), cs)
         sp = with_alpha(spr, al); cv.paste(sp, (x, y), sp)
     if t >= T["end"]:
-        s = text_sprite("Resultados variam de pessoa para pessoa.", 32, maxw=800, base_w="regular", color=WHITE)
-        al = e_out(seg(t, T["end"], T["end"] + 0.4)); sp = with_alpha(s, al); cv.paste(sp, ((W - s.width) // 2, 1440), sp)
+        s = text_sprite("Resultados variam de pessoa para pessoa.", 30, maxw=440, align="left", base_w="regular", color=GRAPH, kw_color=GRAPH)
+        al = e_out(seg(t, T["end"], T["end"] + 0.4)); sp = with_alpha(s, al); cv.paste(sp, (110 - 40, int(1400 - s.height / 2)), sp)
 
 # ---------- rótulos (coordenadas da janela da foto) ----------
 LAB_SPR = {}
@@ -241,7 +245,7 @@ def label_sprite(txt):
         d = ImageDraw.Draw(s); d.rounded_rectangle([20, 20, 20 + w, 100], 40, fill=DARK + (215,))
         d.ellipse([46, 51, 64, 69], fill=LGRAY + (255,)); d.text((76, 61), txt, font=f, fill=WHITE + (255,), anchor="lm"); LAB_SPR[txt] = s
     return LAB_SPR[txt]
-def draw_label(base, txt, t, a, b, xy=(56, 250)):
+def draw_label(base, txt, t, a, b, xy=(90, 290)):
     u = e_out(seg(t, a, a + 0.4)); al = min(u, 1 - seg(t, b - 0.25, b))
     if al <= 0: return
     s = with_alpha(label_sprite(txt), al); base.paste(s, (xy[0], xy[1] + int((1 - u) * 14)), s)
@@ -252,7 +256,7 @@ def labels(win, t):
     if T["prob"] <= t < T["rev"]: draw_label(win, "ANTES", t, T["prob"] + 0.4, T["wipe"] + 0.3)
     if T["rev"] <= t < T["split"]: draw_label(win, "DEPOIS", t, T["rev"] + 0.5, T["split"] - 0.3)
     if T["split"] <= t < T["cta"]:
-        draw_label(win, "ANTES", t, T["split"] + 0.3, T["cta"] - 0.3); draw_label(win, "DEPOIS", t, T["split"] + 0.3, T["cta"] - 0.3, (56, H // 2 + 30))
+        draw_label(win, "ANTES", t, T["split"] + 0.3, T["cta"] - 0.3); draw_label(win, "DEPOIS", t, T["split"] + 0.3, T["cta"] - 0.3, (90, H // 2 + 40))
 
 # ---------- efeitos de imagem ----------
 def vignette_mask(strength, center=(540, 900), rx=520, ry=640):
@@ -269,7 +273,7 @@ BG = bg_gradient()
 def round_mask(w, h, r):
     m = Image.new("L", (w * 2, h * 2), 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, w * 2 - 1, h * 2 - 1], r * 2, fill=255); return m.resize((w, h), Image.LANCZOS)
 def card_img(key):
-    cw = 900; im = CARD[key]; ch = int(cw * im.height / im.width)
+    cw = 840; im = CARD[key]; ch = int(cw * im.height / im.width)
     return im.resize((cw, ch), Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=2.2, percent=90, threshold=2))
 def view_crop(img, c, wsrc, s):
     x0 = clamp(c[0] - wsrc / 2, 0, img.width - wsrc); y0 = clamp(c[1] - wsrc / 2, 0, img.height - wsrc)
@@ -288,8 +292,8 @@ def obl_view(name, t, a, b, z0, z1, spot=True):
 def seg_hook(t):
     cam = keys_cam([(0, anchor("antes_perfil", (610, 930), 1.12), e_io), (4.5, anchor("antes_perfil", (660, 890), 1.42), e_io)], t)
     im = view(IM["antes_perfil"], cam)[0]
-    if t >= 3.0:
-        o = obl_view("antes_obl", t, 3.0, T["hist"], 1.15, 1.4); im = Image.blend(im, o, e_io(seg(t, 3.0, 3.9)))
+    if t >= 2.35:
+        o = obl_view("antes_obl", t, 2.35, T["hist"], 1.15, 1.4); im = Image.blend(im, o, e_io(seg(t, 2.35, 3.1)))
     return im
 
 def blur_bg(key):
@@ -298,7 +302,7 @@ def blur_bg(key):
     return Image.blend(big, Image.new("RGB", (W, H), DARK), 0.28)
 BLUR = {k: blur_bg(k) for k in ("pre", "pos")}
 def seg_cards(t):
-    u = e_io(seg(t, T["hist2"] - 0.1, T["hist2"] + 0.7)); base = Image.blend(BLUR["pre"], BLUR["pos"], u); x, y = 90, 300
+    u = e_io(seg(t, T["hist2"] - 0.1, T["hist2"] + 0.7)); base = BG.copy(); x, y = 120, 330
     def put(key, dx):
         c = card_img(key); m = round_mask(c.width, c.height, 38)
         sh = Image.new("RGBA", (c.width + 120, c.height + 120), (0, 0, 0, 0)); ImageDraw.Draw(sh).rounded_rectangle([60, 70, 60 + c.width, 70 + c.height], 38, fill=(0, 0, 0, 120))
@@ -323,26 +327,26 @@ def seg_prob(t):
 def proc_cam(t):
     A = lambda c, z: (c[0], c[1], z)
     K = [(T["plan"], anchor("antes_perfil", (600, 900), 1.2), e_io), (T["s1"] - 0.2, anchor("antes_perfil", (620, 900), 1.5), e_io),
-         (T["s1"] + 0.7, (840, 1290, 2.3), e_io), (T["s2"] - 0.1, (840, 1290, 2.3), e_io),
-         (T["s2"] + 0.7, (HUMP_A[0] + 30, HUMP_A[1] + 8, 3.0), e_io), (T["s3"] - 0.1, (HUMP_A[0] + 30, HUMP_A[1] + 8, 3.0), e_io),
-         (T["s3"] + 0.7, (840, 1440, 2.7), e_io), (T["s4"] - 0.1, (840, 1440, 2.7), e_io),
-         (T["s4"] + 0.7, (930, 1380, 2.7), e_io), (T["tens"] - 0.3, (930, 1380, 2.7), e_io),
+         (T["s1"] + 0.6, (840, 1290, 2.3), e_io), (T["s2"] - 0.1, (840, 1290, 2.3), e_io),
+         (T["s2"] + 0.6, (HUMP_A[0] + 30, HUMP_A[1] + 8, 3.0), e_io), (T["s3"] - 0.1, (HUMP_A[0] + 30, HUMP_A[1] + 8, 3.0), e_io),
+         (T["s3"] + 0.6, (840, 1440, 2.7), e_io), (T["s4"] - 0.1, (840, 1440, 2.7), e_io),
+         (T["s4"] + 0.6, (930, 1380, 2.7), e_io), (T["tens"] - 0.3, (930, 1380, 2.7), e_io),
          (T["wipe"], anchor("antes_perfil", (690, 850), 1.28), e_io)]
     return keys_cam(K, t)
 
 def seg_proc(t):
     im, mp, k = view(IM["antes_perfil"], proc_cam(t)); ov = Overlay()
-    if T["s1"] <= t < T["s2"]: geo_dorsum(ov, mp, t, e_io(seg(t, T["s1"] + 0.5, T["s1"] + 1.6)))
+    if T["s1"] <= t < T["s2"]: geo_dorsum(ov, mp, t, e_io(seg(t, T["s1"] + 0.3, T["s1"] + 1.2)))
     if T["s2"] <= t < T["s3"]:
-        u = e_out(seg(t, T["s2"] + 0.5, T["s2"] + 1.2)); geo_ring(ov, mp, k, t, 60 * u * (1 + 0.05 * math.sin(t * 5)))
+        u = e_out(seg(t, T["s2"] + 0.3, T["s2"] + 0.9)); geo_ring(ov, mp, k, t, 60 * u * (1 + 0.05 * math.sin(t * 5)))
         geo_dorsum(ov, mp, t, 1.0, 5, 0.6)
     if T["s3"] <= t < T["s4"]:
-        u = e_out(seg(t, T["s3"] + 0.5, T["s3"] + 1.3))
+        u = e_out(seg(t, T["s3"] + 0.3, T["s3"] + 1.0))
         for x, y in [(790, 1500), (835, 1500), (880, 1495)]:
             p0 = mp((x, y + 40)); p1 = mp((x, y + 40 - 70 * u))
             ov.shadowed(lambda d, sh, o, al, p0=p0, p1=p1: (dashed(d, [p0, p1], sh or LGRAY, 7, dash=16, gap=10, alpha=al), arrow_head(d, p0, p1, sh or LGRAY, 26, 7) if u > 0.95 else None))
     if T["s4"] <= t < T["tens"]:
-        u = e_out(seg(t, T["s4"] + 0.5, T["s4"] + 1.3)); pts = poly_cut([mp(p) for p in smooth([(935, 1425), (960, 1405), (968, 1372), (958, 1338)])], u)
+        u = e_out(seg(t, T["s4"] + 0.3, T["s4"] + 1.0)); pts = poly_cut([mp(p) for p in smooth([(935, 1425), (960, 1405), (968, 1372), (958, 1338)])], u)
         ov.shadowed(lambda d, sh, o, al: (dashed(d, pts, sh or LGRAY, 8, dash=18, gap=10, alpha=al), arrow_head(d, pts[-2], pts[-1], sh or LGRAY, 30, 8) if u > 0.97 else None))
     im.paste(ov.final(), (0, 0), ov.final()); return im
 
@@ -362,7 +366,7 @@ def seg_tens(t):
 def seg_reveal(t):
     cam = anchor("depois_perfil", (690, 850), lerp(1.28, 1.42, e_io(seg(t, T["rev"], T["obl2"]))))
     im, mp, k = view(IM["depois_perfil"], cam); ov = Overlay()
-    pr = e_io(seg(t, T["rev"] + 0.6, T["rev"] + 2.2))
+    pr = e_io(seg(t, T["rev"] + 0.3, T["rev"] + 1.5))
     ov.shadowed(lambda d, sh, o, al: dashed(d, poly_cut([mp(p) for p in smooth(DORSO_D)], pr), sh or LGRAY, 7, dash=34, gap=0.001, alpha=al))
     im.paste(ov.final(), (0, 0), ov.final()); return flash(im, 0.3 * (1 - seg(t, T["rev"], T["rev"] + 0.6)))
 
@@ -383,8 +387,10 @@ def seg_split(t):
     return Image.blend(a, split_frame("obl", t), e_io(seg(t, T["split2"], T["split2"] + 0.8)))
 
 def seg_cta(t):
-    cam = anchor("depois_perfil", (700, 850), lerp(1.3, 1.5, e_io(seg(t, T["cta"], DUR))))
-    im = view(IM["depois_perfil"], cam)[0]
+    # encerramento: tríptico da paciente (foto vertical inteira), push-in lento
+    z = lerp(1.0, 1.07, e_io(seg(t, T["cta"] - FADE, DUR))); src = IM["final"]
+    cw, ch = W / z, H / z; x0, y0 = (src.width - cw) / 2, (src.height - ch) * 0.45
+    im = src.resize((W, H), Image.LANCZOS, box=(x0, y0, x0 + cw, y0 + ch))
     f = seg(t, DUR - 0.9, DUR)
     return Image.blend(im, Image.new("RGB", (W, H), DARK), e_io(f)) if f > 0 else im
 
@@ -403,7 +409,7 @@ def scene(t):
 
 # ---------- insets (lupa) ----------
 def inset(t, win):
-    a = T["prob"] + 2.8; b = T["plan"] - 0.2
+    a = T["prob"] + 2.4; b = T["plan"] - 0.2
     if not (a <= t < b): return
     u = e_out(seg(t, a, a + 0.5)); al = min(u, 1 - seg(t, b - 0.3, b)); s = 470
     src, mp2, k2 = view_crop(IM["antes_perfil"], (HUMP_A[0] + 40, HUMP_A[1] + 20), 330, s)
@@ -416,7 +422,7 @@ def inset(t, win):
     big = Image.new("RGBA", (s + 160, s + 160), (0, 0, 0, 0)); big.alpha_composite(sh); big.alpha_composite(card, (60, 60))
     inner = Image.new("RGBA", (s, s)); inner.paste(spr, (0, 0), m); big.alpha_composite(inner.resize((s - 12, s - 12), Image.LANCZOS), (86, 86))
     sc = lerp(0.9, 1.0, u); big = big.resize((int(big.width * sc), int(big.height * sc)), Image.LANCZOS); big = with_alpha(big, al)
-    win.paste(big, (72 - 80, 340 - 80), big)
+    win.paste(big, (110 - 80, 400 - 80), big)
 
 # ---------- composição final ----------
 def frame(t, captions):
@@ -449,6 +455,16 @@ if __name__ == "__main__":
         frame(ONLY, False).save(os.path.join(OUT, f"t{ONLY:05.2f}_clean.jpg"), quality=88)
         frame(ONLY, True).save(os.path.join(OUT, f"t{ONLY:05.2f}_cap.jpg"), quality=88); sys.exit(0)
     wav = os.path.join(OUT, "sfx_mix.wav"); build_audio(wav)
+    VOICE = os.environ.get("VOICE")
+    if VOICE:
+        mix = os.path.join(OUT, "mix_voz_efeitos.wav")
+        # voz: 0–32,75 s + respiro 0,35 s + 2ª tomada do convite (39,70 s em diante); entra em 0,4 s; normalizada
+        fc = ("[0:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:32.75,asetpts=PTS-STARTPTS,afade=t=out:st=32.6:d=0.15[v1];"
+              "[0:a]aresample=48000,aformat=channel_layouts=stereo,atrim=39.70,asetpts=PTS-STARTPTS,afade=t=in:d=0.08[v2];"
+              "aevalsrc=0|0:d=0.35:s=48000[sil];[v1][sil][v2]concat=n=3:v=0:a=1,adelay=400|400,apad=pad_dur=4,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[voz];"
+              "[1:a]aresample=48000,volume=0.6[fx];[voz][fx]amix=inputs=2:duration=longest:normalize=0,apad,atrim=0:%.2f[out]" % DUR)
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", VOICE, "-i", wav, "-filter_complex", fc, "-map", "[out]", "-ar", "48000", mix], check=True)
+        wav = mix
     n = int(DUR * FPS); procs = {}
     for name in ("sem_legendas", "com_legendas"):
         out = os.path.join(OUT, f"video_{name}.mp4")

@@ -1,72 +1,75 @@
 1
-00:00:00,500 --> 00:00:03,000
-Olha como estava esse perfil
+00:00:00,350 --> 00:00:02,450
+Olha como estava esse perfil,
 
 2
-00:00:03,000 --> 00:00:06,000
+00:00:02,450 --> 00:00:03,950
 e a história por trás dele.
 
 3
-00:00:06,000 --> 00:00:08,600
-Tudo começou com uma cirurgia pra regularizar o nariz.
+00:00:04,050 --> 00:00:06,800
+Tudo começou com uma cirurgia pra regularizar o nariz,
 
 4
-00:00:08,600 --> 00:00:11,000
-E ele ficou mais regular.
+00:00:06,800 --> 00:00:08,350
+e ele ficou mais regular.
 
 5
-00:00:11,000 --> 00:00:13,800
+00:00:08,450 --> 00:00:09,950
 Mas o osso voltou a crescer,
 
 6
-00:00:13,800 --> 00:00:17,000
-e a protuberância voltou. Ela me procurou.
+00:00:09,950 --> 00:00:11,450
+e a protuberância voltou.
 
 7
-00:00:17,000 --> 00:00:20,000
-Com ácido hialurônico, ajustamos quatro pontos.
+00:00:11,450 --> 00:00:13,300
+E aí ela me procurou.
 
 8
-00:00:20,000 --> 00:00:22,300
-Regularizamos o dorso.
+00:00:13,400 --> 00:00:15,600
+Com o ácido hialurônico, ajustamos quatro pontos.
 
 9
-00:00:22,300 --> 00:00:24,600
-Camuflamos a protuberância.
+00:00:15,650 --> 00:00:17,150
+Regularizamos o dorso,
 
 10
-00:00:24,600 --> 00:00:26,900
-Estruturamos a base do nariz.
+00:00:17,150 --> 00:00:18,900
+camuflamos a protuberância,
 
 11
-00:00:26,900 --> 00:00:29,200
-E empinamos a ponta.
+00:00:18,950 --> 00:00:20,400
+estruturamos a base do nariz
 
 12
-00:00:29,200 --> 00:00:31,600
-E a transformação? Olha só.
+00:00:20,450 --> 00:00:22,000
+e empinamos a ponta.
 
 13
-00:00:31,600 --> 00:00:34,600
-Um perfil mais harmônico,
+00:00:22,100 --> 00:00:23,750
+E a transformação... olha só.
 
 14
-00:00:34,600 --> 00:00:37,000
-dorso regular e ponta mais elevada.
+00:00:23,850 --> 00:00:25,500
+Um perfil mais harmônico,
 
 15
-00:00:37,000 --> 00:00:39,000
-Antes... e depois.
+00:00:25,550 --> 00:00:28,700
+dorso regular e a ponta mais elevada.
 
 16
-00:00:39,000 --> 00:00:41,000
-Mesma paciente, nova história.
+00:00:28,850 --> 00:00:30,600
+Antes e depois.
 
 17
-00:00:41,000 --> 00:00:43,800
-Se o seu nariz ainda te incomoda no espelho,
+00:00:30,650 --> 00:00:33,300
+A mesma paciente, uma nova história.
 
 18
-00:00:43,800 --> 00:00:46,000
-vamos conversar?
+00:00:33,600 --> 00:00:35,300
+Se o seu nariz ainda te incomoda no espelho,
 
+19
+00:00:35,350 --> 00:00:37,200
+me chama e vamos conversar.

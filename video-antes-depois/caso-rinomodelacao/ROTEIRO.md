@@ -1,13 +1,13 @@
 Olha como estava esse perfil, e a história por trás dele.
 
-Tudo começou com uma cirurgia pra regularizar o nariz. E ele ficou mais regular.
+Tudo começou com uma cirurgia pra regularizar o nariz, e ele ficou mais regular.
 
-Mas o osso voltou a crescer, e a protuberância voltou. Ela me procurou.
+Mas o osso voltou a crescer, e a protuberância voltou. E aí ela me procurou.
 
-Com ácido hialurônico, ajustamos quatro pontos. Regularizamos o dorso. Camuflamos a protuberância. Estruturamos a base do nariz. E empinamos a ponta.
+Com o ácido hialurônico, ajustamos quatro pontos: regularizamos o dorso, camuflamos a protuberância, estruturamos a base do nariz e empinamos a ponta.
 
-E a transformação? Olha só. Um perfil mais harmônico, dorso regular e ponta mais elevada.
+E a transformação... olha só. Um perfil mais harmônico, dorso regular e a ponta mais elevada.
 
-Antes... e depois. Mesma paciente, nova história.
+Antes e depois. A mesma paciente, uma nova história.
 
-Se o seu nariz ainda te incomoda no espelho, vamos conversar?
+Se o seu nariz ainda te incomoda no espelho, me chama e vamos conversar.
