@@ -187,10 +187,10 @@ CAPS = [
     (11.0, 13.8, "Mas o *osso* voltou a crescer,", "n", "A"), (13.8, 17.0, "e a *protuberância* voltou. Ela *me procurou*.", "n", "R560"),
     (17.0, 20.0, "Com *ácido hialurônico*, ajustamos quatro pontos.", "n", "R520"),
     (20.0, 22.3, "Regularizamos o *dorso*.", "step1", "R520"), (22.3, 24.6, "Camuflamos a *protuberância*.", "step2", "R430"),
-    (24.6, 26.9, "Estruturamos a *base* do nariz.", "step3", "R520"), (26.9, 29.2, "E empinamos a *ponta*.", "step4", "R1250"),
+    (24.6, 26.9, "Estruturamos a *base* do nariz.", "step3", "R520"), (26.9, 29.2, "E empinamos a *ponta*.", "step4", "R740"),
     (29.2, 31.6, "E a *transformação*? Olha só.", "big", "A"),
     (31.6, 34.6, "Um perfil mais *harmônico*,", "n", "A"), (34.6, 37.0, "dorso regular e ponta mais elevada.", "n", "L560"),
-    (37.0, 39.0, "Antes... e *depois*.", "n", "R620"), (39.0, 41.0, "Mesma paciente, nova *história*.", "n", "L1730"),
+    (37.0, 39.0, "Antes... e *depois*.", "n", "R620"), (39.0, 41.0, "Mesma paciente, nova *história*.", "n", "L1360"),
     (41.0, 43.8, "Se o seu nariz ainda te *incomoda* no espelho,", "n", "A"), (43.8, 46.0, "vamos *conversar*?", "n", "R520"),
 ]
 CAP_SPR = {}
@@ -198,9 +198,9 @@ def zone_of(z): return z[0], (int(z[1:]) if len(z) > 1 else None)
 def cap_sprite(i):
     if i not in CAP_SPR:
         _, _, txt, st, z = CAPS[i]; zk, _ = zone_of(z)
-        if zk == "A": size, mw, al, col = ({"big": 84}.get(st, 60)), 860, "center", WHITE
-        elif zk == "R": size, mw, al, col = 54, 315, "left", DARK
-        else: size, mw, al, col = 54, 340, "left", WHITE
+        if zk == "A": size, mw, al, col = ({"big": 80}.get(st, 58)), 760, "center", WHITE
+        elif zk == "R": size, mw, al, col = 44, 275, "left", DARK
+        else: size, mw, al, col = 48, 290, "left", WHITE
         if st == "hook": size += 8
         CAP_SPR[i] = text_sprite(txt, size, maxw=mw, align=al, color=col, kw_color=col)
     return CAP_SPR[i]
@@ -220,9 +220,9 @@ def draw_captions(cv, t):
         al = min(fin, fout)
         if al <= 0: continue
         zk, yc = zone_of(z); spr = cap_sprite(i); block = spr.height - 80; yoff = int((1 - fin) * 14)
-        if zk == "A": x = (W - spr.width) // 2; cy = 1470
-        elif zk == "R": x = 745 - 40; cy = yc
-        else: x = 40 - 40; cy = yc
+        if zk == "A": x = (W - spr.width) // 2; cy = 1410
+        elif zk == "R": x = 712 - 40; cy = yc
+        else: x = 72 - 40; cy = yc
         y = int(cy - spr.height / 2 + yoff)
         if st.startswith("step"):
             cs = with_alpha(chip_sprite(int(st[-1]), dark=(zk == "R")), al)
@@ -231,7 +231,7 @@ def draw_captions(cv, t):
         sp = with_alpha(spr, al); cv.paste(sp, (x, y), sp)
     if t >= T["end"]:
         s = text_sprite("Resultados variam de pessoa para pessoa.", 32, maxw=800, base_w="regular", color=WHITE)
-        al = e_out(seg(t, T["end"], T["end"] + 0.4)); sp = with_alpha(s, al); cv.paste(sp, ((W - s.width) // 2, 1840), sp)
+        al = e_out(seg(t, T["end"], T["end"] + 0.4)); sp = with_alpha(s, al); cv.paste(sp, ((W - s.width) // 2, 1440), sp)
 
 # ---------- rótulos (coordenadas da janela da foto) ----------
 LAB_SPR = {}
@@ -241,7 +241,7 @@ def label_sprite(txt):
         d = ImageDraw.Draw(s); d.rounded_rectangle([20, 20, 20 + w, 100], 40, fill=DARK + (215,))
         d.ellipse([46, 51, 64, 69], fill=LGRAY + (255,)); d.text((76, 61), txt, font=f, fill=WHITE + (255,), anchor="lm"); LAB_SPR[txt] = s
     return LAB_SPR[txt]
-def draw_label(base, txt, t, a, b, xy=(30, 226)):
+def draw_label(base, txt, t, a, b, xy=(56, 250)):
     u = e_out(seg(t, a, a + 0.4)); al = min(u, 1 - seg(t, b - 0.25, b))
     if al <= 0: return
     s = with_alpha(label_sprite(txt), al); base.paste(s, (xy[0], xy[1] + int((1 - u) * 14)), s)
@@ -252,7 +252,7 @@ def labels(win, t):
     if T["prob"] <= t < T["rev"]: draw_label(win, "ANTES", t, T["prob"] + 0.4, T["wipe"] + 0.3)
     if T["rev"] <= t < T["split"]: draw_label(win, "DEPOIS", t, T["rev"] + 0.5, T["split"] - 0.3)
     if T["split"] <= t < T["cta"]:
-        draw_label(win, "ANTES", t, T["split"] + 0.3, T["cta"] - 0.3); draw_label(win, "DEPOIS", t, T["split"] + 0.3, T["cta"] - 0.3, (30, H // 2 + 20))
+        draw_label(win, "ANTES", t, T["split"] + 0.3, T["cta"] - 0.3); draw_label(win, "DEPOIS", t, T["split"] + 0.3, T["cta"] - 0.3, (56, H // 2 + 30))
 
 # ---------- efeitos de imagem ----------
 def vignette_mask(strength, center=(540, 900), rx=520, ry=640):
@@ -269,7 +269,7 @@ BG = bg_gradient()
 def round_mask(w, h, r):
     m = Image.new("L", (w * 2, h * 2), 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, w * 2 - 1, h * 2 - 1], r * 2, fill=255); return m.resize((w, h), Image.LANCZOS)
 def card_img(key):
-    cw = 960; im = CARD[key]; ch = int(cw * im.height / im.width)
+    cw = 900; im = CARD[key]; ch = int(cw * im.height / im.width)
     return im.resize((cw, ch), Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=2.2, percent=90, threshold=2))
 def view_crop(img, c, wsrc, s):
     x0 = clamp(c[0] - wsrc / 2, 0, img.width - wsrc); y0 = clamp(c[1] - wsrc / 2, 0, img.height - wsrc)
@@ -298,7 +298,7 @@ def blur_bg(key):
     return Image.blend(big, Image.new("RGB", (W, H), DARK), 0.28)
 BLUR = {k: blur_bg(k) for k in ("pre", "pos")}
 def seg_cards(t):
-    u = e_io(seg(t, T["hist2"] - 0.1, T["hist2"] + 0.7)); base = Image.blend(BLUR["pre"], BLUR["pos"], u); x, y = 60, 300
+    u = e_io(seg(t, T["hist2"] - 0.1, T["hist2"] + 0.7)); base = Image.blend(BLUR["pre"], BLUR["pos"], u); x, y = 90, 300
     def put(key, dx):
         c = card_img(key); m = round_mask(c.width, c.height, 38)
         sh = Image.new("RGBA", (c.width + 120, c.height + 120), (0, 0, 0, 0)); ImageDraw.Draw(sh).rounded_rectangle([60, 70, 60 + c.width, 70 + c.height], 38, fill=(0, 0, 0, 120))
@@ -416,7 +416,7 @@ def inset(t, win):
     big = Image.new("RGBA", (s + 160, s + 160), (0, 0, 0, 0)); big.alpha_composite(sh); big.alpha_composite(card, (60, 60))
     inner = Image.new("RGBA", (s, s)); inner.paste(spr, (0, 0), m); big.alpha_composite(inner.resize((s - 12, s - 12), Image.LANCZOS), (86, 86))
     sc = lerp(0.9, 1.0, u); big = big.resize((int(big.width * sc), int(big.height * sc)), Image.LANCZOS); big = with_alpha(big, al)
-    win.paste(big, (44 - 80, 340 - 80), big)
+    win.paste(big, (72 - 80, 340 - 80), big)
 
 # ---------- composição final ----------
 def frame(t, captions):
