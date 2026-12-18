@@ -1,0 +1,5 @@
+
+# Mídia de pacientes e vídeos renderizados: não enviar ao repositório
+video-antes-depois/caso-*/*.jpg
+video-antes-depois/caso-*/*.mp4
+video-antes-depois/caso-*/*.wav
