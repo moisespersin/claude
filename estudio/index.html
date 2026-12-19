@@ -127,6 +127,10 @@
           <p class="ajuda">Use ** ao redor da palavra de destaque. Quebre linhas com Enter.</p></div>
         <div class="grupo"><label for="f-sub">Subtítulo / texto de apoio</label><textarea id="f-sub" rows="3"></textarea></div>
         <div class="grupo" id="g-modelo"><span class="rotulo">Estilo do carrossel</span><p class="ajuda" id="modelo-desc"></p></div>
+        <div class="grupo" id="g-tarja"><label for="f-tarja">Tarja atrás do texto</label>
+          <select id="f-tarja"><option value="nenhuma">Sem tarja</option><option value="sub">No subtítulo</option><option value="tit">No título</option><option value="tudo">No título e no subtítulo</option></select>
+          <div class="linha" style="margin-top:6px"><button class="btn suave peq" id="f-tarja-todas" type="button">Aplicar em todas as lâminas</button></div>
+          <p class="ajuda">Uma tarja por linha de texto, na cor invertida do fundo. Vale só para esta lâmina.</p></div>
         <div class="grupo" id="g-ad"><span class="rotulo">Antes e depois</span>
           <div class="linha"><button class="btn peq suave" id="b-slot1" type="button" aria-pressed="true">Foto antes</button><button class="btn peq suave" id="b-slot2" type="button" aria-pressed="false">Foto depois</button></div>
           <div class="linha" style="margin-top:8px"><label for="f-div" style="margin:0">Divisão</label><select id="f-div"><option value="colunas">Lado a lado</option><option value="empilhado">Empilhado</option></select></div>

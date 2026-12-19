@@ -212,8 +212,9 @@ function medeParte(ctx, id, s, p, W) {
     var txt = id === "titulo" ? s.titulo : s.subtitulo;
     if (!txt || !txt.trim()) return null;
     var size = id === "titulo" ? tSize : E.corpo;
-    var tp = tpDe(s, id), tarja = id === "subtitulo" && ehRotina(p), pad = tarja ? Math.round(size * 0.5) : 0;
-    if (tarja && !(s.tp && s.tp.subtitulo && s.tp.subtitulo.lh != null)) tp.lh = 1.62;
+    var tm = tarjaModo(p, s), tp = tpDe(s, id), tarja = id === "subtitulo" ? (tm === "sub" || tm === "tudo") : (tm === "tit" || tm === "tudo");
+    var pad = tarja ? Math.round(size * (id === "titulo" ? 0.3 : 0.5)) : 0;
+    if (tarja && !(s.tp && s.tp[id] && s.tp[id].lh != null)) tp.lh = id === "titulo" ? 1.5 : 1.62;
     q = quebra(ctx, parseRuns(limpaEmoji(txt), id === "titulo" ? p.estilo : "regular-bold"), size, Math.max(60, W - pad * 2), tp.tr);
     lh = size * tp.lh; w = 0;
     q.linhas.forEach(function (l) { w = Math.max(w, l.w + pad * 2); });
@@ -430,7 +431,8 @@ function desenhaLamina(ctx, s, p, opts) {
       ctx.fillStyle = corDe(s, "rel", c.texto); ctx.font = "400 " + m.size + "px Relationship, cursive";
       ctx.fillText(m.texto, deslocaX(it, m.w), it.oy + m.size * 0.62);
     } else if (it.id === "titulo") {
-      desenhaLinhas(ctx, m.linhas, 0, it.oy, m.size, m.lh, corDe(s, "titulo", c.texto), true, it, m.tr);
+      if (m.tarja) desenhaTarjas(ctx, m, it.oy, s.fundo === "claro" ? COR.g900 : COR.g100, corDe(s, "titulo", s.fundo === "claro" ? COR.g100 : COR.g900), it);
+      else desenhaLinhas(ctx, m.linhas, 0, it.oy, m.size, m.lh, corDe(s, "titulo", c.texto), true, it, m.tr);
     } else if (it.id === "subtitulo") {
       if (m.tarja) desenhaTarjas(ctx, m, it.oy, s.fundo === "claro" ? COR.g900 : COR.g100, corDe(s, "subtitulo", s.fundo === "claro" ? COR.g100 : COR.g900), it);
       else desenhaLinhas(ctx, m.linhas, 0, it.oy, m.size, m.lh, corDe(s, "subtitulo", c.apoio), false, it, m.tr);
@@ -897,6 +899,7 @@ function atualizaPainel() {
   atualizaToolbar();
   $("nome-projeto").value = document.activeElement === $("nome-projeto") ? $("nome-projeto").value : p.nome;
 }
+function tarjaModo(p, s) { return (s && s.tarja) || (ehRotina(p) ? "sub" : "nenhuma"); }
 function pintaModelo(p, s) {
   var seg = $("seg-modelo");
   if (!seg.firstChild) {
@@ -909,6 +912,7 @@ function pintaModelo(p, s) {
   seg.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.modelo === md ? "true" : "false"); });
   $("modelo-desc").textContent = MODELO_DESC[md];
   $("g-ad").style.display = ehAD(p) ? "" : "none";
+  if (document.activeElement !== $("f-tarja")) $("f-tarja").value = tarjaModo(p, s);
   $("g-rel").style.display = ehRotina(p) ? "none" : "";
   $("q-rel").hidden = ehRotina(p);
   if (ehAD(p)) {
@@ -959,6 +963,8 @@ function ligaCampos() {
     $("b-slot" + n).addEventListener("click", function () { var s = lamina(); s.slot = n; S.sel = "foto"; atualizaPainel(); pedeRedesenho(); toqueProjeto(); abreSeletorFoto(); });
   });
   $("f-div").addEventListener("change", function () { var s = lamina(); s.divisao = this.value; pedeRedesenho(); toqueProjeto(); });
+  $("f-tarja").addEventListener("change", function () { var s = lamina(); s.tarja = this.value; pedeRedesenho(); toqueProjeto(); });
+  $("f-tarja-todas").addEventListener("click", function () { var p = atual(), v = $("f-tarja").value; p.slides.forEach(function (x) { x.tarja = v; }); pedeRedesenho(); toqueProjeto(); toast("Tarja aplicada em todas as lâminas."); });
   $("f-rot").addEventListener("change", function () { var s = lamina(); s.rotulos = this.checked; pedeRedesenho(); toqueProjeto(); });
   $("b-esq").addEventListener("click", function () { moveLamina(-1); });
   $("b-dir").addEventListener("click", function () { moveLamina(1); });

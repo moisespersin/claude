@@ -17,3 +17,9 @@
 .item b{font-weight:700;color:#1F2228}.escuro .item b{color:#EDF0F0}
 .assin2{position:absolute;left:96px;bottom:96px;font-size:26px;color:var(--corpo)}
 .assin2 b{font-weight:700}
+.passos.p4{grid-template-columns:repeat(4,1fr)}
+.centro{text-align:center}
+.centro .tarja{margin-left:auto;margin-right:auto}
+.tarja.q{font-size:44px;margin-bottom:14px}
+.lead{font-size:44px;line-height:1.3;color:var(--corpo)}
+.fecho{font-size:46px;line-height:1.2;font-weight:700;letter-spacing:-.02em}
