@@ -15,8 +15,10 @@ body{background:#C7CDD3}
 .bloco.dir{left:auto;right:var(--m)}
 .pos-baixo{bottom:var(--base)} .pos-topo{top:var(--topo)} .pos-centro{top:50%;transform:translateY(-50%)}
 .rotulo{font-weight:600;font-size:var(--r);letter-spacing:.2em;text-transform:uppercase;color:var(--rot);margin-bottom:34px}
-.titulo{white-space:nowrap;font-weight:200;font-size:var(--t);line-height:.92;letter-spacing:-.025em}
-.titulo b{font-weight:800}
+.titulo{white-space:nowrap;font-weight:400;font-size:var(--t);line-height:.95;letter-spacing:-.02em}
+.titulo b{font-weight:700}
+/* carrossel inteiro em Bold: classe tudo-bold na .peca */
+.tudo-bold .titulo{font-weight:700}
 .corpo{font-weight:400;font-size:var(--c);line-height:1.32;color:var(--corpo);margin-top:34px}
 /* Relationship: só em alguns casos; quando entra é o destaque e o título Manrope diminui */
 .rel{font-family:Relationship,serif;font-size:var(--rel);line-height:.85;margin-bottom:30px}

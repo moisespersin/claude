@@ -44,7 +44,7 @@ Arquivos em `assets/fonts/` (CSS pronto: `assets/fonts/fonts.css`). Sempre embut
 
 ### 1. Manrope — fonte PRINCIPAL (quase tudo)
 - Usar **somente Manrope** para títulos, corpo, legendas, UI. A hierarquia vem **apenas da variação de peso** (ExtraLight 200, Light 300, Regular 400, Medium 500, SemiBold 600, Bold 700, ExtraBold 800), não de trocar de fonte.
-- Padrão sugerido: títulos em pesos extremos (Light/ExtraLight grande ou Bold/ExtraBold), corpo em Regular/Medium. Ajustar conforme o feedback do usuário.
+- **PESOS PRINCIPAIS (decisão do usuário): Regular (400) e Bold (700).** Título em Regular com a palavra-chave em Bold; corpo em Regular. **Alguns carrosséis podem ser inteiramente Bold** (título todo em 700; usar `--estilo bold` / classe `tudo-bold`). Não é preciso trocar o peso da fonte em toda peça. ExtraLight/ExtraBold só se o usuário pedir o contraste extremo.
 - Arquivos: `manrope/*.ttf` (estáticos) e `manrope/Manrope-Variable.ttf` (variável, eixo wght). Licença OFL.
 
 ### 2. Relationship of Melodrame — fonte de DETALHE
@@ -63,7 +63,7 @@ Arquivos em `assets/fonts/` (CSS pronto: `assets/fonts/fonts.css`). Sempre embut
 ## Referência aprovada
 
 O usuário **aprovou** o teste em `assets/referencia/teste-aprovado.html` (imagem: `teste-aprovado.png`). Em caso de dúvida de estilo, reproduzir o que aparece ali. O que foi aprovado:
-- Título grande em Manrope com **contraste de pesos extremos** (ExtraLight 200 + ExtraBold 800 na mesma peça), tracking levemente negativo e entrelinha bem justa (~0.92).
+- (Teste inicial, hoje superado pela decisão de pesos Regular/Bold) Título grande em Manrope; o contraste ExtraLight 200 + ExtraBold 800 do teste NÃO é mais o padrão. Hoje: Regular 400 + Bold 700 (ou tudo Bold), tracking levemente negativo (-0.02em) e entrelinha justa (~0.95).
 - Corpo em Manrope Regular (400), entrelinha ~1.32, cor `#C7CDD3` sobre fundo escuro e `#454953` sobre claro.
 - Legendas/rótulos pequenos: Manrope SemiBold, caixa alta, espaçamento de letras amplo (~0.2em), cor `#9198A0`.
 - Detalhe em Relationship (só em alguns casos, ver seção 2): tamanho grande, como destaque, em **branco/cinza claro (nunca nude)**.
@@ -165,7 +165,7 @@ Harmonizador facial de Mossoró, Natal e Assú. Vale para legendas, textos sobre
 
 ## Cantos, grid e escala (DEFINIDO)
 
-- **TEXTO CONCENTRADO EM UM SÓ LUGAR (regra do usuário):** rótulo, título, corpo e assinatura formam UM bloco único, agrupado e alinhado à esquerda, ocupando uma região da peça (ex.: terço inferior esquerdo, ou o centro-esquerdo). NUNCA espalhar texto de um lado a outro do card (rótulo no topo, título no meio, assinatura no rodapé, linhas de uma margem à outra). Largura do bloco: no máximo ~70% do card; quebrar o título em linhas curtas. O resto da peça fica livre para foto/respiro, o que dá uma leitura mais fluida. Referência: `assets/referencia/escala-feed-stories.png`.
+- **TEXTO CONCENTRADO EM UM SÓ LUGAR (regra do usuário):** rótulo, título, corpo e assinatura formam UM bloco único, agrupado e alinhado à esquerda, ocupando uma região da peça. **A posição NÃO é sempre embaixo à esquerda:** pode ir ao topo, ao centro ou embaixo, à esquerda ou à direita, onde a foto pedir, e **deve variar de lâmina para lâmina** num carrossel para criar ritmo. NUNCA espalhar texto de um lado a outro do card (rótulo no topo, título no meio, assinatura no rodapé, linhas de uma margem à outra). Largura do bloco: no máximo ~70% do card; quebrar o título em linhas curtas. O resto da peça fica livre para foto/respiro, o que dá uma leitura mais fluida. Referência: `assets/referencia/escala-feed-stories.png`.
 - **Cantos: sempre retos** (cards, caixas, botões, fotos). Sem sombra. Nada arredondado.
 - **Grid/margens:** margens generosas e muito respiro, texto alinhado à esquerda, bastante espaço vazio. Margem lateral = 8% da largura (86 px em 1080).
 - **Ilustração a grafite:** posso criar no estilo (SVG), mas sempre mostrando a prévia e pedindo aprovação antes de usar. Nada de ilustração colorida.
@@ -176,7 +176,7 @@ Harmonizador facial de Mossoró, Natal e Assú. Vale para legendas, textos sobre
 | Margens | 86 px em todos os lados | 86 px nos lados; **zona segura** topo 250 px e base 340 px (interface do app, não colocar texto) |
 | Rótulo (caps, SemiBold, tracking 0.2em, `#9198A0`) | 22 px | 24 px |
 | Relationship (só em alguns casos; quando entra, é o destaque) | ~290 px (palavra de destaque); título Manrope junto cai para ~64 px | ~330 px; título junto ~72 px |
-| Título (ExtraLight 200 + ExtraBold 800 na palavra-chave, **lh 0.92**, tracking -0.025em) | 96 px | 110 px |
+| Título (Regular 400 + palavra-chave Bold 700, ou tudo Bold; **lh 0.95**, tracking -0.02em) | 96 px | 110 px |
 | Corpo (Regular 400, **lh 1.32**, `#C7CDD3` no escuro) | 34 px | 38 px |
 | Assinatura: **`@` Bold** + `moises` Regular + **`persin` Bold** | 26 px, canto inferior esquerdo | 28 px, acima da zona segura de base |
 
@@ -186,12 +186,12 @@ Regra de ouro: uma ideia por peça, no máximo título + corpo curto + assinatur
 
 **Peças com foto: `ferramentas/montar_peca.py`** (enquadra, posiciona o texto e decide o esfumado sozinho). Exemplo:
 `python3 ferramentas/montar_peca.py --foto foto_tratada.png --formato feed --rotulo 'consulta [detalhes]' --titulo 'rosto não é<br><b>carimbo.</b><br>é <b>tela.</b>' --saida peca.png`
-Opções: `--formato feed|story`, `--rel 'calma.'` (Relationship como destaque, só em alguns casos), `--corpo`, `--lado auto|esq|dir`, `--foco x,y` (frações; para foto sem rosto detectado, como close de lábios), `--sem-assinatura`. Sai o PNG no tamanho exato e um JSON com `avisos`: **ler os avisos e resolver antes de mostrar** (texto cobrindo rosto/corpo, foto clara demais, linha larga demais, foto de baixa resolução).
+Opções: `--formato feed|story`, `--pos auto|topo|centro|baixo`, `--estilo regular-bold|bold`, `--rel 'calma.'` (Relationship como destaque, só em alguns casos), `--corpo`, `--lado auto|esq|dir`, `--foco x,y` (frações; para foto sem rosto detectado, como close de lábios), `--sem-assinatura`. Sai o PNG no tamanho exato e um JSON com `avisos`: **ler os avisos e resolver antes de mostrar** (texto cobrindo rosto/corpo, foto clara demais, linha larga demais, foto de baixa resolução).
 
 **Enquadramento profissional (regras do usuário, já implementadas):**
 1. Recorte na proporção do formato, no maior tamanho possível, **sem cortar o topo da cabeça**; cabeça na região dos terços (um pouco acima do centro) e **afastada do lado do texto** para equilibrar a composição.
 2. Mais de um rosto: enquadra pelo conjunto. Rosto não detectado (close de lábios, objetos): informar `--foco`.
-3. **Texto nunca cobre rosto, olhos ou lábios, e evita corpo/roupa quando há área livre.** O bloco escolhe o canto (esq/dir × topo/centro/baixo, respeitando a zona segura dos stories) com menos conflito, área calma e escura. Se nenhum canto serve, a ferramenta avisa: trocar de foto, encurtar o texto (bloco menor) ou enquadrar de outro jeito.
+3. **Texto nunca cobre rosto, olhos ou lábios, e evita corpo/roupa quando há área livre.** O bloco escolhe o lugar (esq/dir × topo/centro/baixo, respeitando a zona segura dos stories) com menos conflito, área calma e escura, sem preferência fixa de canto; `--pos` força a altura quando eu quiser variar. Se nenhum canto serve, a ferramenta avisa: trocar de foto, encurtar o texto (bloco menor) ou enquadrar de outro jeito.
 4. Títulos em linhas curtas, quebradas com `<br>` (o bloco não passa de ~70% da largura).
 
 **ESFUMADO (decisão do usuário):** NADA de degradê nas bordas da imagem (parece vitrine/comercial). O esfumado é **personalizado: preto, opacidade leve, só atrás do bloco de texto e só quando o contraste exigir** (calculado: texto claro precisa de 4,5:1 sobre o pior trecho da foto atrás dele). Teto 40%; se não bastar, não escurecer mais: mudar o canto, a foto ou usar texto grafite. Sem esfumado quando a foto já tem contraste. (Exceção registrada: este esfumado usa preto `rgba(0,0,0,x)`, a única presença de preto permitida, sempre translúcido; nunca preto sólido.) Rótulo sobre foto usa `#C7CDD3`, não o cinza médio.

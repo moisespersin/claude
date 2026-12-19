@@ -90,7 +90,7 @@ def montar(a):
         ass = '<div class="assinatura"><b>@</b>moises<b>persin</b></div>' if not a.sem_assinatura else ""
         largura = "width:fit-content;max-width:%dpx" % (860 if a.rel else a.largura)
         return f'''<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><link rel="stylesheet" href="file://{RAIZ}/modelos/base.css"></head><body>
-<div class="peca {a.formato} escuro{' com-rel' if a.rel else ''}"><div class="foto" style="background-image:url(file://{foto})"></div>
+<div class="peca {a.formato} escuro{' com-rel' if a.rel else ''}{' tudo-bold' if a.estilo == 'bold' else ''}"><div class="foto" style="background-image:url(file://{foto})"></div>
 <div class="{cls}" style="{largura};--esf:{esf:.2f}">{rot}{rel}<div class="titulo">{a.titulo}</div>{cor}{ass}</div></div></body></html>'''
     tmp = base + "_medida.html"; open(tmp, "w").write(html(os.path.abspath(a.foto), "esq", "baixo", 0))
     d = json.loads(subprocess.check_output(["node", f"{AQUI}/medir.js", tmp])); bw, bh = int(d["w"]), int(d["h"]); estouro = d.get("estouro", False)
@@ -110,14 +110,14 @@ def montar(a):
         for c in cabsc:
             hw = c[2] - c[0]; corpos.append((c[0] - .6 * hw, c[3] - .15 * (c[3] - c[1]), c[2] + .6 * hw, th))
         for (lado, pos), r in candidatos(a.formato, bw, bh).items():
-            if lado != lado_txt: continue
+            if lado != lado_txt or (a.pos != "auto" and pos != a.pos): continue
             pad = (r[0] - 24, r[1] - 24, r[2] + 24, r[3] + 24)
             toca = max([inter(pad, c) / max(1, (c[2] - c[0]) * (c[3] - c[1])) for c in cabsc] or [0])
             area = max(1, (r[2] - r[0]) * (r[3] - r[1]))
             corpo = sum(inter(r, c) for c in corpos) / area
             reg = (slice(max(0, r[1]), min(th, r[3])), slice(max(0, r[0]), min(tw, r[2])))
-            calma = float(borda[reg].mean()) / 100; p85 = float(np.percentile(Y[reg], 85))
-            score = toca * 100 + corpo * 3.2 + calma + p85 * 1.3 + (0 if pos == "baixo" else .1)
+            calma = float(borda[reg].mean()) / 100; p85 = float(np.percentile(Y[reg], 95))
+            score = toca * 100 + corpo * 3.2 + calma + p85 * 1.3     # sem preferência de canto: o texto vai onde a foto pede
             if melhor is None or score < melhor[0]:
                 melhor = (score, lado, pos, (x0, y0, x1, y1), crop, toca, p85, corpo)
     _, lado, pos, janela, crop, toca, p85, corpo = melhor
@@ -142,5 +142,7 @@ if __name__ == "__main__":
     p.add_argument("--titulo", required=True); p.add_argument("--rotulo", default=""); p.add_argument("--corpo", default="")
     p.add_argument("--rel", default=""); p.add_argument("--saida", required=True)
     p.add_argument("--lado", choices=["auto", "esq", "dir"], default="auto"); p.add_argument("--foco", default="")
+    p.add_argument("--pos", choices=["auto", "topo", "centro", "baixo"], default="auto", help="altura do bloco; auto = melhor lugar. Variar de lâmina para lâmina")
+    p.add_argument("--estilo", choices=["regular-bold", "bold"], default="regular-bold", help="regular-bold: Regular com palavra-chave Bold; bold: tudo Bold (alguns carrosséis)")
     p.add_argument("--largura", type=int, default=700); p.add_argument("--sem-assinatura", action="store_true")
     montar(p.parse_args())
