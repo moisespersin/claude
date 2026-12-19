@@ -455,3 +455,53 @@ dialog{border-radius:20px 20px 0 0}
 #perfil .perfil{margin:0}
 @media(min-width:900px){#perfil{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}#perfil .dica{grid-column:1/-1;margin:0!important}.perfil{grid-template-columns:1fr;justify-items:start;align-self:start}}
 .grade{max-width:640px}
+
+/* ===== v5: identidade visual persin (grafite, Manrope, cantos retos) ===== */
+:root{
+  --bg:light-dark(#EDF0F0,#14161A);
+  --card:light-dark(#FFFFFF,#1F2228);
+  --card-2:light-dark(#F6F7F7,#262A31);
+  --tinta:light-dark(#1F2228,#EDF0F0);
+  --tinta-2:light-dark(#454953,#C7CDD3);
+  --tinta-3:light-dark(#6B7279,#9198A0);
+  --linha:light-dark(#DADFE3,#343941);
+  --cheio:light-dark(#1F2228,#EDF0F0);
+  --cheio-t:light-dark(#EDF0F0,#1F2228);
+  --marca:light-dark(#1F2228,#EDF0F0);
+  --ok:light-dark(#3F6A55,#7FB197);
+  --ok-f:light-dark(#E3ECE7,#22322A);
+  --ruim:light-dark(#9A3B34,#E08A82);
+  --ruim-f:light-dark(#F3E4E2,#3A2523);
+  --meio:light-dark(#8A6A1F,#D9B45F);
+  --meio-f:light-dark(#F3EDDD,#352E1C);
+  --r:2px;
+  --sombra:none;
+}
+.topo{background:#1F2228;color:#EDF0F0;border-bottom:0}
+.topo .quem b{color:#EDF0F0}
+.topo .quem span,.topo .est{color:#9198A0}
+.eu{display:none}
+.btn-r{background:none;border:1px solid #454953;color:#EDF0F0;border-radius:2px}
+.btn-r:hover{background:#2c3038}
+@media(min-width:900px){
+  .nav button{color:#C7CDD3;border-radius:2px}
+  .nav button:hover{background:#2c3038}
+  .nav button[aria-selected=true]{background:#EDF0F0;color:#1F2228}
+  .nav .mais{background:none;border:1.5px solid #EDF0F0;color:#EDF0F0}
+  .nav .mais:hover{background:#EDF0F0;color:#1F2228;opacity:1}
+}
+.nav .mais .c{background:var(--cheio);color:var(--cheio-t)}
+.btn,.btn.peq,.btn-r,.seg,.campo,.busca,.chip,.sub button,.cartao,.post,.dec,.kpis,.op,.resumo,.aviso,.toast,.vazio,.rk .pos,.pv .pill,.pv .sel,.pv .ig,.grade,.aviso-c,.nota{border-radius:2px}
+.dec .ib{border-radius:2px}
+dialog{border-radius:6px 6px 0 0}
+@media(min-width:700px){dialog{border-radius:2px}}
+.btn.cheio,.btn.cheio:hover{background:var(--cheio);border-color:var(--cheio);color:var(--cheio-t)}
+.kpi.dest{background:var(--cheio);color:var(--cheio-t);border-color:var(--cheio)}
+.tit .ic{color:var(--tinta-2)}
+.seg button[aria-pressed=true],.sub button[aria-pressed=true],.chip[aria-pressed=true]{background:var(--cheio);color:var(--cheio-t);border-color:var(--cheio)}
+.perfil .foto{background:conic-gradient(from 200deg,#9198A0,#C7CDD3,#454953,#9198A0)}
+.st .ring.ok{background:conic-gradient(var(--ok),#9CC4AE,var(--ok))}
+.pv{background:linear-gradient(135deg,var(--card-2),var(--linha))}
+.toast{background:var(--cheio);color:var(--cheio-t)}
+.av,.st .in{background:var(--cheio);color:var(--cheio-t)}
+.cartao,.post,.dec,.kpis,.seg{box-shadow:none}
