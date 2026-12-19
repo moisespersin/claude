@@ -64,7 +64,7 @@ Arquivos em `assets/fonts/` (CSS pronto: `assets/fonts/fonts.css`). Sempre embut
 
 O usuário **aprovou** o teste em `assets/referencia/teste-aprovado.html` (imagem: `teste-aprovado.png`). Em caso de dúvida de estilo, reproduzir o que aparece ali. O que foi aprovado:
 - Título grande em Manrope com **contraste de pesos extremos** (ExtraLight 200 + ExtraBold 800 na mesma peça), tracking levemente negativo e entrelinha bem justa (~0.92).
-- Corpo em Manrope Regular (400), entrelinha ~1.5, cor `#C7CDD3` sobre fundo escuro e `#454953` sobre claro.
+- Corpo em Manrope Regular (400), entrelinha ~1.32, cor `#C7CDD3` sobre fundo escuro e `#454953` sobre claro.
 - Legendas/rótulos pequenos: Manrope SemiBold, caixa alta, espaçamento de letras amplo (~0.2em), cor `#9198A0`.
 - Detalhe em Relationship (só em alguns casos, ver seção 2): tamanho grande, como destaque, em **branco/cinza claro (nunca nude)**.
 - **SEM linhas/filetes/divisórias** sob ou entre textos (o usuário não gosta: deixa o layout engessado). Separar blocos só com espaço em branco.
