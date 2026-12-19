@@ -73,9 +73,11 @@ function ehRotina(p) { return modeloDe(p) === "rotina"; }
 function ehStory(p) { return modeloDe(p) === "storytelling"; }
 function ehProc(p) { return modeloDe(p) === "processo"; }
 function ehADc(p) { return ehAD(p) && !!p && p.formato !== "story"; }
+function ehADs(p, s) { return ehAD(p) || !!(s && s.duasFotos); }
 function ehComp(p) { return ehStory(p) || ehProc(p) || ehADc(p); }
 function garanteAD(p, s) { if (s && ehADc(p) && !/^a-/.test(s.comp || "")) s.comp = "a-lado"; }
-function secaoDe(p) { return !p ? "carrosseis" : p.formato === "story" ? "stories" : "carrosseis"; }
+function secaoDe(p) { return !p ? "carrosseis" : p.peca === "capa-reels" ? "reels" : p.formato === "story" ? "stories" : "carrosseis"; }
+function secaoEditavel() { return ehSecaoPeca(S.secao) || (S.secao === "reels" && ehCapaReels(atual()) && !!$("v-editor") && $("v-editor").classList.contains("ativa")); }
 function ehSecaoPeca(sec) { return sec === "carrosseis" || sec === "stories" || sec === "storytelling"; }
 // Storytelling: cada lâmina tem uma composição (ver SKILL.md, formato Storytelling)
 var COMPS = [["capa", "Capa (foto cheia)"], ["cartao", "Quem sou (foto em cartão + nota)"], ["clara", "Foto cheia clara"], ["faixa", "Foto em faixa + papel"], ["quadro", "Foto com quadro escuro"], ["convite", "Convite (fechamento)"]];
@@ -312,8 +314,8 @@ function slotDe(p, s, c) {
 }
 var ROT_PAD = { "a-lado": ["ANTES", "DEPOIS"], "a-comparacao": ["ANTES", ""], "a-detalhe": ["ANTES", "DEPOIS"], "a-prova": ["", "2025", "2025"] };
 function rotuloTxt(p, s, n) { var v = s["rot" + n]; if (v != null) return v; var d = ROT_PAD[ehADc(p) ? compDe(s) : "a-lado"] || []; return d[n - 1] || ""; }
-function fotoDe(s, p) { return s ? (ehAD(p) ? s[fotoKey(slotAtivo(p, s))] : s.foto) : null; }
-function dimFoto(p, s) { if (ehStory(p) && areaFoto(s)) { var A0 = areaFoto(s); return { w: A0.w, h: A0.h }; } if (!ehAD(p)) return DIM[p.formato]; var r = slotsDe(p, s)[slotAtivo(p, s) - 1]; return { w: r.w, h: r.h }; }
+function fotoDe(s, p) { return s ? (ehADs(p, s) ? s[fotoKey(slotAtivo(p, s))] : s.foto) : null; }
+function dimFoto(p, s) { if (ehStory(p) && areaFoto(s)) { var A0 = areaFoto(s); return { w: A0.w, h: A0.h }; } if (!ehADs(p, s)) return DIM[p.formato]; var r = slotsDe(p, s)[slotAtivo(p, s) - 1]; return { w: r.w, h: r.h }; }
 function temFotoAlvo(s, p) { var f = fotoDe(s, p); return !!(s && !ehProc(p) && (s.fundo === "foto" || ehStory(p)) && f && f.url); }
 
 function novaLamina(o) {
@@ -344,7 +346,7 @@ function projetoExemplo() {
 }
 function atual() { return S.projetos.find(function (p) { return p.id === S.atual; }) || null; }
 function lamina() { var p = atual(); return p ? p.slides[S.idx] : null; }
-function toqueProjeto() { var p = atual(); if (p) p.atualizado = Date.now(); agendaSalvar("projeto", p); if (!HIST.aplicando) agendaHist(); }
+function toqueProjeto() { var p = atual(); if (p) p.atualizado = Date.now(); agendaSalvar("projeto", p); if (!HIST.aplicando) agendaHist(); if (p && p.formato === "feed") agendaDerivados(p); }
 // desfazer / refazer: fotos do projeto (lâminas, estilo e nome) a cada mudança
 var HIST = { por: {}, timer: null, aplicando: false };
 function fotoHist(p) { return JSON.stringify({ slides: p.slides, modelo: p.modelo || null, estilo: p.estilo || null, nome: p.nome }); }
@@ -678,7 +680,7 @@ function desenhaLamina(ctx, s, p, opts) {
       ctx.fillText("escolha a foto", AF.x + AF.w / 2, AF.y + AF.h / 2); ctx.textAlign = "start";
     }
     ctx.restore();
-  } else if (s.fundo === "foto" && ehAD(p)) {
+  } else if (s.fundo === "foto" && ehADs(p, s)) {
     var cpA = ehADc(p) ? compDe(s) : "a-lado", slA = slotsDe(p, s), nmA = nomesSlot(p, s);
     slA.forEach(function (r) {
       var f = s[fotoKey(r.n)];
@@ -733,6 +735,11 @@ function desenhaLamina(ctx, s, p, opts) {
   if (!opts.exportar && opts.selecao && UE.w > 0 && s.esfModo !== "off" && (s.fundo === "foto" || ehStory(p)) && (opts.guias || Date.now() < (S.esfGuiaAte || 0))) {
     var G2 = geoEsf(s, UE); ctx.save(); ctx.setLineDash([10, 8]); ctx.lineWidth = 2 / (ctx.getTransform().a || 1); ctx.strokeStyle = "rgba(237,240,240,.85)";
     ctx.beginPath(); ctx.ellipse(G2.cx, G2.cy, G2.rx, G2.ry, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  }
+  if (!opts.exportar && opts.selecao && ehCapaReels(p)) {
+    var y0 = (H - W * 1.25) / 2; ctx.save(); ctx.fillStyle = "rgba(31,34,40,.35)"; ctx.fillRect(0, 0, W, y0); ctx.fillRect(0, H - y0, W, y0);
+    ctx.setLineDash([12, 10]); ctx.strokeStyle = "rgba(237,240,240,.8)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, y0); ctx.lineTo(W, y0); ctx.moveTo(0, H - y0); ctx.lineTo(W, H - y0); ctx.stroke();
+    ctx.setLineDash([]); ctx.fillStyle = "rgba(237,240,240,.9)"; ctx.font = "600 26px Manrope, sans-serif"; ctx.fillText("o feed mostra só a faixa do meio (4:5)", 40, y0 - 22); ctx.restore();
   }
   if (s.logo) {
     var lg = (s.fundo === "claro") ? logos.preto : logos.branco;
@@ -901,11 +908,11 @@ function conferir(p, i) {
   if (/@moisespersin/i.test(txt)) av.push("Não escreva @moisespersin no texto; use a opção de assinatura.");
   var ultima = i === p.slides.length - 1;
   if (s.assinatura && i !== 0 && !ultima) av.push("Assinatura só na capa e no fechamento.");
-  if (i === 0 && !s.assinatura) av.push("A capa deve levar a assinatura @moisespersin.");
+  if (i === 0 && !s.assinatura && !ehCapaReels(p)) av.push("A capa deve levar a assinatura @moisespersin.");
   if (ultima && p.slides.length > 1 && !s.assinatura) av.push("O fechamento deve levar a assinatura @moisespersin.");
   if (s.titulo && s.titulo.split("\n").length > 4) av.push("Título com mais de 4 linhas. Encurte.");
   if (s.rel && s.rel.trim() && s.titulo.length > 40 && !ehComp(p)) av.push("Com Relationship, mantenha o título curto.");
-  if (s.fundo === "foto" && ehAD(p)) {
+  if (s.fundo === "foto" && ehADs(p, s)) {
     var slC = slotsDe(p, s), nmC = nomesSlot(p, s), faltaC = slC.filter(function (r) { var f = s[fotoKey(r.n)]; return !(f && f.url); });
     if (faltaC.length) av.push(slC.length === 1 ? "Esta composição pede uma foto. Toque em Foto e escolha uma." : "Falta escolher: " + faltaC.map(function (r) { return (nmC[r.n - 1] || "foto").toLowerCase(); }).join(", ") + ".");
   }
@@ -943,7 +950,7 @@ function dimensionaTela() {
 }
 function redesenha() {
   var p = atual(), s = lamina(); if (!p || !s || !tela) return;
-  if (!ehSecaoPeca(S.secao)) return;
+  if (!secaoEditavel()) return;
   ultimoL = desenhaLamina(tctx, s, p, { escala: ultimaEscala, guias: S.guias, selecao: true, sel: S.sel, snap: drag && drag.snap, alcaF: alcaF() });
   estadoEsf(s, ultimoL);
   pintaMinis(); pintaAlertas();
@@ -993,7 +1000,7 @@ function iniciaDrag(e) {
   var s = lamina(), p = atual(), L = ultimoL; if (!s || !L) return;
   tela.focus({ preventScroll: true });
   pts[e.pointerId] = { x: e.clientX, y: e.clientY };
-  if (ehAD(p) && Object.keys(pts).length === 1) { var cs0 = coordsTela(e); var sl0 = slotDe(p, s, cs0); if (sl0 !== slotAtivo(p, s) && !(rectSel() && dentro(rectSel(), cs0))) { s.slot = sl0; atualizaPainel(); } }
+  if (ehADs(p, s) && Object.keys(pts).length === 1) { var cs0 = coordsTela(e); var sl0 = slotDe(p, s, cs0); if (sl0 !== slotAtivo(p, s) && !(rectSel() && dentro(rectSel(), cs0))) { s.slot = sl0; atualizaPainel(); } }
   if (Object.keys(pts).length === 2 && temFotoAlvo(s, p)) {
     var fA = fotoDe(s, p), im0 = pegaImg(urlFoto(fA));
     if (im0) {
@@ -1317,7 +1324,7 @@ function atualizaPainel() {
 function tarjaModo(p, s) { return (s && s.tarja) || (ehRotina(p) ? "sub" : "nenhuma"); }
 function pintaModelo(p, s) {
   $("g-modelo").style.display = "";
-  var seg = $("seg-modelo");
+  var seg = $("seg-modelo"); seg.style.display = ehDerivado(p) ? "none" : "";
   if (!seg.firstChild) {
     MODELOS.forEach(function (m) {
       var b = document.createElement("button"); b.type = "button"; b.dataset.modelo = m[0]; b.textContent = m[1];
@@ -1327,8 +1334,8 @@ function pintaModelo(p, s) {
   var md = modeloDe(p);
   seg.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.modelo === md ? "true" : "false"); });
   $("modelo-desc").textContent = MODELO_DESC[md];
-  $("g-ad").style.display = ehAD(p) ? "" : "none";
-  if (ehAD(p)) pintaAD(p, s);
+  $("g-ad").style.display = ehADs(p, s) ? "" : "none";
+  if (ehADs(p, s)) pintaAD(p, s);
   if (document.activeElement !== $("f-tarja")) $("f-tarja").value = tarjaModo(p, s);
   if (ehComp(p)) { $("g-rel").style.display = ""; $("q-rel").hidden = false; return; }
   $("g-rel").style.display = ehRotina(p) ? "none" : "";
@@ -1485,11 +1492,180 @@ function criaProjeto(formato, modelo) {
   return p;
 }
 
+// ---------- derivados do carrossel: sequência de stories, roteiro e capa do reels ----------
+// Cada carrossel gera (e mantém atualizados) uma sequência de stories resumida e, na aba Reels, um roteiro e uma capa.
+// O que for editado à mão nos derivados é preservado: só campos ainda iguais ao último valor automático são atualizados.
+function ehCapaReels(p) { return !!p && p.peca === "capa-reels"; }
+function ehDerivado(p) { return !!p && !!p.origem && (p.peca === "stories" || p.peca === "capa-reels"); }
+function origemDe(p) { return p && p.origem ? S.projetos.find(function (x) { return x.id === p.origem; }) || null : null; }
+function txtPlano(t) { return String(t || "").replace(/\*\*/g, "").replace(/\s*\n\s*/g, " ").replace(/\s+/g, " ").replace(/\s*›\s*$/, "").trim(); }
+function cortaEm(t, max) { t = String(t || "").trim(); if (t.length <= max) return t; var c = t.slice(0, max); var i = c.lastIndexOf(" "); if (i > max * 0.5) c = c.slice(0, i); return c.replace(/[,;:\s]+$/, "") + "…"; }
+function primeiraFrase(t, max) { var s = txtPlano(t); if (!s) return ""; var m = s.match(/^.*?[.!?…](\s|$)/); var f = m && m[0].trim().length >= 24 ? m[0].trim() : s; return cortaEm(f, max); }
+function conteudoLamina(s) {
+  var tit = s.titulo || "", sub = s.subtitulo || "";
+  if (compDe(s) === "a-autor") tit = [s.titulo, s.rel, s.extra].filter(function (x) { return txtPlano(x); }).join(" ");
+  else if (!txtPlano(tit) && s.extra) tit = s.extra;
+  if (!txtPlano(sub) && s.nota) sub = s.nota;
+  if (!txtPlano(sub) && s.fecho) sub = s.fecho;
+  if (!txtPlano(sub) && s.extra && compDe(s) !== "a-autor" && tit !== s.extra) sub = s.extra;
+  return { titulo: String(tit || "").trim(), sub: String(sub || "").trim() };
+}
+function fotoCopia(f) { return f && f.url ? { id: f.id, url: f.url, zoom: 100, x: f.x != null ? f.x : 0.5, y: f.y != null ? f.y : 0.5 } : null; }
+function ehLaminaAD(s) { return !!(s.foto && s.foto2) && /^(a-lado|a-comparacao|a-detalhe)$/.test(compDe(s) || "") || (!s.comp && !!(s.foto && s.foto2)); }
+function escolheMeio(c) {
+  var sl = c.slides, n = sl.length; if (n < 3) return [];
+  var meio = sl.slice(1, n - 1).filter(function (s) { var k = conteudoLamina(s); return txtPlano(k.titulo) || txtPlano(k.sub); });
+  if (meio.length <= 4) return meio;
+  if (ehAD(c)) { var pr = ["a-lado", "a-fala", "a-resultado", "a-prova", "a-comparacao", "a-detalhe"], es = [];
+    pr.forEach(function (cp) { if (es.length < 4) meio.forEach(function (s) { if (es.length < 4 && compDe(s) === cp && es.indexOf(s) < 0) es.push(s); }); });
+    meio.forEach(function (s) { if (es.length < 4 && es.indexOf(s) < 0) es.push(s); });
+    return meio.filter(function (s) { return es.indexOf(s) >= 0; }); }
+  var fixo = meio.filter(function (s) { return compDe(s) === "a-lado"; }).slice(0, 1), resto = meio.filter(function (s) { return fixo.indexOf(s) < 0; }), alvo = 4 - fixo.length, esc = [];
+  for (var i = 0; i < alvo; i++) esc.push(resto[Math.round(i * (resto.length - 1) / Math.max(1, alvo - 1))]);
+  esc = esc.concat(fixo).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+  return meio.filter(function (s) { return esc.indexOf(s) >= 0; });
+}
+function fundoStory(s) { return s.foto && s.foto.url ? "foto" : (s.fundo === "claro" ? "claro" : "escuro"); }
+function derivaStories(c) {
+  var sl = c.slides, out = []; if (!sl.length) return out;
+  var cap = sl[0], kc = conteudoLamina(cap), ad = ehAD(c);
+  var subCapa = primeiraFrase(kc.sub || cap.extra, 70);
+  out.push({ tipo: "capa", titulo: kc.titulo || "titulo da **capa**", subtitulo: subCapa, foto: fotoCopia(cap.foto), foto2: null, duasFotos: false, fundo: fundoStory(cap), assinatura: true, pos: "baixo", bw: 900, tarja: cap.tarja === "sub" && subCapa ? "sub" : "nenhuma" });
+  escolheMeio(c).forEach(function (s) {
+    var k = conteudoLamina(s), dois = ehLaminaAD(s);
+    var sb = primeiraFrase(k.sub, dois ? 70 : 110), emCaixa = !!(s.nota && txtPlano(s.nota)) || s.tarja === "sub";
+    out.push({ tipo: "conteudo", titulo: k.titulo, subtitulo: sb, foto: fotoCopia(s.foto), foto2: dois ? fotoCopia(s.foto2) : null, duasFotos: dois, fundo: dois ? "foto" : fundoStory(s), assinatura: false, pos: "baixo", bw: 900, tarja: emCaixa && sb ? "sub" : "nenhuma" });
+  });
+  if (sl.length > 1) {
+    var fim = sl[sl.length - 1], kf = conteudoLamina(fim);
+    out.push({ tipo: "fechamento", titulo: kf.titulo || (ad ? "Quer ver o caso **completo?**" : "quer ver com **calma?**"), subtitulo: ad ? "O caso completo está no meu perfil." : "o carrossel completo está no meu perfil.", foto: fotoCopia(fim.foto), foto2: null, duasFotos: false, fundo: fundoStory(fim), assinatura: true, pos: "baixo", bw: 900, tarja: "sub" });
+  }
+  return out;
+}
+var CAMPOS_AUTO = ["tipo", "titulo", "subtitulo", "foto", "foto2", "duasFotos", "fundo", "assinatura", "pos", "align", "bw", "tarja", "bscale"];
+function valAuto(k, v) { if (v == null) return null; if (k === "foto" || k === "foto2") return v.id || null; return v; }
+function aplicaAuto(s, novo, forcar) {
+  var A = s.auto || (s.auto = {}), mudou = false;
+  CAMPOS_AUTO.forEach(function (k) {
+    if (!(k in novo)) return;
+    var nv = novo[k] == null ? null : novo[k];
+    var livre = forcar || !(k in A) || JSON.stringify(valAuto(k, s[k])) === JSON.stringify(A[k]);
+    if (livre && JSON.stringify(valAuto(k, s[k])) !== JSON.stringify(valAuto(k, nv))) { s[k] = nv && typeof nv === "object" ? JSON.parse(JSON.stringify(nv)) : nv; mudou = true; }
+    else if (livre && forcar && JSON.stringify(s[k]) !== JSON.stringify(nv)) { s[k] = nv && typeof nv === "object" ? JSON.parse(JSON.stringify(nv)) : nv; mudou = true; }
+    A[k] = valAuto(k, nv);
+  });
+  return mudou;
+}
+function intocada(s) { var A = s.auto; if (!A) return false; return CAMPOS_AUTO.every(function (k) { return !(k in A) || JSON.stringify(valAuto(k, s[k])) === JSON.stringify(A[k]); }); }
+function derivadoDe(c, peca) { return S.projetos.find(function (p) { return p.origem === c.id && p.peca === peca; }) || null; }
+function sincronizaStories(c, forcar) {
+  if (!c || c.formato !== "feed" || c.peca) return null;
+  var st = derivadoDe(c, "stories");
+  if (!st) { if (c.semStories && !forcar) return null; st = novoProjeto("story", "Stories: " + c.nome, []); st.origem = c.id; st.peca = "stories"; st.sync = true; st.nomeAuto = st.nome; S.projetos.push(st); c.semStories = false; }
+  if (st.sync === false && !forcar) return st;
+  if (forcar) st.sync = true;
+  var specs = derivaStories(c), mudou = false;
+  specs.forEach(function (sp, i) {
+    var s = st.slides[i];
+    if (!s) { s = novaLamina({}); st.slides.push(s); mudou = true; }
+    if (aplicaAuto(s, sp, forcar)) mudou = true;
+  });
+  for (var j = st.slides.length - 1; j >= specs.length; j--) { if (forcar || intocada(st.slides[j])) { st.slides.splice(j, 1); mudou = true; } }
+  var nm = "Stories: " + c.nome; if (st.nome === st.nomeAuto && st.nome !== nm) { st.nome = nm; mudou = true; } st.nomeAuto = nm;
+  if (mudou) { st.atualizado = Date.now(); agendaSalvar("projeto", st); }
+  return st;
+}
+function segundos(t) { var w = txtPlano(t).split(" ").filter(Boolean).length; return Math.max(3, Math.min(9, Math.round(w / 2.6))); }
+function frase(t) { var s = txtPlano(t); if (!s) return ""; return /[.!?…:]$/.test(s) ? s : s + "."; }
+function maiusculas(t) { return String(t).replace(/(^|[.!?…:]\s+)([a-zà-ú])/g, function (m, a, b) { return a + b.toUpperCase(); }); }
+function derivaRoteiro(c) {
+  var sl = c.slides; if (!sl.length) return "";
+  var ad = ehAD(c), cap = sl[0], kc = conteudoLamina(cap), t0 = 0, linhas = [], n = 1;
+  function cena(rotulo, fala, tela, imagem) {
+    var d = n === 1 ? 3 : segundos(fala);
+    if (ad) fala = maiusculas(fala);
+    linhas.push("cena " + n + (rotulo ? " · " + rotulo : "") + " · " + t0 + " a " + (t0 + d) + " s\nfala: " + fala + "\nna tela: " + cortaEm(tela, 48) + "\nimagem: " + imagem);
+    t0 += d; n++;
+  }
+  var gancho = frase([kc.titulo, cap.extra && compDe(cap) === "a-capa" ? cap.extra : ""].filter(Boolean).join(" "));
+  cena("gancho", gancho + (txtPlano(kc.sub) ? " " + frase(kc.sub) : ""), txtPlano(kc.titulo), "você perto da câmera, rosto bem iluminado, começando já na frase.");
+  sl.slice(1, Math.max(1, sl.length - 1)).forEach(function (s, i) {
+    var k = conteudoLamina(s); if (!txtPlano(k.titulo) && !txtPlano(k.sub)) return;
+    var img = ehLaminaAD(s) ? (compDe(s) === "a-lado" ? "antes e depois na tela dividida, parado por 3 s." : "foto antes e foto depois em sequência, 2 s em cada.") : (s.foto && s.foto.url ? "corte para a foto da lâmina " + (i + 2) + ", com leve aproximação." : "você falando, plano médio, fundo neutro.");
+    cena("", frase(k.titulo) + (txtPlano(k.sub) ? " " + frase(primeiraFrase(k.sub, 160)) : ""), txtPlano(k.titulo), img);
+  });
+  if (sl.length > 1) {
+    var kf = conteudoLamina(sl[sl.length - 1]);
+    cena("convite", (txtPlano(kf.titulo) ? frase(kf.titulo) + " " : "") + (ad ? "Se fez sentido para você, salva e me conta nos comentários." : "se fez sentido para você, salva e me conta nos comentários."), "salva para ver depois", "você sorrindo para a câmera, plano médio.");
+  }
+  return "reels de " + Math.max(15, t0) + " segundos, falado para a câmera. base: " + c.nome + ".\n\n" + linhas.join("\n\n") +
+    "\n\ncapa: " + txtPlano(kc.titulo) + " (edite logo acima, em Capa sugerida).";
+}
+function derivaCapaReels(c) {
+  var cap = c.slides[0] || {}, kc = conteudoLamina(cap);
+  return { tipo: "capa", titulo: kc.titulo || "titulo do **reels**", subtitulo: "", foto: fotoCopia(cap.foto), foto2: null, duasFotos: false, fundo: fundoStory(cap), assinatura: false, pos: "baixo", align: "centro", bw: 940, bscale: 1.3 };
+}
+function sincronizaReels(c, forcar) {
+  if (!c || c.formato !== "feed" || c.peca) return;
+  if (c.semReels && !forcar) return;
+  c.semReels = false;
+  var tx = derivaRoteiro(c), t = S.textos.find(function (x) { return x.tipo === "roteiro" && x.projeto === c.id && x.auto != null; });
+  if (!t) { t = { id: uid("t"), tipo: "roteiro", titulo: "Reels: " + c.nome, conteudo: tx, projeto: c.id, auto: tx, tituloAuto: "Reels: " + c.nome, criado: Date.now() }; S.textos.push(t); agendaSalvar("texto", t); }
+  else {
+    var mud = false;
+    if ((forcar || t.conteudo === t.auto) && t.conteudo !== tx) { t.conteudo = tx; mud = true; }
+    if (t.auto !== tx) { t.auto = tx; mud = true; }
+    var nt = "Reels: " + c.nome; if (t.titulo === t.tituloAuto && t.titulo !== nt) { t.titulo = nt; mud = true; } t.tituloAuto = nt;
+    if (mud) agendaSalvar("texto", t);
+  }
+  var cp = derivadoDe(c, "capa-reels");
+  if (!cp) { cp = novoProjeto("story", "Capa do reels: " + c.nome, [novaLamina({})]); cp.origem = c.id; cp.peca = "capa-reels"; cp.sync = true; cp.nomeAuto = cp.nome; S.projetos.push(cp); }
+  if (cp.sync === false && !forcar) return;
+  if (forcar) cp.sync = true;
+  var m2 = aplicaAuto(cp.slides[0] || (cp.slides[0] = novaLamina({})), derivaCapaReels(c), forcar);
+  var nm = "Capa do reels: " + c.nome; if (cp.nome === cp.nomeAuto && cp.nome !== nm) { cp.nome = nm; m2 = true; } cp.nomeAuto = nm;
+  if (m2) { cp.atualizado = Date.now(); agendaSalvar("projeto", cp); }
+}
+function carrosseisBase() { return S.projetos.filter(function (p) { return p.formato === "feed" && !p.peca; }); }
+function garanteDerivados(tipo) {
+  carrosseisBase().forEach(function (c) { if (tipo !== "reels") sincronizaStories(c, false); if (tipo !== "stories") sincronizaReels(c, false); });
+}
+var DERIV = { timer: null, fila: {} };
+function agendaDerivados(c) {
+  if (!c || c.formato !== "feed" || c.peca) return;
+  DERIV.fila[c.id] = true; clearTimeout(DERIV.timer);
+  DERIV.timer = setTimeout(function () {
+    var ids = Object.keys(DERIV.fila); DERIV.fila = {};
+    ids.forEach(function (id) { var c2 = S.projetos.find(function (x) { return x.id === id; }); if (!c2) return; if (derivadoDe(c2, "stories") || !c2.semStories) sincronizaStories(c2, false); sincronizaReels(c2, false); });
+    if (S.secao === "stories" && $("v-projetos").classList.contains("ativa")) pintaProjetos();
+    if (S.secao === "reels" && $("v-reels").classList.contains("ativa") && !document.activeElement.closest("#pg-reels")) pintaColecao("reels");
+  }, 900);
+}
+function refazDoCarrossel(p) {
+  var c = origemDe(p); if (!c) { toast("O carrossel de origem foi excluído."); return; }
+  if (p.peca === "stories") sincronizaStories(c, true); else sincronizaReels(c, true);
+  S.idx = Math.min(S.idx, p.slides.length - 1); toqueProjeto();
+  montaTira(); atualizaPainel(); dimensionaTela(); pedeRedesenho(); pintaVinculo();
+  toast("Refeito a partir do carrossel. Ctrl+Z desfaz.");
+}
+function pintaVinculo() {
+  var el = $("vinculo"); if (!el) return; var p = atual(); el.textContent = "";
+  if (!ehDerivado(p)) { el.hidden = true; return; }
+  el.hidden = false; var c = origemDe(p);
+  var t = document.createElement("span"); t.className = "vinc-t";
+  t.textContent = !c ? "Carrossel de origem excluído" : (p.sync === false ? "Parado: não acompanha mais o carrossel" : "Acompanha o carrossel: " + c.nome);
+  t.title = t.textContent; el.appendChild(t);
+  if (!c) return;
+  function bt(txt, fn, tit) { var b = document.createElement("button"); b.type = "button"; b.className = "btn suave peq"; b.textContent = txt; if (tit) b.title = tit; b.addEventListener("click", fn); el.appendChild(b); }
+  bt("Refazer do carrossel", function () { refazDoCarrossel(p); }, "Traz de novo o conteúdo do carrossel, por cima das suas edições");
+  bt(p.sync === false ? "Voltar a acompanhar" : "Parar de acompanhar", function () { p.sync = p.sync === false; if (p.sync) { if (p.peca === "stories") sincronizaStories(c, false); else sincronizaReels(c, false); montaTira(); pedeRedesenho(); } agendaSalvar("projeto", p); pintaVinculo(); toast(p.sync ? "Voltou a acompanhar o carrossel." : "Não acompanha mais o carrossel."); });
+}
+
 // ---------- seções ----------
 function mostraSecao(sec, editar) {
   S.secao = sec;
   document.querySelectorAll(".aba").forEach(function (a) { a.setAttribute("aria-selected", a.dataset.sec === sec ? "true" : "false"); });
-  var emPeca = ehSecaoPeca(sec);
+  var emPeca = ehSecaoPeca(sec) || (sec === "reels" && !!editar && ehCapaReels(atual()));
   var abrirEditor = emPeca && (editar || false);
   ["v-editor", "v-projetos", "v-textos", "v-fotos", "v-criar", "v-reels"].forEach(function (id) { $(id).classList.remove("ativa"); });
   $("corpo").classList.toggle("sem-tira", !abrirEditor);
@@ -1498,11 +1674,11 @@ function mostraSecao(sec, editar) {
     var doTipo = projetosDaSecao();
     if (abrirEditor && atual() && secaoDe(atual()) === sec) {
       $("v-editor").classList.add("ativa");
-      preencheSelectProjeto(); montaTira(); atualizaPainel(); dimensionaTela(); redesenha(); histDe(atual()); pintaHist();
-    } else { $("v-projetos").classList.add("ativa"); pintaProjetos(); }
+      preencheSelectProjeto(); montaTira(); atualizaPainel(); dimensionaTela(); redesenha(); histDe(atual()); pintaHist(); pintaVinculo();
+    } else { if (sec === "stories") garanteDerivados("stories"); $("v-projetos").classList.add("ativa"); pintaProjetos(); }
   } else if (sec === "criar") { $("v-criar").classList.add("ativa"); pintaCriar(); }
   else if (sec === "legendas") { $("v-textos").classList.add("ativa"); pintaColecao("legendas"); }
-  else if (sec === "reels") { $("v-reels").classList.add("ativa"); pintaColecao("reels"); }
+  else if (sec === "reels") { garanteDerivados("reels"); $("v-reels").classList.add("ativa"); pintaColecao("reels"); }
   else { $("v-fotos").classList.add("ativa"); pintaFotos(); }
   $("lateral").style.display = ""; $("lateral").classList.toggle("sem-editor", !(emPeca && abrirEditor && atual() && secaoDe(atual()) === sec));
 }
@@ -1511,7 +1687,7 @@ function pintaProjetos() {
   var story = S.secao === "stories", st = S.secao === "storytelling";
   var h = document.createElement("h2"); h.textContent = story ? "Stories" : st ? "Storytelling" : "Carrosséis"; pg.appendChild(h);
   var sub = document.createElement("p"); sub.className = "sub";
-  sub.textContent = story ? "Stories em 1080 × 1920. Os roteiros de reels ficam na aba Reels." : st ? "Carrosséis de história pessoal (quem é), em 1080 × 1350. Uma ideia por lâmina, cada uma com uma composição diferente." : "Carrosséis em 1080 × 1350 (4:5). Abra um para editar, ou peça ao Claude no chat.";
+  sub.textContent = story ? "Cada carrossel vira uma sequência de stories resumida, que se atualiza sozinha quando o carrossel muda. O que você editar aqui fica." : st ? "Carrosséis de história pessoal (quem é), em 1080 × 1350. Uma ideia por lâmina, cada uma com uma composição diferente." : "Carrosséis em 1080 × 1350 (4:5). Abra um para editar, ou peça ao Claude no chat.";
   pg.appendChild(sub);
   if (st) {
     var bS = document.createElement("div"); bS.className = "linha"; bS.style.marginBottom = "16px";
@@ -1541,6 +1717,7 @@ function pintaProjetos() {
     c.appendChild(cv);
     var t = document.createElement("div"); t.className = "t"; t.textContent = p.nome;
     var m = document.createElement("div"); m.className = "m"; m.textContent = p.slides.length + (p.slides.length === 1 ? " lâmina" : " lâminas") + (modeloDe(p) !== "padrao" ? " · " + MODELOS.filter(function (x) { return x[0] === modeloDe(p); })[0][1] : "");
+    if (ehDerivado(p)) { var oc = origemDe(p); m.textContent += oc ? (p.sync === false ? " · parado" : " · acompanha o carrossel") : " · origem excluída"; }
     var ac = document.createElement("div"); ac.className = "acoes";
     var ab = document.createElement("button"); ab.className = "btn peq"; ab.textContent = "Abrir"; ab.addEventListener("click", function () { selecionaProjeto(p.id); });
     ac.appendChild(ab); c.appendChild(t); c.appendChild(m); c.appendChild(ac); gr.appendChild(c);
@@ -1556,7 +1733,7 @@ var COLECOES = {
     sub: "A legenda de cada conteúdo, no seu tom. Gere a partir de um carrossel ou story, edite e copie para o Instagram.",
     vazio: "Nenhuma legenda ainda. Escolha um conteúdo acima e clique em \"Gerar legenda\"." },
   reels: { pg: "pg-reels", titulo: "Reels", tipos: ["roteiro"], novo: "roteiro", nomeNovo: "Novo roteiro",
-    sub: "Roteiros de reels: cenas, falas e o texto que aparece na tela. Escreva o texto corrido na aba Roteiro e escolha Reels, ou crie aqui.",
+    sub: "Cada carrossel vira um roteiro de reels e uma capa sugerida, que acompanham o carrossel. O que você editar fica.",
     vazio: "Nenhum roteiro de reels ainda. Na aba Roteiro, escolha Reels e clique em Gerar." }
 };
 function nomeProjeto(id) { var p = S.projetos.find(function (x) { return x.id === id; }); return p ? p.nome : ""; }
@@ -1600,6 +1777,7 @@ function pintaColecao(chave) {
     var inT = document.createElement("input"); inT.type = "text"; inT.value = t.titulo; inT.setAttribute("aria-label", "Título");
     inT.addEventListener("input", function () { t.titulo = inT.value; agendaSalvar("texto", t); });
     ed.appendChild(inT);
+    if (chave === "reels" && t.projeto) ed.appendChild(blocoCapaReels(t));
     var ta = document.createElement("textarea"); ta.value = t.conteudo; ta.setAttribute("aria-label", "Texto");
     var aviso = document.createElement("p"); aviso.className = "ajuda"; aviso.style.color = "var(--aviso)";
     var cont = document.createElement("p"); cont.className = "ajuda";
@@ -1611,10 +1789,30 @@ function pintaColecao(chave) {
     btn("Copiar", function () { copiar(ta.value); }, "cheio");
     btn("Melhorar com Claude", function () { pedeAoClaude("Melhore este " + (chave === "reels" ? "roteiro de reels" : "texto de legenda") + " no meu tom de voz, mantendo a ideia, e salve como nova versão com salvarTexto (tipo " + (chave === "reels" ? "roteiro" : "legenda") + ").\n\n" + t.conteudo); });
     if (t.projeto && nomeProjeto(t.projeto)) btn("Abrir o conteúdo", function () { selecionaProjeto(t.projeto); });
-    btn("Excluir", function () { S.textos = S.textos.filter(function (x) { return x.id !== t.id; }); apagarRegistro("texto", t.id); S.textoSel = null; pintaColecao(chave); }, "suave");
+    if (chave === "reels" && t.auto != null && t.projeto && nomeProjeto(t.projeto)) btn("Refazer do carrossel", function () { var c0 = S.projetos.find(function (x) { return x.id === t.projeto; }); var antes = t.conteudo; sincronizaReels(c0, true); pintaColecao("reels"); toastAcao("Roteiro refeito a partir do carrossel.", "Desfazer", function () { t.conteudo = antes; agendaSalvar("texto", t); pintaColecao("reels"); }); });
+    btn("Excluir", function () { if (t.auto != null && t.projeto) { var c1 = S.projetos.find(function (x) { return x.id === t.projeto; }); if (c1) { c1.semReels = true; agendaSalvar("projeto", c1); } }
+      S.textos = S.textos.filter(function (x) { return x.id !== t.id; }); apagarRegistro("texto", t.id); S.textoSel = null; pintaColecao(chave); }, "suave");
     ed.appendChild(l2);
   } else { var v2 = document.createElement("div"); v2.className = "vazio"; v2.textContent = "Escolha um item na lista ou crie um novo."; ed.appendChild(v2); }
   grade.appendChild(lista); grade.appendChild(ed); pg.appendChild(grade);
+}
+function blocoCapaReels(t) {
+  var c = S.projetos.find(function (x) { return x.id === t.projeto; }), cp = c ? derivadoDe(c, "capa-reels") : null;
+  var box = document.createElement("div"); box.className = "capa-reels";
+  var h = document.createElement("div"); h.className = "cr-info";
+  var tt = document.createElement("strong"); tt.textContent = "Capa sugerida"; h.appendChild(tt);
+  var ds = document.createElement("p"); ds.className = "ajuda"; ds.textContent = cp ? "1080 × 1920. No feed aparece só o miolo (4:5)." : "Sem capa: o carrossel de origem foi excluído."; h.appendChild(ds);
+  if (cp) {
+    var cv = document.createElement("canvas"), esc = 132 / 1080; cv.width = Math.round(1080 * esc * 2); cv.height = Math.round(1920 * esc * 2); cv.className = "cr-tela";
+    box.appendChild(cv); desenhaLamina(cv.getContext("2d"), cp.slides[0], cp, { escala: esc * 2 });
+    setTimeout(function () { if (cv.isConnected) desenhaLamina(cv.getContext("2d"), cp.slides[0], cp, { escala: esc * 2 }); }, 700);
+    var l = document.createElement("div"); l.className = "linha";
+    var b1 = document.createElement("button"); b1.type = "button"; b1.className = "btn cheio peq"; b1.textContent = "Editar capa"; b1.addEventListener("click", function () { selecionaProjeto(cp.id); });
+    var b2 = document.createElement("button"); b2.type = "button"; b2.className = "btn peq"; b2.textContent = "Baixar capa";
+    b2.addEventListener("click", async function () { if (!cap.downloads) { toast("Download indisponível nesta visualização."); return; } try { await cap.downloads.save({ filename: nomeArq(cp, 0), data: await renderPng(cp, cp.slides[0]) }); toast("Capa salva."); } catch (e) { if (!e || e.code !== "declined") toast("Não foi possível salvar."); } });
+    l.appendChild(b1); l.appendChild(b2); h.appendChild(l);
+  }
+  box.appendChild(h); return box;
 }
 function pintaTextos() { pintaColecao(S.secao === "reels" ? "reels" : "legendas"); }
 async function gerarLegenda(projId, botao) {
@@ -1983,7 +2181,7 @@ function usarFoto(f) {
   if (!p || !s) { toast("Abra um carrossel ou story primeiro."); return; }
   if (ehProc(p)) { toast("O estilo Processo não usa foto. Troque o estilo para usar fotos."); return; }
   if (!ehStory(p)) s.fundo = "foto"; var objF = { id: f.id, url: urlDe(f), zoom: 100, x: 0.5, y: 0.5 };
-  if (ehAD(p)) s[fotoKey(slotAtivo(p, s))] = objF; else s.foto = objF;
+  if (ehADs(p, s)) s[fotoKey(slotAtivo(p, s))] = objF; else s.foto = objF;
   S.sel = "foto";
   mostraSecao(secaoDe(p), true);
   toast("Foto aplicada. Arraste para enquadrar.");
@@ -2294,7 +2492,7 @@ function camposSeguros(c) {
   if (typeof c.logo === "boolean") o.logo = c.logo;
   return o;
 }
-function aplicaProjetoVivo() { if (ehSecaoPeca(S.secao)) { montaTira(); atualizaPainel(); dimensionaTela(); redesenha(); } }
+function aplicaProjetoVivo() { if (secaoEditavel()) { montaTira(); atualizaPainel(); dimensionaTela(); redesenha(); } }
 function criaProjetoIA(inp) {
   var lams = (inp.laminas || []).slice(0, 12).map(function (c, i, arr) {
     var f = camposSeguros(c);
@@ -2547,7 +2745,11 @@ function ligaGeral() {
     if (S.projetos.length < 2) { toast("Mantenha ao menos um projeto."); return; }
     if (!window.confirmaExclusao) { window.confirmaExclusao = p.id; toast("Clique em Excluir de novo para confirmar."); setTimeout(function () { window.confirmaExclusao = null; }, 3500); return; }
     window.confirmaExclusao = null;
+    var orig = origemDe(p); if (orig && p.peca === "stories") { orig.semStories = true; agendaSalvar("projeto", orig); }
+    if (orig && p.peca === "capa-reels") { orig.semReels = true; agendaSalvar("projeto", orig); }
+    S.projetos.filter(function (x) { return x.origem === p.id; }).forEach(function (x) { x.sync = false; agendaSalvar("projeto", x); });
     S.projetos = S.projetos.filter(function (x) { return x.id !== p.id; }); apagarRegistro("projeto", p.id);
+    if (p.peca === "capa-reels") { S.atual = (carrosseisBase()[0] || S.projetos[0]).id; S.idx = 0; mostraSecao("reels", false); return; }
     S.atual = (projetosDaSecao()[0] || S.projetos[0]).id; S.idx = 0; mostraSecao(S.secao, true);
   });
   $("exp-um").addEventListener("click", baixaUma); $("exp-todas").addEventListener("click", baixaTodas);

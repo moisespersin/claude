@@ -719,3 +719,14 @@ input[type=range]{accent-color:var(--g700)}
 
 @media (max-width:600px){.seg-simples button{padding:7px 11px;font-size:13.5px}}
 @media (max-width:380px){.rapidas .seg button svg{display:none}.rapidas .seg button{padding:6px 2px}}
+/* derivados: stories e reels a partir do carrossel */
+.vinculo{display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex-basis:100%;min-width:0;background:var(--g100);border-radius:12px;padding:6px 8px 6px 12px}
+.vinculo[hidden]{display:none}
+.vinc-t{font-size:12.5px;color:var(--g700);flex:1 1 180px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.capa-reels{display:flex;gap:14px;align-items:flex-start;background:var(--g100);border-radius:14px;padding:10px;margin:8px 0 10px}
+.cr-tela{width:132px;height:auto;aspect-ratio:9/16;flex:none;display:block;border-radius:8px;background:var(--g300)}
+.cr-info{display:flex;flex-direction:column;gap:6px;min-width:0}
+.cr-info .linha{flex-wrap:wrap;gap:6px}
+.cartao .m.vinc{color:var(--g500)}
+.cr-info .btn{white-space:nowrap}
+@media (max-width:600px){.cr-tela{width:96px}.capa-reels{gap:10px}}
