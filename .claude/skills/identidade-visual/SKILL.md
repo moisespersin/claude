@@ -71,9 +71,28 @@ O usuário **aprovou** o teste em `assets/referencia/teste-aprovado.html` (image
 - Alternância de seções escuras (`#1F2228`, `#454953`) e claras (`#EDF0F0`).
 - Margens generosas (~110px em 1600px de largura), muito respiro.
 
+## Logo (assinatura e ícone)
+
+Arquivos PNG transparentes em `assets/logo/`. Marca = assinatura manuscrita "moisés persin" e o ícone "mp". **Usar sempre os arquivos originais, nunca redesenhar, redigitar com fonte, distorcer, girar, recolorir ou adicionar sombra/contorno.**
+
+| Peça | Cinza `#9198A0` | Preto `#1F2228` | Branco |
+|------|-----------------|-----------------|--------|
+| Assinatura horizontal | `assinatura-horizontal-cinza.png` | `assinatura-horizontal-preto.png` | `assinatura-horizontal-branco.png` |
+| Assinatura vertical (empilhada) | `assinatura-vertical-cinza.png` | `assinatura-vertical-preta.png` | `assinatura-vertical-branca.png` |
+| Ícone "mp" | `icone-cinza.png` | `icone-preto.png` | `icone-branco.png` |
+
+Escolha da versão:
+- **Fundo claro** (`#EDF0F0`, `#C7CDD3`): preto, ou cinza para uso mais discreto.
+- **Fundo escuro** (`#1F2228`, `#454953`): branco, ou cinza para uso mais discreto.
+- **Fundo nude** (`#D9D0C1`, `#BFA893`): só preto.
+- Cinza sobre `#C7CDD3` ou `#9198A0` tem pouco contraste: evitar. Sobre foto, usar branco ou preto conforme a área mais limpa.
+- **Horizontal** é a padrão (rodapés, cabeçalhos, capas largas). **Vertical** para formatos mais quadrados/altos (stories, capas, fechamento). **Ícone** para espaços pequenos (avatar, favicon, selo, marca d'água, canto de peça).
+- Respiro mínimo ao redor: pelo menos a altura da letra "o" da assinatura. Sem outros elementos dentro dessa área.
+- Uma marca por peça, normalmente discreta (rodapé/canto) ou como fechamento; só ganha destaque grande em capas e encerramentos.
+- Observação: nos arquivos de logo branco o traço é fino e só aparece sobre fundo escuro.
+
 ## Pendente de definir (perguntar ao usuário antes de assumir)
 
-- Logo e regras de uso
 - Estilo de imagens/fotografia
 - Tom de voz
 - Cantos (por ora: retos) e grid
