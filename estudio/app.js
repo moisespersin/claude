@@ -265,8 +265,9 @@ function pegaImg(url) {
 }
 function desenhaFoto(ctx, im, f, W, H) {
   var z = Math.max(1, (f.zoom || 100) / 100);
-  var sc = Math.max(W / im.naturalWidth, H / im.naturalHeight) * z;
-  var dw = im.naturalWidth * sc, dh = im.naturalHeight * sc;
+  var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
+  var sc = Math.max(W / iw, H / ih) * z;
+  var dw = iw * sc, dh = ih * sc;
   var fx = f.x == null ? 0.5 : f.x, fy = f.y == null ? 0.5 : f.y;
   var dx = W / 2 - fx * dw, dy = H / 2 - fy * dh;
   dx = Math.min(0, Math.max(W - dw, dx)); dy = Math.min(0, Math.max(H - dh, dy));
@@ -297,7 +298,7 @@ function desenhaLamina(ctx, s, p, opts) {
   var temFoto = false;
   if (s.fundo === "foto" && s.foto && s.foto.url) {
     var im = pegaImg(s.foto.url);
-    if (im) { desenhaFoto(ctx, im, s.foto, W, H); temFoto = true; }
+    if (im) { desenhaFoto(ctx, imgAjustada(im, s.foto), s.foto, W, H); temFoto = true; }
   }
   var L = layout(ctx, s, p);
   var esfAlpha = 0, U = L.uni;
@@ -892,11 +893,76 @@ function copiar(txt) {
 }
 
 // ---------- fotos ----------
+
+// ---------- ajustes de foto (não destrutivos) ----------
+var AJ_CAMPOS = [["luz", "Luz", "mais escura", "mais clara"], ["contraste", "Contraste", "mais suave", "mais marcado"], ["sombras", "Sombras", "mais fundas", "mais abertas"], ["realces", "Realces", "recupera o claro", "mais brilho"], ["temp", "Temperatura", "mais fria", "mais quente"], ["sat", "Saturação", "mais neutra", "mais cor"]];
+var ajCache = {};
+function ajusteDe(f) { var a = (f && f.ajuste) || {}, o = {}; AJ_CAMPOS.forEach(function (c) { o[c[0]] = Math.max(-100, Math.min(100, Number(a[c[0]]) || 0)); }); return o; }
+function temAjuste(a) { return AJ_CAMPOS.some(function (c) { return a[c[0]]; }); }
+function chaveAj(a) { return AJ_CAMPOS.map(function (c) { return a[c[0]]; }).join(","); }
+function processa(im, a, maxLado) {
+  var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, k = Math.min(1, (maxLado || 2400) / Math.max(w, h));
+  var cv = document.createElement("canvas"); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
+  var cx = cv.getContext("2d"); cx.drawImage(im, 0, 0, cv.width, cv.height);
+  if (!temAjuste(a)) return cv;
+  var id; try { id = cx.getImageData(0, 0, cv.width, cv.height); } catch (e) { return cv; }
+  var d = id.data, lut = new Uint8ClampedArray(256);
+  var g = Math.pow(2, -a.luz / 100), kc = 1 + a.contraste / 100 * 0.7, sh = a.sombras / 100, hl = a.realces / 100;
+  for (var i = 0; i < 256; i++) {
+    var v = Math.pow(i / 255, g);
+    v = v + sh * 2 * v * (1 - v) * (1 - v);
+    v = v + hl * 2 * v * v * (1 - v);
+    v = 0.5 + (v - 0.5) * kc;
+    lut[i] = Math.round(Math.max(0, Math.min(1, v)) * 255);
+  }
+  var t = a.temp / 100 * 18, s = 1 + a.sat / 100;
+  for (var p = 0; p < d.length; p += 4) {
+    var r = lut[d[p]] + t, gg = lut[d[p + 1]] + t * 0.2, b = lut[d[p + 2]] - t;
+    if (s !== 1) { var l = 0.299 * r + 0.587 * gg + 0.114 * b; r = l + (r - l) * s; gg = l + (gg - l) * s; b = l + (b - l) * s; }
+    d[p] = r; d[p + 1] = gg; d[p + 2] = b;
+  }
+  cx.putImageData(id, 0, 0);
+  return cv;
+}
+function imgAjustada(im, sf) {
+  var f = fotoPorId(sf.id), a = ajusteDe(f);
+  if (!temAjuste(a)) return im;
+  var k = chaveAj(a), c = ajCache[sf.url];
+  if (!c || c.k !== k) { c = ajCache[sf.url] = { k: k, cv: processa(im, a, 2400) }; }
+  return c.cv;
+}
+function carregaImg(url) {
+  return new Promise(function (res, rej) {
+    var c = imgCache[url]; if (c && c.complete && c.naturalWidth) { res(c); return; }
+    var im = new Image(); im.crossOrigin = "anonymous";
+    im.onload = function () { imgCache[url] = im; res(im); };
+    im.onerror = function () { rej(new Error("não consegui abrir a foto")); };
+    im.src = url;
+  });
+}
+function usosFoto(f) { var n = 0; S.projetos.forEach(function (p) { p.slides.forEach(function (s) { if (s.foto && s.foto.id === f.id) n++; }); }); return n; }
+function estadoFoto(f) {
+  if ((f.pedidos || []).some(function (p) { return p.status === "pendente"; })) return ["Ajuste pedido", "pedido"];
+  if (f.tratada) return ["Tratada", "tratada"];
+  if (temAjuste(ajusteDe(f))) return ["Ajustada", "ajustada"];
+  return ["Original", "original"];
+}
+function thumbFoto(f, cls) {
+  var a = ajusteDe(f);
+  if (!temAjuste(a)) { var im = document.createElement("img"); im.src = f.url; im.alt = f.nome || "foto"; if (cls) im.className = cls; return im; }
+  var cv = document.createElement("canvas"); cv.className = "thumb " + (cls || "");
+  carregaImg(f.url).then(function (img) { var p = processa(img, a, 420); cv.width = p.width; cv.height = p.height; cv.getContext("2d").drawImage(p, 0, 0); }).catch(function () {});
+  return cv;
+}
+
 function pintaFotos() {
+  var fa = S.fotoAberta && fotoPorId(S.fotoAberta);
+  if (fa) { pintaEditorFoto(fa); return; }
+  S.fotoAberta = null;
   var pg = $("pg-fotos"); pg.textContent = "";
   var h = document.createElement("h2"); h.textContent = "Fotos"; pg.appendChild(h);
   var sub = document.createElement("p"); sub.className = "sub";
-  sub.textContent = "Seu banco de imagens. Suba as fotos aqui e use em qualquer card, ou deixe o Claude distribuir. O tratamento de cor completo das fotos principais é feito no Claude Code, na conversa de trabalho.";
+  sub.textContent = "Seu banco de imagens. Clique numa foto para ajustar, pedir uma alteração ao Claude ou subir a versão tratada.";
   pg.appendChild(sub);
   var l = document.createElement("div"); l.className = "linha"; l.style.marginBottom = "16px";
   var up = document.createElement("input"); up.type = "file"; up.accept = "image/*"; up.multiple = true; up.hidden = true;
@@ -911,19 +977,192 @@ function pintaFotos() {
   var gr = document.createElement("div"); gr.className = "grade-fotos";
   S.fotos.forEach(function (f) {
     var c = document.createElement("div"); c.className = "foto";
-    var im = document.createElement("img"); im.src = f.url; im.alt = f.nome || "foto"; c.appendChild(im);
+    var abre = function () { S.fotoAberta = f.id; pintaFotos(); window.scrollTo(0, 0); };
+    var vis = document.createElement("button"); vis.type = "button"; vis.className = "foto-vis"; vis.title = "Editar esta foto";
+    vis.appendChild(thumbFoto(f)); vis.addEventListener("click", abre);
+    var es = estadoFoto(f), bd = document.createElement("span"); bd.className = "selo selo-" + es[1]; bd.textContent = es[0]; vis.appendChild(bd);
+    c.appendChild(vis);
     var t = document.createElement("div"); t.className = "t"; t.textContent = f.nome || "foto"; c.appendChild(t);
-    var ch = document.createElement("label"); ch.style.cssText = "display:flex;gap:6px;align-items:center;font-size:12px";
-    var ck = document.createElement("input"); ck.type = "checkbox"; ck.checked = !!f.tratada; ck.style.width = "auto";
-    ck.addEventListener("change", function () { f.tratada = ck.checked; agendaSalvar("foto", f); });
-    ch.appendChild(ck); ch.appendChild(document.createTextNode("com tratamento de cor")); c.appendChild(ch);
     var ac = document.createElement("div"); ac.className = "linha";
-    var u = document.createElement("button"); u.className = "btn peq"; u.textContent = "Usar na lâmina"; u.addEventListener("click", function () { usarFoto(f); });
-    var d = document.createElement("button"); d.className = "btn peq suave"; d.textContent = "Excluir";
-    d.addEventListener("click", function () { removeFoto(f); });
-    ac.appendChild(u); ac.appendChild(d); c.appendChild(ac); gr.appendChild(c);
+    var e = document.createElement("button"); e.className = "btn peq cheio"; e.textContent = "Editar"; e.addEventListener("click", abre);
+    var u = document.createElement("button"); u.className = "btn peq"; u.textContent = "Usar"; u.title = "Usar na lâmina aberta"; u.addEventListener("click", function () { usarFoto(f); });
+    ac.appendChild(e); ac.appendChild(u); c.appendChild(ac); gr.appendChild(c);
   });
   pg.appendChild(gr);
+}
+
+function pintaEditorFoto(f) {
+  var pg = $("pg-fotos"); pg.textContent = "";
+  var a = ajusteDe(f);
+  var top = document.createElement("div"); top.className = "fe-topo";
+  var volta = document.createElement("button"); volta.className = "btn peq"; volta.type = "button"; volta.textContent = "‹ Banco de fotos";
+  volta.addEventListener("click", function () { S.fotoAberta = null; pintaFotos(); });
+  var nome = document.createElement("input"); nome.type = "text"; nome.value = f.nome || ""; nome.setAttribute("aria-label", "Nome da foto"); nome.className = "fe-nome";
+  nome.addEventListener("input", function () { f.nome = nome.value; agendaSalvar("foto", f); });
+  var es = estadoFoto(f), bd = document.createElement("span"); bd.className = "selo selo-" + es[1]; bd.textContent = es[0];
+  top.appendChild(volta); top.appendChild(nome); top.appendChild(bd); pg.appendChild(top);
+
+  var grade = document.createElement("div"); grade.className = "foto-editor"; pg.appendChild(grade);
+  // ---- prévia ----
+  var esq = document.createElement("div"); esq.className = "fe-tela";
+  var cv = document.createElement("canvas"); cv.setAttribute("aria-label", "Prévia da foto"); esq.appendChild(cv);
+  var dica = document.createElement("div"); dica.className = "fe-dica";
+  var comp = document.createElement("button"); comp.type = "button"; comp.className = "btn peq"; comp.textContent = "Segure para ver o original";
+  var nu = usosFoto(f), us = document.createElement("span"); us.className = "ajuda"; us.textContent = nu ? "Usada em " + nu + (nu === 1 ? " card" : " cards") : "Ainda não usada em nenhum card";
+  dica.appendChild(comp); dica.appendChild(us); esq.appendChild(dica);
+  grade.appendChild(esq);
+  var base = null, original = false, pend = 0;
+  function desenha() {
+    pend = 0; if (!base) return;
+    var src = original ? processa(base, ajusteDe({}), 1100) : processa(base, ajusteDe(f), 1100);
+    cv.width = src.width; cv.height = src.height; cv.getContext("2d").drawImage(src, 0, 0);
+  }
+  function agenda() { if (!pend) pend = requestAnimationFrame(desenha); }
+  carregaImg(f.url).then(function (im) { base = im; desenha(); }).catch(function () { toast("Não consegui abrir esta foto."); });
+  function mostraOrig(v) { original = v; comp.classList.toggle("ativo", v); desenha(); }
+  comp.addEventListener("pointerdown", function () { mostraOrig(true); });
+  ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { comp.addEventListener(ev, function () { if (original) mostraOrig(false); }); });
+
+  // ---- painel ----
+  var dir = document.createElement("div"); dir.className = "fe-painel"; grade.appendChild(dir);
+  function bloco(tit, txt) { var s = document.createElement("section"); s.className = "fe-bloco"; var h = document.createElement("h3"); h.textContent = tit; s.appendChild(h); if (txt) { var p = document.createElement("p"); p.className = "ajuda"; p.textContent = txt; s.appendChild(p); } dir.appendChild(s); return s; }
+  function salvaAj() { f.ajuste = ajusteDe(f); delete ajCache[f.url]; agendaSalvar("foto", f); agenda(); pedeRedesenho(); atualizaSelo(); }
+  function atualizaSelo() { var e = estadoFoto(f); bd.className = "selo selo-" + e[1]; bd.textContent = e[0]; }
+
+  // pedir ao Claude
+  var bp = bloco("Pedir uma alteração", "Escreva ou dite o que quer mudar nesta foto.");
+  var ped = document.createElement("textarea"); ped.rows = 3; ped.placeholder = "Ex.: o rosto está escuro, clareia sem estourar a pele"; ped.setAttribute("aria-label", "Pedido de alteração"); bp.appendChild(ped);
+  var cps = document.createElement("div"); cps.className = "fe-chips";
+  ["clarear o rosto", "tirar o tom amarelado", "fundo mais cinza", "suavizar sombras", "mais natural", "mais contraste", "recorte mais fechado"].forEach(function (t) {
+    var c = document.createElement("button"); c.type = "button"; c.className = "chip"; c.textContent = t;
+    c.addEventListener("click", function () { ped.value = ped.value.trim() ? ped.value.trim().replace(/[.,;]$/, "") + ", " + t : t; ped.focus(); });
+    cps.appendChild(c);
+  });
+  bp.appendChild(cps);
+  var la = document.createElement("div"); la.className = "linha fe-acoes";
+  var bAj = document.createElement("button"); bAj.type = "button"; bAj.className = "btn cheio peq"; bAj.textContent = "Ajustar agora"; bAj.disabled = !cap.sample;
+  bAj.title = "O Claude olha a foto e mexe nos ajustes finos abaixo";
+  var bTr = document.createElement("button"); bTr.type = "button"; bTr.className = "btn peq"; bTr.textContent = "Enviar para o tratamento completo";
+  bTr.title = "Fica guardado aqui; eu faço na conversa de trabalho, com recorte de regiões";
+  la.appendChild(bAj); la.appendChild(bTr); bp.appendChild(la);
+  var msg = document.createElement("p"); msg.className = "ajuda fe-msg"; bp.appendChild(msg);
+  bAj.addEventListener("click", async function () {
+    var t = ped.value.trim(); if (!t) { toast("Escreva ou dite o que quer mudar."); ped.focus(); return; }
+    bAj.disabled = true; bAj.textContent = "Olhando a foto..."; msg.textContent = "";
+    try {
+      var blob = await miniBlob(f);
+      var r = await cap.sample.json("Você ajusta fotos de um dentista que faz harmonização facial, para o Instagram. Identidade: tons neutros, cinzas predominando, pele natural, nada amarelado, nada exagerado.\nAjustes globais disponíveis, de -100 a 100: luz, contraste, sombras (positivo abre as sombras), realces (negativo recupera áreas claras), temp (negativo mais fria, positivo mais quente), sat (negativo mais neutra).\nValores atuais: " + JSON.stringify(ajusteDe(f)) + "\nPedido: " + t + "\nDevolva os NOVOS valores totais, moderados (em geral entre -40 e 40). Se o pedido exigir edição localizada (só o rosto, só o fundo, recorte, remover algo), faça o melhor possível com ajustes globais e marque precisaTratamento como true.\nResponda apenas JSON: {\"luz\":0,\"contraste\":0,\"sombras\":0,\"realces\":0,\"temp\":0,\"sat\":0,\"comentario\":\"frase curta em português\",\"precisaTratamento\":false}", { images: [blob], cache: false });
+      var n = {}; AJ_CAMPOS.forEach(function (c) { n[c[0]] = Math.max(-100, Math.min(100, Math.round(Number(r[c[0]]) || 0))); });
+      f.ajuste = n; salvaAj(); sincroniza();
+      msg.textContent = (r.comentario ? limpaEmoji(String(r.comentario)) : "Ajustado.") + (r.precisaTratamento ? " Para ficar perfeito, este pedido precisa do tratamento completo: use o botão ao lado." : "");
+    } catch (e) { msg.textContent = "Não consegui ajustar agora. " + ((e && e.message) || ""); }
+    bAj.disabled = !cap.sample; bAj.textContent = "Ajustar agora";
+  });
+  bTr.addEventListener("click", function () {
+    var t = ped.value.trim(); if (!t) { toast("Escreva ou dite o que quer mudar."); ped.focus(); return; }
+    f.pedidos = f.pedidos || []; f.pedidos.unshift({ id: uid("p"), texto: t, quando: Date.now(), status: "pendente" });
+    agendaSalvar("foto", f); ped.value = ""; pintaPedidos(); atualizaSelo();
+    toast("Pedido guardado. Na conversa de trabalho, diga: veja os pedidos das fotos.");
+  });
+  var lp = document.createElement("div"); lp.className = "fe-pedidos"; bp.appendChild(lp);
+  function pintaPedidos() {
+    lp.textContent = "";
+    (f.pedidos || []).forEach(function (p) {
+      var it = document.createElement("div"); it.className = "fe-pedido" + (p.status === "feito" ? " feito" : "");
+      var tx = document.createElement("div"); tx.className = "tx"; tx.textContent = p.texto;
+      var mt = document.createElement("div"); mt.className = "mt"; mt.textContent = (p.status === "feito" ? "feito" : "aguardando tratamento") + " · " + new Date(p.quando).toLocaleDateString("pt-BR");
+      var bt = document.createElement("button"); bt.type = "button"; bt.className = "btn peq suave"; bt.textContent = p.status === "feito" ? "Excluir" : "Marcar feito";
+      bt.addEventListener("click", function () {
+        if (p.status === "feito") f.pedidos = f.pedidos.filter(function (x) { return x.id !== p.id; }); else p.status = "feito";
+        agendaSalvar("foto", f); pintaPedidos(); atualizaSelo();
+      });
+      var w = document.createElement("div"); w.appendChild(tx); w.appendChild(mt); it.appendChild(w); it.appendChild(bt); lp.appendChild(it);
+    });
+  }
+  pintaPedidos();
+
+  // ajustes finos
+  var ba = bloco("Ajustes finos", "Só nesta foto, em todos os cards onde ela aparece. Duplo clique numa barra zera.");
+  var atal = document.createElement("div"); atal.className = "fe-chips";
+  [["Mais clara", { luz: 12 }], ["Mais escura", { luz: -12 }], ["Menos amarelada", { temp: -12 }], ["Mais neutra", { sat: -15 }], ["Mais contraste", { contraste: 12 }], ["Mais suave", { contraste: -10, sombras: 12 }]].forEach(function (o) {
+    var c = document.createElement("button"); c.type = "button"; c.className = "chip"; c.textContent = o[0];
+    c.addEventListener("click", function () { var n = ajusteDe(f); for (var k in o[1]) n[k] = Math.max(-100, Math.min(100, n[k] + o[1][k])); f.ajuste = n; salvaAj(); sincroniza(); });
+    atal.appendChild(c);
+  });
+  ba.appendChild(atal);
+  var barras = {};
+  AJ_CAMPOS.forEach(function (c) {
+    var w = document.createElement("div"); w.className = "fe-barra";
+    var l = document.createElement("label"); l.textContent = c[1];
+    var v = document.createElement("span"); v.className = "val";
+    var r = document.createElement("input"); r.type = "range"; r.min = -100; r.max = 100; r.step = 1; r.value = a[c[0]]; r.setAttribute("aria-label", c[1]);
+    var ext = document.createElement("div"); ext.className = "ext"; ext.innerHTML = "<span></span><span></span>"; ext.children[0].textContent = c[2]; ext.children[1].textContent = c[3];
+    function txt() { var n = Number(r.value); v.textContent = n > 0 ? "+" + n : String(n); }
+    r.addEventListener("input", function () { var n = ajusteDe(f); n[c[0]] = Number(r.value); f.ajuste = n; txt(); salvaAj(); });
+    r.addEventListener("dblclick", function () { r.value = 0; r.dispatchEvent(new Event("input")); });
+    txt(); barras[c[0]] = { r: r, txt: txt };
+    var cab = document.createElement("div"); cab.className = "cab"; cab.appendChild(l); cab.appendChild(v);
+    w.appendChild(cab); w.appendChild(r); w.appendChild(ext); ba.appendChild(w);
+  });
+  function sincroniza() { var n = ajusteDe(f); AJ_CAMPOS.forEach(function (c) { barras[c[0]].r.value = n[c[0]]; barras[c[0]].txt(); }); }
+  var z = document.createElement("button"); z.type = "button"; z.className = "btn peq suave"; z.textContent = "Zerar ajustes";
+  z.addEventListener("click", function () { f.ajuste = {}; salvaAj(); sincroniza(); });
+  ba.appendChild(z);
+
+  // versões e ações
+  var bv = bloco("Versão tratada", f.urlOriginal ? "Esta foto já tem uma versão tratada. O original continua guardado." : "Quando eu te entregar a foto tratada, suba aqui: ela substitui esta em todos os cards.");
+  var up = document.createElement("input"); up.type = "file"; up.accept = "image/*"; up.hidden = true; bv.appendChild(up);
+  var lv = document.createElement("div"); lv.className = "linha fe-acoes";
+  var bs = document.createElement("button"); bs.type = "button"; bs.className = "btn peq"; bs.textContent = "Subir versão tratada"; bs.addEventListener("click", function () { up.click(); });
+  up.addEventListener("change", function () { if (up.files[0]) substituiFoto(f, up.files[0]); up.value = ""; });
+  lv.appendChild(bs);
+  if (f.urlOriginal) { var bo = document.createElement("button"); bo.type = "button"; bo.className = "btn peq suave"; bo.textContent = "Voltar ao original"; bo.addEventListener("click", function () { voltaOriginal(f); }); lv.appendChild(bo); }
+  var ck = document.createElement("label"); ck.className = "fe-check"; var ci = document.createElement("input"); ci.type = "checkbox"; ci.checked = !!f.tratada;
+  ci.addEventListener("change", function () { f.tratada = ci.checked; agendaSalvar("foto", f); atualizaSelo(); });
+  ck.appendChild(ci); ck.appendChild(document.createTextNode("com tratamento de cor"));
+  bv.appendChild(lv); bv.appendChild(ck);
+
+  var bx = document.createElement("div"); bx.className = "linha fe-acoes fe-fim"; dir.appendChild(bx);
+  function bt2(t, fn, cls) { var b = document.createElement("button"); b.type = "button"; b.className = "btn peq " + (cls || ""); b.textContent = t; b.addEventListener("click", fn); bx.appendChild(b); return b; }
+  bt2("Usar na lâmina", function () { usarFoto(f); }, "cheio");
+  var bb = bt2("Baixar", function () { baixaFoto(f); }); bb.disabled = !cap.downloads;
+  bt2("Excluir foto", function () { if (confirm("Excluir esta foto do banco?")) { S.fotoAberta = null; removeFoto(f); } }, "suave");
+}
+async function baixaFoto(f) {
+  if (!cap.downloads) { toast("Download indisponível nesta visualização."); return; }
+  try {
+    var im = await carregaImg(f.url), cv = processa(im, ajusteDe(f), 6000);
+    var blob = await new Promise(function (res) { cv.toBlob(res, "image/jpeg", 0.93); });
+    await cap.downloads.save({ filename: (f.nome || "foto").replace(/[^\w\-]+/g, "-") + ".jpg", data: blob });
+    toast("Foto salva.");
+  } catch (e) { if (!e || e.code !== "declined") toast("Não foi possível salvar: " + ((e && e.message) || "erro")); }
+}
+function trocaUrl(f, novaUrl) {
+  S.projetos.forEach(function (p) {
+    var mudou = false;
+    p.slides.forEach(function (s) { if (s.foto && s.foto.id === f.id) { s.foto.url = novaUrl; mudou = true; } });
+    if (mudou) { p.atualizado = Date.now(); agendaSalvar("projeto", p); }
+  });
+  f.url = novaUrl; delete ajCache[novaUrl];
+}
+async function substituiFoto(f, arq) {
+  setStatus("enviando foto");
+  try {
+    var url, aid = null;
+    if (cap.assets) { var r = await cap.assets.upload(arq); url = r.url; aid = r.id; } else url = URL.createObjectURL(arq);
+    if (!f.urlOriginal) { f.urlOriginal = f.url; f.assetOriginal = f.assetId; }
+    else if (f.assetId && f.assetId !== f.assetOriginal && cap.assets) { try { await cap.assets.delete(f.assetId); } catch (e) { /* ignora */ } }
+    f.assetId = aid; trocaUrl(f, url); f.ajuste = {}; f.tratada = true;
+    (f.pedidos || []).forEach(function (p) { p.status = "feito"; });
+    agendaSalvar("foto", f); toast("Versão tratada aplicada em todos os cards.");
+  } catch (e) { toast("Não consegui enviar: " + ((e && e.message) || "erro")); }
+  setStatus("salvo"); pintaFotos(); pedeRedesenho(); if (S.secao !== "fotos") montaTira();
+}
+async function voltaOriginal(f) {
+  if (!f.urlOriginal) return;
+  if (cap.assets && f.assetId && f.assetId !== f.assetOriginal) { try { await cap.assets.delete(f.assetId); } catch (e) { /* ignora */ } }
+  f.assetId = f.assetOriginal || null; trocaUrl(f, f.urlOriginal); delete f.urlOriginal; delete f.assetOriginal; f.tratada = false;
+  agendaSalvar("foto", f); toast("Voltou para a foto original."); pintaFotos(); pedeRedesenho();
 }
 async function subirFotos(arquivos, silencioso) {
   var novas = [];
@@ -943,6 +1182,7 @@ async function subirFotos(arquivos, silencioso) {
 async function removeFoto(f) {
   S.fotos = S.fotos.filter(function (x) { return x.id !== f.id; });
   if (cap.assets && f.assetId) { try { await cap.assets.delete(f.assetId); } catch (e) { /* ignora */ } }
+  if (cap.assets && f.assetOriginal && f.assetOriginal !== f.assetId) { try { await cap.assets.delete(f.assetOriginal); } catch (e) { /* ignora */ } }
   apagarRegistro("foto", f.id); pintaFotos();
 }
 function usarFoto(f) {
@@ -1082,7 +1322,7 @@ function pintaCriar() {
   gb.disabled = B.gerando || !cap.sample; gb.addEventListener("click", gerarConteudo);
   var cont = document.createElement("span"); cont.className = "estado"; cont.id = "criar-contagem";
   var es = document.createElement("span"); es.className = "estado"; es.id = "criar-estado"; es.textContent = !cap.sample ? "O Claude não está disponível nesta visualização." : (B.msg || "");
-  rod.appendChild(seg); rod.appendChild(gb); rod.appendChild(cont); rod.appendChild(es);
+  rod.appendChild(seg); rod.appendChild(botaoDitar(txt)); rod.appendChild(gb); rod.appendChild(cont); rod.appendChild(es);
   function atualizaContagem() { var n = (B.base.trim().match(/\S+/g) || []).length; cont.textContent = n ? n + (n === 1 ? " palavra" : " palavras") : ""; }
   atualizaContagem();
   var det = document.createElement("details"); det.className = "mais-opcoes";
@@ -1330,6 +1570,70 @@ async function enviarChat(texto) {
   }
   S.ocupado = false; $("enviar").disabled = false; setStatus("salvo");
 }
+
+// ---------- ditado por voz (todos os campos de texto) ----------
+var RecVoz = window.SpeechRecognition || window.webkitSpeechRecognition;
+var dit = { btn: null, alvo: null, rec: null, ativo: false };
+var MIC_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
+function ehCampoTexto(el) { return !!el && !el.disabled && !el.readOnly && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && (el.type === "text" || el.type === "search"))); }
+function posMic() {
+  var el = dit.alvo, b = dit.btn; if (!b) return;
+  if (!el || !document.body.contains(el) || !el.offsetParent) { if (!dit.ativo) b.hidden = true; return; }
+  var r = el.getBoundingClientRect(), t = 30;
+  if (r.bottom < 0 || r.top > innerHeight) { b.hidden = true; return; }
+  b.hidden = false;
+  b.style.left = Math.round(r.right - t - 6) + "px";
+  b.style.top = Math.round(el.tagName === "TEXTAREA" ? r.top + 6 : r.top + (r.height - t) / 2) + "px";
+}
+function montaDitado() {
+  var b = document.createElement("button"); b.type = "button"; b.className = "mic"; b.hidden = true; b.innerHTML = MIC_SVG;
+  b.title = "Ditar por voz"; b.setAttribute("aria-label", "Ditar por voz");
+  document.body.appendChild(b); dit.btn = b;
+  b.addEventListener("pointerdown", function (e) { e.preventDefault(); });
+  b.addEventListener("mousedown", function (e) { e.preventDefault(); });
+  b.addEventListener("click", function () { if (dit.ativo) paraDitado(); else iniciaDitado(dit.alvo); });
+  document.addEventListener("focusin", function (e) { if (ehCampoTexto(e.target)) { if (dit.ativo && dit.alvo !== e.target) paraDitado(); dit.alvo = e.target; e.target.classList.add("com-mic"); posMic(); } });
+  document.addEventListener("focusout", function () { setTimeout(function () { if (!dit.ativo && !ehCampoTexto(document.activeElement)) b.hidden = true; }, 180); });
+  window.addEventListener("scroll", posMic, true); window.addEventListener("resize", posMic);
+  document.addEventListener("input", function (e) { if (e.target === dit.alvo) posMic(); });
+}
+function iniciaDitado(el) {
+  if (!el) return;
+  if (!RecVoz) { toast("O ditado por voz não funciona neste navegador. No celular, use o microfone do teclado."); return; }
+  dit.alvo = el; el.focus(); posMic();
+  var r = new RecVoz(); r.lang = "pt-BR"; r.continuous = true; r.interimResults = true;
+  var ini = el.selectionStart == null ? el.value.length : el.selectionStart, fim = el.selectionEnd == null ? ini : el.selectionEnd;
+  var antes = el.value.slice(0, ini), depois = el.value.slice(fim), final = "";
+  r.onresult = function (ev) {
+    var inter = "";
+    for (var i = ev.resultIndex; i < ev.results.length; i++) { var t = ev.results[i][0].transcript; if (ev.results[i].isFinal) final += " " + t; else inter += " " + t; }
+    var tx = (final + inter).replace(/\s+/g, " ").trim();
+    var sep = antes && tx && !/\s$/.test(antes) ? " " : "";
+    var sep2 = depois && tx && !/^\s/.test(depois) ? " " : "";
+    el.value = antes + sep + tx + sep2 + depois;
+    var pos = (antes + sep + tx).length; try { el.setSelectionRange(pos, pos); } catch (e) { /* ignora */ }
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+  r.onerror = function (e) {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") toast("Sem permissão para o microfone aqui. Libere o microfone no navegador ou use o microfone do teclado do celular.");
+    else if (e.error === "no-speech") toast("Não ouvi nada. Toque no microfone e fale.");
+    else if (e.error !== "aborted") toast("O ditado parou (" + e.error + ").");
+  };
+  r.onend = function () { dit.ativo = false; dit.rec = null; dit.btn.classList.remove("gravando"); dit.btn.title = "Ditar por voz"; document.querySelectorAll(".btn-ditar.gravando").forEach(function (x) { x.classList.remove("gravando"); x.lastChild.textContent = "Ditar"; }); el.dispatchEvent(new Event("change", { bubbles: true })); };
+  try { r.start(); } catch (e) { toast("Não consegui ligar o microfone."); return; }
+  dit.rec = r; dit.ativo = true; dit.btn.classList.add("gravando"); dit.btn.title = "Parar o ditado";
+}
+function paraDitado() { if (dit.rec) { try { dit.rec.stop(); } catch (e) { /* ignora */ } } }
+function botaoDitar(el, cls) {
+  var b = document.createElement("button"); b.type = "button"; b.className = "btn btn-ditar " + (cls || "");
+  b.innerHTML = MIC_SVG + "<span>Ditar</span>"; b.title = "Ditar por voz";
+  b.addEventListener("mousedown", function (e) { e.preventDefault(); });
+  b.addEventListener("click", function () {
+    if (dit.ativo) { paraDitado(); return; }
+    iniciaDitado(el); if (dit.ativo) { b.classList.add("gravando"); b.lastChild.textContent = "Parar"; }
+  });
+  return b;
+}
 function pedeAoClaude(txt) { $("entrada").value = ""; enviarChat(txt); }
 function montaSugestoes() {
   var box = $("sugestoes"); box.textContent = "";
@@ -1537,7 +1841,8 @@ function carregaLogos() {
   ["branco", "preto"].forEach(function (k) { var im = new Image(); im.onload = function () { pedeRedesenho(); }; im.src = "img/logo-" + k + ".png"; logos[k] = im; });
 }
 async function main() {
-  ligaGeral(); carregaLogos();
+  ligaGeral(); carregaLogos(); montaDitado();
+  var bdc = botaoDitar($("entrada"), "peq so-icone"); $("enviar").parentNode.insertBefore(bdc, $("enviar"));
   addMsg("sis", "Oi, Moisés. Peça algo e eu monto no editor.");
   // fontes antes do primeiro desenho
   try {
