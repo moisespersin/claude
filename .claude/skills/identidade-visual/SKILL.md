@@ -22,15 +22,16 @@ Referência visual: `assets/paleta.jpg`.
 | Cinza azulado    | `#C7CDD3` | Superfícies, cartões, divisores |
 | Névoa            | `#EDF0F0` | Fundo claro principal, texto sobre fundo escuro |
 
-### Nudes — APENAS APOIO (pontuais, nunca dominantes)
+### Nudes — APENAS APOIO PARA IMAGENS (pontuais, nunca dominantes)
 
 | Nome (interno) | Hex       | Uso sugerido |
 |----------------|-----------|--------------|
-| Areia          | `#D9D0C1` | Realces suaves, faixas, fundos de destaque pequenos |
-| Nude rosado    | `#BFA893` | Acentos: detalhe, botão, linha, número de destaque |
+| Areia          | `#D9D0C1` | Apoio a imagens: fundos/tons de imagem, molduras, fundos de recorte |
+| Nude rosado    | `#BFA893` | Apoio a imagens: tons de imagem, fundos de recorte, elementos gráficos ligados à foto |
 
 ## Regras
 
+- **NUDES NUNCA EM TEXTO** (nem título, nem palavra de destaque, nem manuscrito, nem legenda, nem logo). Texto usa só cinzas, branco `#EDF0F0` e grafite. Nudes servem apenas como apoio para imagens (tom de fotos/ilustrações, fundos de imagem, molduras).
 - Proporção alvo: **~85–90% cinzas / 10–15% nudes**. Os nudes nunca viram fundo principal de página/slide inteiro.
 - Não usar preto puro (`#000`) nem branco puro (`#FFF`): usar `#1F2228` e `#EDF0F0`.
 - Não introduzir outras cores (nada de azul, vermelho, verde etc.), nem gradientes coloridos. Gradientes só entre tons da própria paleta.
@@ -65,9 +66,9 @@ O usuário **aprovou** o teste em `assets/referencia/teste-aprovado.html` (image
 - Título grande em Manrope com **contraste de pesos extremos** (ExtraLight 200 + ExtraBold 800 na mesma peça), tracking levemente negativo e entrelinha justa (~1.0).
 - Corpo em Manrope Regular (400), entrelinha ~1.5, cor `#C7CDD3` sobre fundo escuro e `#454953` sobre claro.
 - Legendas/rótulos pequenos: Manrope SemiBold, caixa alta, espaçamento de letras amplo (~0.2em), cor `#9198A0`.
-- Detalhe em Relationship, tamanho grande, em nude `#BFA893`, uma vez por peça.
-- Linha fina nude (120px × 2px) como separador.
-- Cartões retos, sem sombra, só em tons de cinza; nude em no máximo uma palavra/elemento.
+- Detalhe em Relationship, tamanho grande, em **branco/cinza claro (nunca nude)**, uma vez por peça.
+- Linha fina (120px × 2px) como separador, em cinza (`#9198A0`), não nude.
+- Cartões retos, sem sombra, só em tons de cinza; sem nude em texto.
 - Alternância de seções escuras (`#1F2228`, `#454953`) e claras (`#EDF0F0`).
 - Margens generosas (~110px em 1600px de largura), muito respiro.
 
