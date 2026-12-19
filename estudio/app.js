@@ -1,0 +1,1065 @@
+/* Estúdio de conteúdos — @moisespersin */
+"use strict";
+
+// ---------- constantes da identidade ----------
+var COR = { g900: "#1F2228", g700: "#454953", g300: "#C7CDD3", g100: "#EDF0F0" };
+var DIM = { feed: { w: 1080, h: 1350 }, story: { w: 1080, h: 1920 } };
+var ESC = {
+  feed: { titulo: 96, corpo: 34, rel: 290, tituloRel: 64, ass: 26, margem: 86, topo: 86, base: 86 },
+  story: { titulo: 110, corpo: 38, rel: 330, tituloRel: 72, ass: 28, margem: 86, topo: 250, base: 340 }
+};
+var POS = ["topo", "centro", "baixo"];
+var EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{2190}-\u{21FF}\u{2300}-\u{23FF}]/gu;
+
+var REGRAS_IDENTIDADE = [
+  "Voce escreve e monta pecas para o Dr. Moises Persin (@moisespersin), harmonizador facial em Mossoro, Natal e Assu.",
+  "Tom: primeira pessoa, intimo, bem-humorado, direto. Tudo em minusculas, linhas curtas, uma ideia por linha. Nomeie o medo do paciente e depois acalme. Colchetes como assinatura de estilo ([review], [detalhes], re[conhecer]). Feche com um convite suave e conversado. Nunca urgencia, escassez nem promessa de perfeicao. Frase-mae: valorizo sua singularidade em obras de face [arte]. Se uma frase curta resolve, nao explique.",
+  "Regras fixas de carrossel: NUNCA emoji (nem nos cards, nem na legenda). @moisespersin so na capa e no fechamento (campo assinatura). Sem rotulo ou nome acima do titulo principal. Titulo curto (ate ~6 palavras por linha, ate 4 linhas). Destaque de palavra com **negrito** (pesos Regular e Bold). Palavra em Relationship (campo rel) so em algumas pecas e vira o grande destaque.",
+  "Estrutura: capa, depois 2 a 5 laminas de conteudo alternando fundo escuro e claro, depois fechamento com pergunta suave e logo. Fundos: escuro, claro ou foto. Posicao do bloco de texto varia entre laminas (pos: topo|centro|baixo, lado: esq|dir)."
+].join("\n");
+
+// ---------- estado ----------
+var S = {
+  secao: "carrosseis",
+  projetos: [],
+  atual: null, // id do projeto
+  idx: 0, // lâmina selecionada
+  textos: [],
+  fotos: [],
+  textoSel: null,
+  filtroTexto: "todos",
+  guias: false,
+  campo: null,
+  chat: [],
+  ocupado: false
+};
+var cap = { db: null, assets: null, sample: null, downloads: null };
+var imgCache = {}; // url -> HTMLImageElement
+var logos = {};
+var estadoSalvo = "";
+var timers = {};
+
+function $(id) { return document.getElementById(id); }
+function uid(p) { return p + Math.random().toString(36).slice(2, 9); }
+function limpaEmoji(t) { return String(t == null ? "" : t).replace(EMOJI_RE, "").replace(/[ \t]+\n/g, "\n"); }
+function toast(msg) {
+  var t = $("toast"); t.textContent = msg; t.classList.add("ativo");
+  clearTimeout(timers.toast); timers.toast = setTimeout(function () { t.classList.remove("ativo"); }, 3200);
+}
+function setStatus(t) { $("status").textContent = t; }
+
+// ---------- modelo ----------
+function novaLamina(o) {
+  var l = {
+    id: uid("l"), tipo: "conteudo", fundo: "escuro", titulo: "", subtitulo: "", rel: "",
+    pos: "baixo", lado: "esq", esfModo: "auto", esf: 0.25, assinatura: false, logo: false,
+    foto: null
+  };
+  if (o) Object.keys(o).forEach(function (k) { l[k] = o[k]; });
+  return l;
+}
+function novoProjeto(formato, nome, lams) {
+  return {
+    id: uid("p"), nome: nome || "Novo projeto", formato: formato || "feed", estilo: "regular-bold",
+    slides: lams || [novaLamina({ tipo: "capa", fundo: "escuro", titulo: "titulo da **capa**", assinatura: true, pos: "baixo", lado: "esq" })],
+    criado: Date.now(), atualizado: Date.now()
+  };
+}
+function projetoExemplo() {
+  var p = novoProjeto("feed", "Exemplo: medo de bico de pato", [
+    novaLamina({ tipo: "capa", fundo: "escuro", titulo: "medo de **bico de pato**?", subtitulo: "vamos conversar sobre isso.", assinatura: true, pos: "baixo", lado: "esq" }),
+    novaLamina({ fundo: "claro", titulo: "o medo é\nde **ficar artificial**", subtitulo: "e eu entendo. ninguém quer sair do consultório sem se reconhecer.", pos: "centro", lado: "esq" }),
+    novaLamina({ fundo: "escuro", titulo: "bico de pato\nnão é **dose**", subtitulo: "é falta de **critério**. o resultado vem do planejamento, não do volume.", pos: "topo", lado: "dir" }),
+    novaLamina({ fundo: "claro", titulo: "re[conhecer]", subtitulo: "o objetivo é você continuar sendo você, só que mais descansada.", pos: "baixo", lado: "dir" }),
+    novaLamina({ tipo: "fechamento", fundo: "escuro", titulo: "quer conversar sobre o\nseu **caso**?", subtitulo: "me chama no direct, sem pressa.", assinatura: true, logo: true, pos: "centro", lado: "esq" })
+  ]);
+  return p;
+}
+function atual() { return S.projetos.find(function (p) { return p.id === S.atual; }) || null; }
+function lamina() { var p = atual(); return p ? p.slides[S.idx] : null; }
+function toqueProjeto() { var p = atual(); if (p) p.atualizado = Date.now(); agendaSalvar("projeto", p); }
+
+// ---------- persistência (db com reserva em localStorage) ----------
+function lsKey(c) { return "estudio:" + c; }
+function lsLer(c) { try { return JSON.parse(localStorage.getItem(lsKey(c)) || "[]"); } catch (e) { return []; } }
+function lsGravar(c, arr) { try { localStorage.setItem(lsKey(c), JSON.stringify(arr)); } catch (e) { /* sem espaço */ } }
+
+function agendaSalvar(tipo, obj) {
+  if (!obj) return;
+  setStatus("salvando");
+  var chave = tipo + ":" + obj.id;
+  clearTimeout(timers[chave]);
+  timers[chave] = setTimeout(function () { salvarAgora(tipo, obj); }, 600);
+}
+function colecao(tipo) { return tipo === "projeto" ? "projetos" : tipo === "texto" ? "textos" : "fotos"; }
+async function salvarAgora(tipo, obj) {
+  var c = colecao(tipo);
+  var lista = tipo === "projeto" ? S.projetos : tipo === "texto" ? S.textos : S.fotos;
+  lsGravar(c, lista);
+  if (cap.db) {
+    try {
+      var copia = JSON.parse(JSON.stringify(obj));
+      await cap.db.doc("estudio/" + c + "/itens/" + obj.id).set(copia);
+      setStatus("salvo");
+      return;
+    } catch (e) { setStatus("salvo neste navegador"); return; }
+  }
+  setStatus("salvo neste navegador");
+}
+async function apagarRegistro(tipo, id) {
+  var c = colecao(tipo);
+  var lista = tipo === "projeto" ? S.projetos : tipo === "texto" ? S.textos : S.fotos;
+  lsGravar(c, lista);
+  if (cap.db) { try { await cap.db.doc("estudio/" + c + "/itens/" + id).delete(); } catch (e) { /* ignora */ } }
+}
+async function carregarDb(c) {
+  if (!cap.db) return null;
+  try {
+    var snap = await cap.db.collection("estudio/" + c + "/itens").get();
+    if (snap.metadata && snap.metadata.fromCache && !snap.docs.length) return null;
+    return snap.docs.map(function (d) { return d.data(); }).map(function (d) { return JSON.parse(JSON.stringify(d)); });
+  } catch (e) { return null; }
+}
+
+// ---------- texto: runs com **negrito** ----------
+function parseRuns(txt, estilo) {
+  // devolve array de linhas; cada linha = array de {t, b}
+  var linhas = String(txt || "").split("\n");
+  return linhas.map(function (ln) {
+    var partes = ln.split("**"), runs = [];
+    partes.forEach(function (p, i) { if (p !== "") runs.push({ t: p, b: estilo === "bold" ? true : i % 2 === 1 }); });
+    return runs;
+  });
+}
+function fonte(b, size) { return (b ? 700 : 400) + " " + size + "px Manrope, sans-serif"; }
+function setTrack(ctx, size) { if ("letterSpacing" in ctx) ctx.letterSpacing = (-0.02 * size) + "px"; }
+function resetTrack(ctx) { if ("letterSpacing" in ctx) ctx.letterSpacing = "0px"; }
+
+// quebra linhas respeitando largura máxima; devolve linhas de "palavras" {t,b,w}
+function quebra(ctx, linhasRuns, size, maxW) {
+  var out = [], estouro = false;
+  setTrack(ctx, size);
+  linhasRuns.forEach(function (runs) {
+    var palavras = [];
+    runs.forEach(function (r) {
+      ctx.font = fonte(r.b, size);
+      var partes = r.t.split(/(\s+)/);
+      partes.forEach(function (p) {
+        if (p === "") return;
+        palavras.push({ t: p, b: r.b, w: ctx.measureText(p).width, esp: /^\s+$/.test(p) });
+      });
+    });
+    var atualL = [], larg = 0;
+    function fecha() {
+      while (atualL.length && atualL[atualL.length - 1].esp) { larg -= atualL[atualL.length - 1].w; atualL.pop(); }
+      out.push({ ws: atualL, w: larg }); atualL = []; larg = 0;
+    }
+    palavras.forEach(function (w) {
+      if (w.esp) { if (atualL.length) { atualL.push(w); larg += w.w; } return; }
+      if (w.w > maxW) estouro = true;
+      if (larg + w.w > maxW && atualL.length) fecha();
+      atualL.push(w); larg += w.w;
+    });
+    if (atualL.length || !runs.length) fecha();
+  });
+  resetTrack(ctx);
+  return { linhas: out, estouro: estouro };
+}
+
+// ---------- layout do bloco ----------
+function layout(ctx, s, p) {
+  var E = ESC[p.formato], D = DIM[p.formato];
+  var maxW = Math.round(D.w * 0.7);
+  var temRel = !!(s.rel && s.rel.trim());
+  var tSize = temRel ? E.tituloRel : E.titulo;
+  var itens = [], y = 0, estouro = false, maxLarg = 0;
+
+  var tit = quebra(ctx, parseRuns(limpaEmoji(s.titulo), p.estilo), tSize, maxW);
+  var relBloco = null;
+  if (temRel) {
+    ctx.font = "400 " + E.rel + "px Relationship, cursive";
+    var rw = ctx.measureText(s.rel.trim()).width;
+    if (rw > maxW) { estouro = true; }
+    relBloco = { texto: s.rel.trim(), w: rw, size: E.rel };
+  }
+  var corpo = null;
+  if (s.subtitulo && s.subtitulo.trim()) corpo = quebra(ctx, parseRuns(limpaEmoji(s.subtitulo), "regular-bold"), E.corpo, maxW);
+  if (tit.estouro || (corpo && corpo.estouro)) estouro = true;
+
+  var h = 0;
+  var lhT = tSize * 0.95, lhC = E.corpo * 1.32;
+  var partes = [];
+  if (relBloco) { partes.push({ k: "rel", y: h, h: E.rel * 0.78 }); h += E.rel * 0.78 + 8; }
+  if (tit.linhas.length && s.titulo.trim()) { partes.push({ k: "tit", y: h, h: tit.linhas.length * lhT }); h += tit.linhas.length * lhT; }
+  if (corpo) { h += 26; partes.push({ k: "corpo", y: h, h: corpo.linhas.length * lhC }); h += corpo.linhas.length * lhC; }
+  if (s.assinatura) { h += 40; partes.push({ k: "ass", y: h, h: E.ass * 1.2 }); h += E.ass * 1.2; }
+
+  var larg = 0;
+  tit.linhas.forEach(function (l) { larg = Math.max(larg, l.w); });
+  if (corpo) corpo.linhas.forEach(function (l) { larg = Math.max(larg, l.w); });
+  if (relBloco) larg = Math.max(larg, Math.min(relBloco.w, maxW));
+  if (s.assinatura) { ctx.font = fonte(true, E.ass); larg = Math.max(larg, ctx.measureText("@moisespersin").width); }
+  maxLarg = Math.min(Math.max(larg, 40), maxW);
+
+  var x = s.lado === "dir" ? D.w - E.margem - maxLarg : E.margem;
+  var top = E.topo, bottom = D.h - E.base, yTop;
+  if (s.pos === "topo") yTop = top;
+  else if (s.pos === "centro") yTop = top + (bottom - top - h) / 2;
+  else yTop = bottom - h;
+  return { x: x, y: yTop, w: maxLarg, h: h, partes: partes, tit: tit, corpo: corpo, rel: relBloco, tSize: tSize, lhT: lhT, lhC: lhC, estouro: estouro, temRel: temRel, E: E, D: D };
+}
+
+// ---------- desenho ----------
+function cores(fundo) {
+  if (fundo === "claro") return { fundo: COR.g100, texto: COR.g900, apoio: COR.g700 };
+  return { fundo: COR.g900, texto: COR.g100, apoio: COR.g300 };
+}
+function pegaImg(url) {
+  if (!url) return null;
+  var c = imgCache[url];
+  if (c) return c.complete && c.naturalWidth ? c : null;
+  var im = new Image(); im.crossOrigin = "anonymous";
+  im.onload = function () { redesenha(); };
+  im.onerror = function () { im.erro = true; };
+  im.src = url; imgCache[url] = im;
+  return null;
+}
+function desenhaFoto(ctx, im, f, W, H) {
+  var z = Math.max(1, (f.zoom || 100) / 100);
+  var sc = Math.max(W / im.naturalWidth, H / im.naturalHeight) * z;
+  var dw = im.naturalWidth * sc, dh = im.naturalHeight * sc;
+  var fx = f.x == null ? 0.5 : f.x, fy = f.y == null ? 0.5 : f.y;
+  var dx = W / 2 - fx * dw, dy = H / 2 - fy * dh;
+  dx = Math.min(0, Math.max(W - dw, dx)); dy = Math.min(0, Math.max(H - dh, dy));
+  ctx.drawImage(im, dx, dy, dw, dh);
+}
+function p95Luma(ctx, r) {
+  try {
+    var x = Math.max(0, Math.round(r.x)), y = Math.max(0, Math.round(r.y));
+    var w = Math.max(1, Math.round(r.w)), h = Math.max(1, Math.round(r.h));
+    var d = ctx.getImageData(x, y, Math.min(w, ctx.canvas.width - x), Math.min(h, ctx.canvas.height - y)).data;
+    var vals = [];
+    var passo = Math.max(4, Math.floor(d.length / 4 / 4000)) * 4;
+    function lin(c) { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+    for (var i = 0; i < d.length; i += passo) vals.push(0.2126 * lin(d[i]) + 0.7152 * lin(d[i + 1]) + 0.0722 * lin(d[i + 2]));
+    vals.sort(function (a, b) { return a - b; });
+    return vals[Math.floor(vals.length * 0.95)] || 0;
+  } catch (e) { return null; }
+}
+function desenhaLamina(ctx, s, p, opts) {
+  opts = opts || {};
+  var D = DIM[p.formato], W = D.w, H = D.h;
+  ctx.save();
+  ctx.setTransform(opts.escala || 1, 0, 0, opts.escala || 1, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  var c = cores(s.fundo === "foto" ? "escuro" : s.fundo);
+  ctx.fillStyle = c.fundo; ctx.fillRect(0, 0, W, H);
+  var temFoto = false;
+  if (s.fundo === "foto" && s.foto && s.foto.url) {
+    var im = pegaImg(s.foto.url);
+    if (im) { desenhaFoto(ctx, im, s.foto, W, H); temFoto = true; }
+  }
+  var L = layout(ctx, s, p);
+  // esfumado (camada separada, preta, leve, local)
+  var esfAlpha = 0;
+  if (s.fundo === "foto" && temFoto && s.esfModo !== "off") {
+    if (s.esfModo === "manual") esfAlpha = Math.min(0.4, Math.max(0, s.esf));
+    else {
+      var pad = 60;
+      var p95 = p95Luma(ctx, { x: L.x - pad, y: L.y - pad, w: L.w + pad * 2, h: L.h + pad * 2 });
+      if (p95 == null) esfAlpha = 0.3;
+      else if (p95 > 0.154) esfAlpha = Math.min(0.4, (1 - 0.154 / p95) * 1.15);
+    }
+  }
+  L.esfAlpha = esfAlpha;
+  if (esfAlpha > 0.01) {
+    var cx = L.x + L.w / 2, cy = L.y + L.h / 2;
+    var rx = L.w * 0.95 + 80, ry = L.h * 1.05 + 80;
+    ctx.save();
+    ctx.translate(cx, cy); ctx.scale(rx, ry);
+    var g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, "rgba(0,0,0," + esfAlpha + ")");
+    g.addColorStop(0.55, "rgba(0,0,0," + (esfAlpha * 0.6) + ")");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2);
+    ctx.restore();
+  }
+  // logo
+  if (s.logo) {
+    var lg = (s.fundo === "claro") ? logos.preto : logos.branco;
+    if (lg && lg.complete && lg.naturalWidth) {
+      var lw = p.formato === "story" ? 380 : 340, lh = lw * lg.naturalHeight / lg.naturalWidth;
+      var lx = s.lado === "dir" ? L.E.margem : W - L.E.margem - lw;
+      var ly = s.pos === "baixo" ? L.E.topo : H - L.E.base - lh;
+      ctx.drawImage(lg, lx, ly, lw, lh);
+    }
+  }
+  // texto limpo: sem sombra, sem contorno
+  ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.textBaseline = "alphabetic";
+  L.partes.forEach(function (pt) {
+    if (pt.k === "rel") {
+      ctx.fillStyle = c.texto; ctx.font = "400 " + L.rel.size + "px Relationship, cursive";
+      ctx.fillText(L.rel.texto, L.x, L.y + pt.y + L.rel.size * 0.62);
+    } else if (pt.k === "tit") {
+      desenhaLinhas(ctx, L.tit.linhas, L.x, L.y + pt.y, L.tSize, L.lhT, c.texto, true);
+    } else if (pt.k === "corpo") {
+      desenhaLinhas(ctx, L.corpo.linhas, L.x, L.y + pt.y, L.E.corpo, L.lhC, c.apoio, false);
+    } else if (pt.k === "ass") {
+      var base = L.y + pt.y + L.E.ass;
+      var xx = L.x, sz = L.E.ass;
+      [["@", 700], ["moises", 400], ["persin", 700]].forEach(function (a) {
+        ctx.font = a[1] + " " + sz + "px Manrope, sans-serif"; ctx.fillStyle = c.texto;
+        ctx.fillText(a[0], xx, base); xx += ctx.measureText(a[0]).width;
+      });
+    }
+  });
+  // guias (apenas na prévia)
+  if (opts.guias) {
+    ctx.save();
+    ctx.strokeStyle = "rgba(145,152,160,.9)"; ctx.setLineDash([10, 10]); ctx.lineWidth = 2;
+    ctx.strokeRect(L.E.margem, L.E.topo, W - L.E.margem * 2, H - L.E.topo - L.E.base);
+    ctx.restore();
+  }
+  if (opts.selecao) {
+    ctx.save();
+    ctx.strokeStyle = "rgba(237,240,240,.95)"; ctx.lineWidth = 3; ctx.setLineDash([]);
+    ctx.strokeRect(L.x - 14, L.y - 14, L.w + 28, L.h + 28);
+    ctx.strokeStyle = "rgba(31,34,40,.9)"; ctx.lineWidth = 1.5;
+    ctx.strokeRect(L.x - 17, L.y - 17, L.w + 34, L.h + 34);
+    ctx.restore();
+  }
+  ctx.restore();
+  return L;
+}
+function desenhaLinhas(ctx, linhas, x, y, size, lh, cor, titulo) {
+  setTrack(ctx, size);
+  ctx.fillStyle = cor;
+  linhas.forEach(function (ln, i) {
+    var xx = x, base = y + i * lh + size * (titulo ? 0.8 : 0.95);
+    ln.ws.forEach(function (w) {
+      ctx.font = fonte(w.b, size);
+      ctx.fillText(w.t, xx, base); xx += w.w;
+    });
+  });
+  resetTrack(ctx);
+}
+
+// ---------- conferência de identidade ----------
+function conferir(p, i) {
+  var s = p.slides[i], av = [];
+  var txt = [s.titulo, s.subtitulo, s.rel].join(" ");
+  if (EMOJI_RE.test(txt)) av.push("Há emoji no texto. Carrossel nunca leva emoji."); EMOJI_RE.lastIndex = 0;
+  if (/@moisespersin/i.test(txt)) av.push("Não escreva @moisespersin no texto; use a opção de assinatura.");
+  var ultima = i === p.slides.length - 1;
+  if (s.assinatura && i !== 0 && !ultima) av.push("Assinatura só na capa e no fechamento.");
+  if (i === 0 && !s.assinatura) av.push("A capa deve levar a assinatura @moisespersin.");
+  if (ultima && p.slides.length > 1 && !s.assinatura) av.push("O fechamento deve levar a assinatura @moisespersin.");
+  if (s.titulo && s.titulo.split("\n").length > 4) av.push("Título com mais de 4 linhas. Encurte.");
+  if (s.rel && s.rel.trim() && s.titulo.length > 40) av.push("Com Relationship, mantenha o título curto.");
+  if (s.fundo === "foto" && !(s.foto && s.foto.url)) av.push("Fundo de foto sem foto escolhida.");
+  if (ultima && p.slides.length > 1 && s.titulo.indexOf("?") < 0 && (s.subtitulo || "").indexOf("?") < 0) av.push("Fechamento costuma terminar em uma pergunta suave.");
+  var tmp = document.createElement("canvas").getContext("2d");
+  var L = layout(tmp, s, p);
+  if (L.estouro) av.push("Uma palavra é mais larga que o bloco. Quebre a linha ou encurte.");
+  if (i === 0 && !s.titulo.trim()) av.push("A capa está sem título.");
+  return av;
+}
+
+// ---------- canvas principal ----------
+var tela, tctx, ultimoL = null, ultimaEscala = 1;
+function dimensionaTela() {
+  var p = atual(); if (!p) return;
+  var area = $("area"), D = DIM[p.formato];
+  var maxW = area.clientWidth - 36, maxH = area.clientHeight - 36;
+  var esc = Math.min(maxW / D.w, maxH / D.h);
+  esc = Math.max(0.15, esc);
+  var dpr = window.devicePixelRatio || 1;
+  tela.width = Math.round(D.w * esc * dpr); tela.height = Math.round(D.h * esc * dpr);
+  tela.style.width = Math.round(D.w * esc) + "px"; tela.style.height = Math.round(D.h * esc) + "px";
+  ultimaEscala = esc * dpr;
+}
+function redesenha() {
+  var p = atual(), s = lamina(); if (!p || !s || !tela) return;
+  if (S.secao !== "carrosseis" && S.secao !== "stories") return;
+  ultimoL = desenhaLamina(tctx, s, p, { escala: ultimaEscala, guias: S.guias, selecao: true });
+  pintaMinis(); pintaAlertas();
+}
+var redesenhaAgendado = false;
+function pedeRedesenho() {
+  if (redesenhaAgendado) return; redesenhaAgendado = true;
+  requestAnimationFrame(function () { redesenhaAgendado = false; redesenha(); });
+}
+
+// interação: clicar, arrastar bloco, enquadrar foto
+var drag = null;
+function coordsTela(e) {
+  var r = tela.getBoundingClientRect(), p = atual(), D = DIM[p.formato];
+  return { x: (e.clientX - r.left) / r.width * D.w, y: (e.clientY - r.top) / r.height * D.h };
+}
+function dentro(L, c) { return c.x >= L.x - 20 && c.x <= L.x + L.w + 20 && c.y >= L.y - 20 && c.y <= L.y + L.h + 20; }
+function iniciaDrag(e) {
+  var s = lamina(), p = atual(); if (!s) return;
+  var c = coordsTela(e);
+  var L = ultimoL;
+  if (L && dentro(L, c)) drag = { tipo: "bloco", moveu: false, x0: c.x, y0: c.y };
+  else if (s.fundo === "foto" && s.foto && s.foto.url) drag = { tipo: "foto", x0: c.x, y0: c.y, fx: s.foto.x == null ? 0.5 : s.foto.x, fy: s.foto.y == null ? 0.5 : s.foto.y };
+  else drag = null;
+  if (drag) tela.setPointerCapture(e.pointerId);
+}
+function moveDrag(e) {
+  if (!drag) {
+    var s0 = lamina(); if (!s0 || !ultimoL) return;
+    var c0 = coordsTela(e);
+    tela.style.cursor = dentro(ultimoL, c0) ? "move" : (s0.fundo === "foto" ? "grab" : "default");
+    return;
+  }
+  var s = lamina(), p = atual(), D = DIM[p.formato], c = coordsTela(e);
+  if (drag.tipo === "bloco") {
+    if (Math.abs(c.x - drag.x0) + Math.abs(c.y - drag.y0) > 16) drag.moveu = true;
+    if (drag.moveu) {
+      var E = ESC[p.formato];
+      var novoLado = c.x < D.w / 2 ? "esq" : "dir";
+      var zona = (c.y - E.topo) / (D.h - E.topo - E.base);
+      var novaPos = zona < 0.33 ? "topo" : zona < 0.66 ? "centro" : "baixo";
+      if (novoLado !== s.lado || novaPos !== s.pos) { s.lado = novoLado; s.pos = novaPos; pedeRedesenho(); atualizaPainel(); }
+    }
+  } else if (drag.tipo === "foto") {
+    var im = pegaImg(s.foto.url); if (!im) return;
+    var z = Math.max(1, (s.foto.zoom || 100) / 100);
+    var sc = Math.max(D.w / im.naturalWidth, D.h / im.naturalHeight) * z;
+    s.foto.x = Math.min(1, Math.max(0, drag.fx - (c.x - drag.x0) / (im.naturalWidth * sc)));
+    s.foto.y = Math.min(1, Math.max(0, drag.fy - (c.y - drag.y0) / (im.naturalHeight * sc)));
+    pedeRedesenho();
+  }
+}
+function fimDrag(e) {
+  if (!drag) return;
+  var d = drag; drag = null;
+  if (d.tipo === "bloco" && !d.moveu) {
+    // clique: foca o campo de texto correspondente
+    var c = coordsTela(e), L = ultimoL, alvo = "f-titulo";
+    if (L) {
+      L.partes.forEach(function (pt) {
+        var topo = L.y + pt.y, base = topo + pt.h;
+        if (c.y >= topo - 10 && c.y <= base + 10) alvo = pt.k === "corpo" ? "f-sub" : pt.k === "rel" ? "f-rel" : "f-titulo";
+      });
+    }
+    abreLateral("lamina"); setTimeout(function () { $(alvo).focus(); }, 30);
+  }
+  toqueProjeto();
+}
+function roda(e) {
+  var s = lamina();
+  if (s && s.fundo === "foto" && s.foto && s.foto.url) {
+    e.preventDefault();
+    s.foto.zoom = Math.min(300, Math.max(100, (s.foto.zoom || 100) - e.deltaY * 0.15));
+    $("f-zoom").value = s.foto.zoom; pedeRedesenho(); toqueProjeto();
+  }
+}
+
+// ---------- tira de lâminas ----------
+function pintaMinis() {
+  var p = atual(), tira = $("tira"); if (!p) return;
+  var D = DIM[p.formato];
+  var existentes = tira.querySelectorAll(".mini");
+  if (existentes.length !== p.slides.length) { montaTira(); existentes = tira.querySelectorAll(".mini"); }
+  p.slides.forEach(function (s, i) {
+    var btn = existentes[i], cv = btn.querySelector("canvas");
+    btn.setAttribute("aria-current", i === S.idx ? "true" : "false");
+    var esc = 110 / D.w;
+    if (cv.width !== Math.round(D.w * esc * 2)) { cv.width = Math.round(D.w * esc * 2); cv.height = Math.round(D.h * esc * 2); }
+    if (i === S.idx || btn.dataset.sujo !== "0") {
+      desenhaLamina(cv.getContext("2d"), s, p, { escala: esc * 2 });
+    }
+    var av = conferir(p, i).length;
+    var m = btn.querySelector(".aviso");
+    if (av && !m) { m = document.createElement("span"); m.className = "aviso"; btn.appendChild(m); }
+    if (m) { if (av) m.textContent = String(av); else m.remove(); }
+  });
+}
+function montaTira() {
+  var p = atual(), tira = $("tira"); tira.textContent = "";
+  p.slides.forEach(function (s, i) {
+    var b = document.createElement("button"); b.className = "mini"; b.type = "button"; b.setAttribute("aria-label", "Lâmina " + (i + 1));
+    var cv = document.createElement("canvas"); var n = document.createElement("span"); n.className = "n"; n.textContent = String(i + 1);
+    b.appendChild(cv); b.appendChild(n);
+    b.addEventListener("click", function () { S.idx = i; atualizaPainel(); pedeRedesenho(); });
+    tira.appendChild(b);
+  });
+  var mais = document.createElement("button"); mais.className = "mais"; mais.type = "button"; mais.textContent = "+ lâmina";
+  mais.addEventListener("click", function () { adicionaLamina(); });
+  tira.appendChild(mais);
+}
+function adicionaLamina(dados, apos) {
+  var p = atual(); if (!p) return null;
+  var ref = p.slides[S.idx];
+  var l = novaLamina(Object.assign({ fundo: ref && ref.fundo === "escuro" ? "claro" : "escuro", titulo: "novo título", pos: ref && ref.pos === "baixo" ? "centro" : "baixo", lado: ref && ref.lado === "esq" ? "dir" : "esq" }, dados || {}));
+  var i = apos == null ? S.idx + 1 : apos;
+  p.slides.splice(i, 0, l); S.idx = i;
+  montaTira(); atualizaPainel(); pedeRedesenho(); toqueProjeto();
+  return l;
+}
+
+// ---------- painel da lâmina ----------
+function montaGradePos() {
+  var g = $("grade-pos"); g.textContent = "";
+  POS.forEach(function (pos) {
+    ["esq", "dir"].forEach(function (lado) {
+      var b = document.createElement("button"); b.type = "button"; b.dataset.pos = pos; b.dataset.lado = lado;
+      b.setAttribute("aria-label", pos + " " + (lado === "esq" ? "esquerda" : "direita"));
+      b.addEventListener("click", function () { var s = lamina(); s.pos = pos; s.lado = lado; atualizaPainel(); pedeRedesenho(); toqueProjeto(); });
+      g.appendChild(b);
+    });
+  });
+}
+function atualizaPainel() {
+  var s = lamina(), p = atual(); if (!s || !p) return;
+  function set(id, v) { var el = $(id); if (document.activeElement !== el) el.value = v; }
+  set("f-tipo", s.tipo); set("f-fundo", s.fundo); set("f-titulo", s.titulo); set("f-sub", s.subtitulo); set("f-rel", s.rel);
+  set("f-esf-modo", s.esfModo); set("f-esf", Math.round(s.esf * 100));
+  $("f-ass").checked = !!s.assinatura; $("f-logo").checked = !!s.logo;
+  $("g-foto").style.display = s.fundo === "foto" ? "" : "none";
+  $("f-zoom").value = s.foto && s.foto.zoom ? s.foto.zoom : 100;
+  $("f-esf").disabled = s.esfModo !== "manual";
+  $("grade-pos").querySelectorAll("button").forEach(function (b) {
+    b.setAttribute("aria-pressed", b.dataset.pos === s.pos && b.dataset.lado === s.lado ? "true" : "false");
+  });
+  $("sel-estilo").value = p.estilo;
+  $("nome-projeto").value = document.activeElement === $("nome-projeto") ? $("nome-projeto").value : p.nome;
+}
+function pintaAlertas() {
+  var p = atual(); if (!p) return;
+  var ul = $("alertas"); ul.textContent = "";
+  var av = conferir(p, S.idx);
+  if (!av.length) { var li = document.createElement("li"); li.className = "ok"; li.textContent = "Dentro da identidade."; ul.appendChild(li); }
+  av.forEach(function (a) { var li = document.createElement("li"); li.textContent = a; ul.appendChild(li); });
+}
+function ligaCampos() {
+  function ao(id, fn, ev) {
+    $(id).addEventListener(ev || "input", function () { var s = lamina(); if (!s) return; fn(s, this); pedeRedesenho(); toqueProjeto(); });
+  }
+  ao("f-tipo", function (s, el) { s.tipo = el.value; if (el.value === "fechamento") { s.assinatura = true; s.logo = true; } atualizaPainel(); }, "change");
+  ao("f-fundo", function (s, el) { s.fundo = el.value; atualizaPainel(); }, "change");
+  ao("f-titulo", function (s, el) { s.titulo = el.value; });
+  ao("f-sub", function (s, el) { s.subtitulo = el.value; });
+  ao("f-rel", function (s, el) { s.rel = el.value; });
+  ao("f-esf-modo", function (s, el) { s.esfModo = el.value; $("f-esf").disabled = el.value !== "manual"; }, "change");
+  ao("f-esf", function (s, el) { s.esf = Number(el.value) / 100; });
+  ao("f-ass", function (s, el) { s.assinatura = el.checked; }, "change");
+  ao("f-logo", function (s, el) { s.logo = el.checked; }, "change");
+  ao("f-zoom", function (s, el) { if (s.foto) s.foto.zoom = Number(el.value); });
+  $("b-negrito").addEventListener("click", function () {
+    var t = $("f-titulo"), a = t.selectionStart, b = t.selectionEnd;
+    if (a === b) { toast("Selecione a palavra no título primeiro."); return; }
+    t.value = t.value.slice(0, a) + "**" + t.value.slice(a, b) + "**" + t.value.slice(b);
+    lamina().titulo = t.value; pedeRedesenho(); toqueProjeto();
+  });
+  $("b-limpar-neg").addEventListener("click", function () {
+    var s = lamina(); s.titulo = s.titulo.replace(/\*\*/g, ""); s.subtitulo = s.subtitulo.replace(/\*\*/g, ""); atualizaPainel(); pedeRedesenho(); toqueProjeto();
+  });
+  $("b-esq").addEventListener("click", function () { moveLamina(-1); });
+  $("b-dir").addEventListener("click", function () { moveLamina(1); });
+  $("b-dup").addEventListener("click", function () {
+    var p = atual(), c = JSON.parse(JSON.stringify(lamina())); c.id = uid("l");
+    p.slides.splice(S.idx + 1, 0, c); S.idx++; montaTira(); atualizaPainel(); pedeRedesenho(); toqueProjeto();
+  });
+  $("b-del").addEventListener("click", function () {
+    var p = atual(); if (p.slides.length < 2) { toast("O projeto precisa ter ao menos uma lâmina."); return; }
+    p.slides.splice(S.idx, 1); S.idx = Math.max(0, S.idx - 1); montaTira(); atualizaPainel(); pedeRedesenho(); toqueProjeto();
+  });
+}
+function moveLamina(d) {
+  var p = atual(), j = S.idx + d; if (j < 0 || j >= p.slides.length) return;
+  var t = p.slides[S.idx]; p.slides[S.idx] = p.slides[j]; p.slides[j] = t; S.idx = j;
+  montaTira(); atualizaPainel(); pedeRedesenho(); toqueProjeto();
+}
+
+// ---------- projetos ----------
+function projetosDaSecao() { return S.projetos.filter(function (p) { return S.secao === "stories" ? p.formato === "story" : p.formato === "feed"; }); }
+function selecionaProjeto(id) {
+  S.atual = id; S.idx = 0;
+  var p = atual(); if (!p) return;
+  S.secao = p.formato === "story" ? "stories" : "carrosseis";
+  mostraSecao(S.secao, true);
+}
+function preencheSelectProjeto() {
+  var sel = $("sel-projeto"); sel.textContent = "";
+  projetosDaSecao().forEach(function (p) { var o = document.createElement("option"); o.value = p.id; o.textContent = p.nome; sel.appendChild(o); });
+  if (atual()) sel.value = S.atual;
+}
+function criaProjeto(formato) {
+  var p = novoProjeto(formato, formato === "story" ? "Novo story" : "Novo carrossel");
+  S.projetos.unshift(p); S.atual = p.id; S.idx = 0;
+  agendaSalvar("projeto", p); mostraSecao(formato === "story" ? "stories" : "carrosseis", true);
+  return p;
+}
+
+// ---------- seções ----------
+function mostraSecao(sec, editar) {
+  S.secao = sec;
+  document.querySelectorAll(".aba").forEach(function (a) { a.setAttribute("aria-selected", a.dataset.sec === sec ? "true" : "false"); });
+  var emPeca = sec === "carrosseis" || sec === "stories";
+  var abrirEditor = emPeca && (editar || false);
+  ["v-editor", "v-projetos", "v-textos", "v-fotos"].forEach(function (id) { $(id).classList.remove("ativa"); });
+  $("corpo").classList.toggle("sem-tira", !abrirEditor);
+  $("tira").style.display = abrirEditor ? "" : "none";
+  if (emPeca) {
+    var doTipo = projetosDaSecao();
+    if (abrirEditor && atual() && ((sec === "stories") === (atual().formato === "story"))) {
+      $("v-editor").classList.add("ativa");
+      preencheSelectProjeto(); montaTira(); atualizaPainel(); dimensionaTela(); redesenha();
+    } else { $("v-projetos").classList.add("ativa"); pintaProjetos(); }
+  } else if (sec === "textos") { $("v-textos").classList.add("ativa"); pintaTextos(); }
+  else { $("v-fotos").classList.add("ativa"); pintaFotos(); }
+  $("lateral").style.display = "";
+}
+function pintaProjetos() {
+  var pg = $("pg-projetos"); pg.textContent = "";
+  var story = S.secao === "stories";
+  var h = document.createElement("h2"); h.textContent = story ? "Stories e reels" : "Carrosséis"; pg.appendChild(h);
+  var sub = document.createElement("p"); sub.className = "sub";
+  sub.textContent = story ? "Stories em 1080 × 1920. Roteiros de reels ficam na seção Textos." : "Carrosséis em 1080 × 1350 (4:5). Abra um para editar, ou peça ao Claude no chat.";
+  pg.appendChild(sub);
+  var barra = document.createElement("div"); barra.className = "linha"; barra.style.marginBottom = "16px";
+  var nb = document.createElement("button"); nb.className = "btn cheio"; nb.style.flex = "0 0 auto"; nb.textContent = story ? "Novo story" : "Novo carrossel";
+  nb.addEventListener("click", function () { criaProjeto(story ? "story" : "feed"); });
+  barra.appendChild(nb); var esp = document.createElement("span"); barra.appendChild(esp); pg.appendChild(barra);
+  var lista = projetosDaSecao();
+  if (!lista.length) { var v = document.createElement("div"); v.className = "vazio"; v.textContent = "Nenhum projeto ainda. Crie um ou peça ao Claude."; pg.appendChild(v); return; }
+  var gr = document.createElement("div"); gr.className = "cartoes";
+  lista.forEach(function (p) {
+    var c = document.createElement("div"); c.className = "cartao";
+    var cv = document.createElement("canvas"), D = DIM[p.formato], esc = 220 / D.w;
+    cv.width = Math.round(D.w * esc * 2); cv.height = Math.round(D.h * esc * 2);
+    c.appendChild(cv);
+    var t = document.createElement("div"); t.className = "t"; t.textContent = p.nome;
+    var m = document.createElement("div"); m.className = "m"; m.textContent = p.slides.length + (p.slides.length === 1 ? " lâmina" : " lâminas");
+    var ac = document.createElement("div"); ac.className = "acoes";
+    var ab = document.createElement("button"); ab.className = "btn peq"; ab.textContent = "Abrir"; ab.addEventListener("click", function () { selecionaProjeto(p.id); });
+    ac.appendChild(ab); c.appendChild(t); c.appendChild(m); c.appendChild(ac); gr.appendChild(c);
+    desenhaLamina(cv.getContext("2d"), p.slides[0], p, { escala: esc * 2 });
+  });
+  pg.appendChild(gr);
+}
+
+// ---------- textos ----------
+var TIPOS_TEXTO = { legenda: "Legenda", roteiro: "Roteiro de reels", ideia: "Ideia", outro: "Outro" };
+function pintaTextos() {
+  var pg = $("pg-textos"); pg.textContent = "";
+  var h = document.createElement("h2"); h.textContent = "Textos"; pg.appendChild(h);
+  var sub = document.createElement("p"); sub.className = "sub"; sub.textContent = "Legendas, roteiros de reels e ideias no seu tom de voz. Edite aqui ou peça ao Claude."; pg.appendChild(sub);
+  var fl = document.createElement("div"); fl.className = "filtros";
+  ["todos", "legenda", "roteiro", "ideia"].forEach(function (f) {
+    var b = document.createElement("button"); b.type = "button"; b.textContent = f === "todos" ? "Todos" : TIPOS_TEXTO[f] + (f === "ideia" ? "s" : "");
+    b.setAttribute("aria-pressed", S.filtroTexto === f ? "true" : "false");
+    b.addEventListener("click", function () { S.filtroTexto = f; pintaTextos(); });
+    fl.appendChild(b);
+  });
+  var nv = document.createElement("button"); nv.className = "btn peq"; nv.textContent = "Novo texto"; nv.style.marginLeft = "auto";
+  nv.addEventListener("click", function () {
+    var t = { id: uid("t"), tipo: S.filtroTexto === "todos" ? "legenda" : S.filtroTexto, titulo: "Novo texto", conteudo: "", criado: Date.now() };
+    S.textos.unshift(t); S.textoSel = t.id; agendaSalvar("texto", t); pintaTextos();
+  });
+  fl.appendChild(nv); pg.appendChild(fl);
+  var grade = document.createElement("div"); grade.className = "textos"; grade.style.height = "calc(100% - 140px)";
+  var lista = document.createElement("div"); lista.className = "lista-textos";
+  var itens = S.textos.filter(function (t) { return S.filtroTexto === "todos" || t.tipo === S.filtroTexto; });
+  if (!itens.length) { var v = document.createElement("div"); v.className = "vazio"; v.textContent = "Nada aqui ainda. Peça no chat: \"escreve a legenda desse carrossel\" ou \"10 ideias de conteúdo\"."; lista.appendChild(v); }
+  itens.forEach(function (t) {
+    var b = document.createElement("button"); b.type = "button"; b.className = "item-texto"; b.setAttribute("aria-current", t.id === S.textoSel ? "true" : "false");
+    var a = document.createElement("span"); a.className = "t"; a.textContent = t.titulo || "(sem título)";
+    var m = document.createElement("span"); m.className = "m"; m.textContent = TIPOS_TEXTO[t.tipo] || "Texto";
+    b.appendChild(a); b.appendChild(m);
+    b.addEventListener("click", function () { S.textoSel = t.id; pintaTextos(); });
+    lista.appendChild(b);
+  });
+  var ed = document.createElement("div"); ed.className = "editor-texto";
+  var t = S.textos.find(function (x) { return x.id === S.textoSel; });
+  if (t) {
+    var l1 = document.createElement("div"); l1.className = "linha";
+    var inT = document.createElement("input"); inT.type = "text"; inT.value = t.titulo; inT.setAttribute("aria-label", "Título do texto");
+    inT.addEventListener("input", function () { t.titulo = inT.value; agendaSalvar("texto", t); });
+    var sel = document.createElement("select"); sel.setAttribute("aria-label", "Tipo"); sel.style.flex = "0 0 160px";
+    Object.keys(TIPOS_TEXTO).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = TIPOS_TEXTO[k]; sel.appendChild(o); });
+    sel.value = t.tipo; sel.addEventListener("change", function () { t.tipo = sel.value; agendaSalvar("texto", t); });
+    l1.appendChild(inT); l1.appendChild(sel); ed.appendChild(l1);
+    var ta = document.createElement("textarea"); ta.value = t.conteudo; ta.setAttribute("aria-label", "Conteúdo");
+    ta.addEventListener("input", function () { t.conteudo = ta.value; agendaSalvar("texto", t); aviso.textContent = EMOJI_RE.test(ta.value) ? "Há emoji neste texto. Remova antes de publicar carrossel." : ""; EMOJI_RE.lastIndex = 0; });
+    ed.appendChild(ta);
+    var aviso = document.createElement("p"); aviso.className = "ajuda"; aviso.style.color = "var(--aviso)"; ed.appendChild(aviso);
+    var l2 = document.createElement("div"); l2.className = "linha";
+    function btn(txt, fn, cls) { var b = document.createElement("button"); b.className = "btn peq " + (cls || ""); b.style.flex = "0 0 auto"; b.textContent = txt; b.addEventListener("click", fn); l2.appendChild(b); }
+    btn("Copiar", function () { copiar(ta.value); });
+    btn("Melhorar com Claude", function () { pedeAoClaude("Melhore este texto (" + (TIPOS_TEXTO[t.tipo] || "texto") + ") no meu tom de voz, mantendo a ideia. Se ficar bom, salve como nova versão em Textos.\n\n" + t.conteudo); });
+    btn("Excluir", function () { S.textos = S.textos.filter(function (x) { return x.id !== t.id; }); apagarRegistro("texto", t.id); S.textoSel = null; pintaTextos(); }, "suave");
+    ed.appendChild(l2);
+  } else { var v2 = document.createElement("div"); v2.className = "vazio"; v2.textContent = "Escolha um texto na lista ou crie um novo."; ed.appendChild(v2); }
+  grade.appendChild(lista); grade.appendChild(ed); pg.appendChild(grade);
+}
+function copiar(txt) {
+  function fallback() {
+    var ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
+    var ok = false; try { ok = document.execCommand("copy"); } catch (e) { ok = false; } ta.remove(); toast(ok ? "Copiado." : "Não consegui copiar. Selecione o texto e copie manualmente.");
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { toast("Copiado."); }, fallback); else fallback();
+}
+
+// ---------- fotos ----------
+function pintaFotos() {
+  var pg = $("pg-fotos"); pg.textContent = "";
+  var h = document.createElement("h2"); h.textContent = "Fotos e ideias"; pg.appendChild(h);
+  var sub = document.createElement("p"); sub.className = "sub";
+  sub.textContent = "Suba suas fotos originais aqui e use como fundo nas lâminas. O enquadramento é feito no editor; o tratamento de cor completo das fotos principais é feito no Claude Code, na conversa de trabalho.";
+  pg.appendChild(sub);
+  var l = document.createElement("div"); l.className = "linha"; l.style.marginBottom = "16px";
+  var up = document.createElement("input"); up.type = "file"; up.accept = "image/*"; up.multiple = true; up.hidden = true;
+  var bu = document.createElement("button"); bu.className = "btn cheio"; bu.style.flex = "0 0 auto"; bu.textContent = "Subir fotos";
+  bu.addEventListener("click", function () { up.click(); });
+  up.addEventListener("change", function () { subirFotos(Array.prototype.slice.call(up.files)); up.value = ""; });
+  var bi = document.createElement("button"); bi.className = "btn"; bi.style.flex = "0 0 auto"; bi.textContent = "Pedir ideias ao Claude";
+  bi.addEventListener("click", function () { pedeAoClaude("Me dê 10 ideias de conteúdo para os próximos carrosséis, no meu tom de voz, com título e uma linha sobre o ângulo de cada uma. Salve como uma nota do tipo ideia em Textos."); });
+  l.appendChild(bu); l.appendChild(bi); l.appendChild(up);
+  var sp = document.createElement("span"); l.appendChild(sp); pg.appendChild(l);
+  if (!cap.assets) { var av = document.createElement("p"); av.className = "ajuda"; av.style.marginBottom = "12px"; av.textContent = "O envio permanente de fotos não está disponível nesta visualização. As fotos valem só até você fechar a página."; pg.appendChild(av); }
+  if (!S.fotos.length) { var v = document.createElement("div"); v.className = "vazio"; v.textContent = "Nenhuma foto no banco ainda."; pg.appendChild(v); return; }
+  var gr = document.createElement("div"); gr.className = "grade-fotos";
+  S.fotos.forEach(function (f) {
+    var c = document.createElement("div"); c.className = "foto";
+    var im = document.createElement("img"); im.src = f.url; im.alt = f.nome || "foto"; c.appendChild(im);
+    var t = document.createElement("div"); t.className = "t"; t.textContent = f.nome || "foto"; c.appendChild(t);
+    var ch = document.createElement("label"); ch.style.cssText = "display:flex;gap:6px;align-items:center;font-size:12px";
+    var ck = document.createElement("input"); ck.type = "checkbox"; ck.checked = !!f.tratada; ck.style.width = "auto";
+    ck.addEventListener("change", function () { f.tratada = ck.checked; agendaSalvar("foto", f); });
+    ch.appendChild(ck); ch.appendChild(document.createTextNode("com tratamento de cor")); c.appendChild(ch);
+    var ac = document.createElement("div"); ac.className = "linha";
+    var u = document.createElement("button"); u.className = "btn peq"; u.textContent = "Usar na lâmina"; u.addEventListener("click", function () { usarFoto(f); });
+    var d = document.createElement("button"); d.className = "btn peq suave"; d.textContent = "Excluir";
+    d.addEventListener("click", function () { removeFoto(f); });
+    ac.appendChild(u); ac.appendChild(d); c.appendChild(ac); gr.appendChild(c);
+  });
+  pg.appendChild(gr);
+}
+async function subirFotos(arquivos) {
+  for (var i = 0; i < arquivos.length; i++) {
+    var arq = arquivos[i];
+    var f = { id: uid("f"), nome: arq.name.replace(/\.[^.]+$/, ""), assetId: null, url: null, tratada: false, criado: Date.now() };
+    try {
+      if (cap.assets) { var r = await cap.assets.upload(arq); f.assetId = r.id; f.url = r.url; }
+      else f.url = URL.createObjectURL(arq);
+    } catch (e) { toast("Não consegui enviar " + arq.name + (e && e.message ? ": " + e.message : "")); continue; }
+    S.fotos.unshift(f); if (f.assetId) agendaSalvar("foto", f);
+  }
+  pintaFotos(); toast("Foto adicionada ao banco.");
+}
+async function removeFoto(f) {
+  S.fotos = S.fotos.filter(function (x) { return x.id !== f.id; });
+  if (cap.assets && f.assetId) { try { await cap.assets.delete(f.assetId); } catch (e) { /* ignora */ } }
+  apagarRegistro("foto", f.id); pintaFotos();
+}
+function usarFoto(f) {
+  var p = atual(), s = lamina();
+  if (!p || !s) { toast("Abra um carrossel ou story primeiro."); return; }
+  s.fundo = "foto"; s.foto = { id: f.id, url: f.url, zoom: 100, x: 0.5, y: 0.5 };
+  var e = S.secao; mostraSecao(p.formato === "story" ? "stories" : "carrosseis", true);
+  toast("Foto aplicada. Arraste para enquadrar.");
+  toqueProjeto();
+}
+function abreSeletorFoto() {
+  var g = $("grade-sel"); g.textContent = "";
+  if (!S.fotos.length) { var v = document.createElement("div"); v.className = "vazio"; v.textContent = "O banco está vazio. Suba fotos na seção Fotos e ideias."; g.appendChild(v); }
+  S.fotos.forEach(function (f) {
+    var b = document.createElement("button"); b.type = "button"; b.className = "foto"; b.style.textAlign = "left";
+    var im = document.createElement("img"); im.src = f.url; im.alt = f.nome; b.appendChild(im);
+    var t = document.createElement("div"); t.className = "t"; t.textContent = f.nome; b.appendChild(t);
+    b.addEventListener("click", function () { $("sel-foto").classList.remove("ativo"); usarFoto(f); });
+    g.appendChild(b);
+  });
+  $("sel-foto").classList.add("ativo");
+}
+
+// ---------- exportação ----------
+function renderPng(p, s) {
+  var D = DIM[p.formato], cv = document.createElement("canvas"); cv.width = D.w; cv.height = D.h;
+  var ctx = cv.getContext("2d");
+  desenhaLamina(ctx, s, p, { escala: 1 });
+  return new Promise(function (res, rej) { cv.toBlob(function (b) { b ? res(b) : rej(new Error("falha ao gerar imagem")); }, "image/png"); });
+}
+function nomeArq(p, i) { return (p.nome || "peca").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + String(i + 1).padStart(2, "0") + ".png"; }
+async function baixaUma() {
+  var p = atual(), s = lamina(); if (!p || !cap.downloads) { toast("Download indisponível nesta visualização."); return; }
+  try { await cap.downloads.save({ filename: nomeArq(p, S.idx), data: await renderPng(p, s) }); toast("Lâmina salva."); }
+  catch (e) { if (!e || e.code !== "declined") toast("Não foi possível salvar: " + ((e && e.message) || "erro")); }
+}
+var crcTab = null;
+function crc32(u8) {
+  if (!crcTab) { crcTab = new Uint32Array(256); for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; crcTab[n] = c >>> 0; } }
+  var c2 = 0xFFFFFFFF; for (var i = 0; i < u8.length; i++) c2 = crcTab[(c2 ^ u8[i]) & 0xFF] ^ (c2 >>> 8); return (c2 ^ 0xFFFFFFFF) >>> 0;
+}
+function montaZip(arqs) {
+  var enc = new TextEncoder(), partes = [], central = [], off = 0;
+  arqs.forEach(function (a) {
+    var nome = enc.encode(a.nome), crc = crc32(a.dados), tam = a.dados.length;
+    var h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+    h.setUint16(10, 0, true); h.setUint16(12, 0x21, true); h.setUint32(14, crc, true); h.setUint32(18, tam, true); h.setUint32(22, tam, true);
+    h.setUint16(26, nome.length, true); h.setUint16(28, 0, true);
+    partes.push(h.buffer, nome, a.dados);
+    var ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+    ch.setUint16(12, 0, true); ch.setUint16(14, 0x21, true); ch.setUint32(16, crc, true); ch.setUint32(20, tam, true); ch.setUint32(24, tam, true);
+    ch.setUint16(28, nome.length, true); ch.setUint32(42, off, true);
+    central.push(ch.buffer, nome);
+    off += 30 + nome.length + tam;
+  });
+  var tamC = 0; central.forEach(function (c) { tamC += c.byteLength; });
+  var fim = new DataView(new ArrayBuffer(22));
+  fim.setUint32(0, 0x06054b50, true); fim.setUint16(8, arqs.length, true); fim.setUint16(10, arqs.length, true); fim.setUint32(12, tamC, true); fim.setUint32(16, off, true);
+  return new Blob(partes.concat(central, [fim.buffer]), { type: "application/zip" });
+}
+async function baixaTodas() {
+  var p = atual(); if (!p || !cap.downloads) { toast("Download indisponível nesta visualização."); return; }
+  setStatus("gerando imagens");
+  try {
+    var arqs = [];
+    for (var i = 0; i < p.slides.length; i++) { var b = await renderPng(p, p.slides[i]); arqs.push({ nome: nomeArq(p, i), dados: new Uint8Array(await b.arrayBuffer()) }); }
+    var base = nomeArq(p, 0).replace(/-01\.png$/, "");
+    await cap.downloads.save({ filename: base + ".zip", data: montaZip(arqs) });
+    toast("Carrossel salvo (" + arqs.length + " imagens).");
+  } catch (e) { if (!e || e.code !== "declined") toast("Não foi possível salvar: " + ((e && e.message) || "erro")); }
+  setStatus("salvo");
+}
+
+// ---------- enquadrar com Claude ----------
+async function enquadrarComClaude() {
+  var s = lamina(), p = atual();
+  if (!cap.sample) { toast("O Claude não está disponível aqui."); return; }
+  if (!s.foto || !s.foto.url) { toast("Escolha uma foto primeiro."); return; }
+  var im = pegaImg(s.foto.url); if (!im) { toast("Aguarde a foto carregar."); return; }
+  try {
+    var lim = await cap.sample.limits(); if (!lim.images) { toast("Análise de imagem indisponível aqui."); return; }
+    var cv = document.createElement("canvas"), k = 640 / Math.max(im.naturalWidth, im.naturalHeight);
+    cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k); cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+    var blob = await new Promise(function (r) { cv.toBlob(r, "image/jpeg", 0.85); });
+    setStatus("enquadrando");
+    var r = await cap.sample.json(
+      "Esta é uma foto para fundo de uma lâmina " + (p.formato === "story" ? "9:16" : "4:5") + " com um bloco de texto. Localize a cabeça da pessoa principal. Responda JSON: {\"cx\":0-1,\"cy\":0-1,\"lado\":\"esq\"|\"dir\",\"pos\":\"topo\"|\"centro\"|\"baixo\",\"motivo\":\"frase curta\"}. cx,cy = centro da cabeça como fração da largura e altura da foto. lado e pos = onde colocar o texto longe do rosto e do corpo (lado oposto à cabeça, região mais calma da imagem).",
+      { images: [blob], cache: false }
+    );
+    s.foto.x = Math.min(1, Math.max(0, Number(r.cx))); s.foto.y = Math.min(1, Math.max(0, Number(r.cy) + 0.08));
+    if (r.lado === "esq" || r.lado === "dir") s.lado = r.lado;
+    if (POS.indexOf(r.pos) >= 0) s.pos = r.pos;
+    atualizaPainel(); pedeRedesenho(); toqueProjeto(); toast("Enquadrado. " + (r.motivo || ""));
+  } catch (e) { toast("Não consegui enquadrar: " + ((e && e.message) || "erro")); }
+  setStatus("salvo");
+}
+
+// ---------- chat com o Claude ----------
+function resumoProjeto() {
+  var p = atual(); if (!p) return "(nenhum projeto aberto)";
+  return JSON.stringify({
+    nome: p.nome, formato: p.formato, estilo: p.estilo, laminaSelecionada: S.idx + 1,
+    laminas: p.slides.map(function (s, i) { return { n: i + 1, tipo: s.tipo, fundo: s.fundo, titulo: s.titulo, subtitulo: s.subtitulo, rel: s.rel, pos: s.pos, lado: s.lado, assinatura: s.assinatura, logo: s.logo, temFoto: !!(s.foto && s.foto.url) }; })
+  });
+}
+function camposSeguros(c) {
+  var o = {}; c = c || {};
+  ["titulo", "subtitulo", "rel"].forEach(function (k) { if (c[k] != null) o[k] = limpaEmoji(c[k]).replace(/@moisespersin/gi, "").trim(); });
+  if (["capa", "conteudo", "fechamento"].indexOf(c.tipo) >= 0) o.tipo = c.tipo;
+  if (["escuro", "claro", "foto"].indexOf(c.fundo) >= 0) o.fundo = c.fundo;
+  if (POS.indexOf(c.pos) >= 0) o.pos = c.pos;
+  if (c.lado === "esq" || c.lado === "dir") o.lado = c.lado;
+  if (typeof c.assinatura === "boolean") o.assinatura = c.assinatura;
+  if (typeof c.logo === "boolean") o.logo = c.logo;
+  return o;
+}
+function aplicaProjetoVivo() { if (S.secao === "carrosseis" || S.secao === "stories") { montaTira(); atualizaPainel(); dimensionaTela(); redesenha(); } }
+function ferramentasChat() {
+  var campos = { type: "object", properties: {
+    tipo: { type: "string", enum: ["capa", "conteudo", "fechamento"] }, fundo: { type: "string", enum: ["escuro", "claro", "foto"] },
+    titulo: { type: "string", description: "minusculas; use **palavra** para negrito; \\n para quebrar linha" }, subtitulo: { type: "string" },
+    rel: { type: "string", description: "palavra em Relationship, só em algumas peças" },
+    pos: { type: "string", enum: ["topo", "centro", "baixo"] }, lado: { type: "string", enum: ["esq", "dir"] },
+    assinatura: { type: "boolean", description: "só capa e fechamento" }, logo: { type: "boolean", description: "só fechamento" } } };
+  return [
+    { name: "criarCarrossel", description: "Cria um NOVO projeto (carrossel ou story) já preenchido e abre no editor.",
+      inputSchema: { type: "object", properties: { nome: { type: "string" }, formato: { type: "string", enum: ["feed", "story"] }, estilo: { type: "string", enum: ["regular-bold", "bold"] }, laminas: { type: "array", items: campos } }, required: ["nome", "laminas"] },
+      execute: function (inp) {
+        var lams = (inp.laminas || []).slice(0, 12).map(function (c, i, arr) {
+          var f = camposSeguros(c);
+          if (i === 0) { f.tipo = "capa"; f.assinatura = true; }
+          else if (i === arr.length - 1 && arr.length > 1) { f.tipo = "fechamento"; f.assinatura = true; }
+          else { f.assinatura = false; if (!f.tipo || f.tipo === "capa") f.tipo = "conteudo"; }
+          if (f.fundo == null) f.fundo = i % 2 === 0 ? "escuro" : "claro";
+          if (f.fundo === "foto") f.fundo = i % 2 === 0 ? "escuro" : "claro";
+          return novaLamina(f);
+        });
+        if (!lams.length) throw new Error("sem lâminas");
+        var p = novoProjeto(inp.formato === "story" ? "story" : "feed", limpaEmoji(inp.nome).slice(0, 80), lams);
+        if (inp.estilo === "bold") p.estilo = "bold";
+        S.projetos.unshift(p); S.atual = p.id; S.idx = 0; agendaSalvar("projeto", p);
+        mostraSecao(p.formato === "story" ? "stories" : "carrosseis", true);
+        return { ok: true, lâminas: lams.length };
+      } },
+    { name: "definirLamina", description: "Altera campos de uma lâmina do projeto aberto (n começa em 1).",
+      inputSchema: { type: "object", properties: { n: { type: "number" }, campos: campos }, required: ["n", "campos"] },
+      execute: function (inp) {
+        var p = atual(); if (!p) throw new Error("nenhum projeto aberto");
+        var s = p.slides[Math.round(inp.n) - 1]; if (!s) throw new Error("lâmina inexistente");
+        Object.assign(s, camposSeguros(inp.campos)); S.idx = Math.round(inp.n) - 1;
+        if (S.idx !== 0 && S.idx !== p.slides.length - 1 && !(inp.campos && inp.campos.assinatura === true)) s.assinatura = false;
+        toqueProjeto(); aplicaProjetoVivo(); return { ok: true };
+      } },
+    { name: "adicionarLamina", description: "Adiciona uma lâmina ao projeto aberto, depois da posição 'depoisDe' (0 = no início; omita para o fim).",
+      inputSchema: { type: "object", properties: { depoisDe: { type: "number" }, campos: campos }, required: ["campos"] },
+      execute: function (inp) {
+        var p = atual(); if (!p) throw new Error("nenhum projeto aberto");
+        var pos = inp.depoisDe == null ? p.slides.length : Math.max(0, Math.min(p.slides.length, Math.round(inp.depoisDe)));
+        var f = camposSeguros(inp.campos); if (pos !== 0 && pos !== p.slides.length) f.assinatura = false;
+        adicionaLamina(f, pos); return { ok: true, n: pos + 1 };
+      } },
+    { name: "removerLamina", description: "Remove a lâmina n do projeto aberto.",
+      inputSchema: { type: "object", properties: { n: { type: "number" } }, required: ["n"] },
+      execute: function (inp) {
+        var p = atual(); if (!p || p.slides.length < 2) throw new Error("não é possível remover");
+        p.slides.splice(Math.round(inp.n) - 1, 1); S.idx = Math.min(S.idx, p.slides.length - 1); toqueProjeto(); aplicaProjetoVivo(); return { ok: true };
+      } },
+    { name: "salvarTexto", description: "Salva um texto (legenda, roteiro de reels ou ideias) na seção Textos.",
+      inputSchema: { type: "object", properties: { tipo: { type: "string", enum: ["legenda", "roteiro", "ideia", "outro"] }, titulo: { type: "string" }, conteudo: { type: "string" } }, required: ["tipo", "titulo", "conteudo"] },
+      execute: function (inp) {
+        var t = { id: uid("t"), tipo: TIPOS_TEXTO[inp.tipo] ? inp.tipo : "outro", titulo: limpaEmoji(inp.titulo).slice(0, 120), conteudo: limpaEmoji(inp.conteudo), criado: Date.now() };
+        S.textos.unshift(t); S.textoSel = t.id; agendaSalvar("texto", t);
+        if (S.secao === "textos") pintaTextos(); toast("Texto salvo em Textos.");
+        return { ok: true };
+      } }
+  ];
+}
+function addMsg(quem, txt) {
+  var d = document.createElement("div"); d.className = "msg " + quem; d.textContent = txt; var m = $("msgs"); m.appendChild(d); m.scrollTop = m.scrollHeight; return d;
+}
+async function enviarChat(texto) {
+  if (S.ocupado) return;
+  texto = String(texto || "").trim(); if (!texto) return;
+  if (!cap.sample) { addMsg("sis", "O chat com o Claude não está disponível nesta visualização."); return; }
+  abreLateral("claude");
+  addMsg("eu", texto); S.chat.push({ role: "user", content: texto });
+  var bolha = addMsg("ia", "…"); S.ocupado = true; $("enviar").disabled = true; setStatus("Claude escrevendo");
+  var sistema = REGRAS_IDENTIDADE + "\n\nVoce conversa com o Moises dentro do estudio de conteudos dele. Responda em portugues do Brasil, curto e direto, sem emoji. Use as ferramentas para agir no editor (criarCarrossel, definirLamina, adicionarLamina, removerLamina, salvarTexto) em vez de so descrever. Depois de agir, diga em uma ou duas frases o que fez e pergunte o que ele quer ajustar. Legendas e roteiros: salve com salvarTexto.\n\nProjeto aberto agora:\n" + resumoProjeto();
+  var msgs = S.chat.slice(-14);
+  try {
+    var entrada = [{ role: "user", content: "[INSTRUCOES]\n" + sistema + "\n[FIM DAS INSTRUCOES]" }, { role: "assistant", content: "Entendido." }].concat(msgs);
+    var r = await cap.sample(entrada, { tools: ferramentasChat(), cache: false, onText: function (t) { bolha.textContent = limpaEmoji(t.text); $("msgs").scrollTop = $("msgs").scrollHeight; } });
+    var final = limpaEmoji(r.text || "Pronto.");
+    bolha.textContent = final; S.chat.push({ role: "assistant", content: final });
+  } catch (e) {
+    var m = e && e.code === "rate_limited" ? "Muitos pedidos seguidos. Espere um instante." : e && e.code === "not_granted" ? "O Claude não foi liberado nesta página." : "Não consegui responder agora. " + ((e && e.message) || "");
+    bolha.textContent = m; bolha.className = "msg sis"; S.chat.pop();
+  }
+  S.ocupado = false; $("enviar").disabled = false; setStatus("salvo");
+}
+function pedeAoClaude(txt) { $("entrada").value = ""; enviarChat(txt); }
+function montaSugestoes() {
+  var box = $("sugestoes"); box.textContent = "";
+  ["faz um carrossel sobre medo de bico de pato", "escreve a legenda desse carrossel", "roteiro de reels sobre harmonização natural", "10 ideias de conteúdo"].forEach(function (t) {
+    var b = document.createElement("button"); b.type = "button"; b.textContent = t; b.addEventListener("click", function () { enviarChat(t); }); box.appendChild(b);
+  });
+}
+function abreLateral(qual) {
+  document.querySelectorAll(".lateral-abas button").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.lat === qual ? "true" : "false"); });
+  $("lat-claude").classList.toggle("ativa", qual === "claude");
+  $("lat-lamina").classList.toggle("ativa", qual === "lamina");
+}
+
+// ---------- inicialização ----------
+async function iniciaCapacidades() {
+  try { cap.db = await claude.use("db"); } catch (e) { cap.db = null; }
+  try { cap.assets = await claude.use("assets"); } catch (e) { cap.assets = null; }
+  try { cap.sample = await claude.use("sample"); } catch (e) { cap.sample = null; }
+  try { cap.downloads = await claude.use("downloads"); } catch (e) { cap.downloads = null; }
+}
+async function carregaDados() {
+  var cols = [["projetos", "projetos"], ["textos", "textos"], ["fotos", "fotos"]];
+  var res = {};
+  for (var i = 0; i < cols.length; i++) {
+    var c = cols[i][0], doDb = await carregarDb(c), local = lsLer(c);
+    var arr = doDb && doDb.length ? doDb : local;
+    res[c] = arr;
+  }
+  return res;
+}
+function mesclar(dados) {
+  var projetos = dados.projetos || [];
+  if (!projetos.length && !S.projetos.length) projetos = [projetoExemplo()];
+  var jaTem = {}; S.projetos.forEach(function (p) { jaTem[p.id] = true; });
+  projetos.forEach(function (p) { if (!jaTem[p.id]) S.projetos.push(p); });
+  S.textos = dados.textos || S.textos; S.fotos = (dados.fotos || S.fotos).filter(function (f) { return f && f.url; });
+  if (!S.atual || !atual()) S.atual = (projetosDaSecao()[0] || S.projetos[0]).id;
+}
+function ligaGeral() {
+  tela = $("tela"); tctx = tela.getContext("2d");
+  document.querySelectorAll(".aba").forEach(function (a) {
+    a.addEventListener("click", function () {
+      var sec = a.dataset.sec;
+      if ((sec === "carrosseis" || sec === "stories") && atual() && ((sec === "stories") === (atual().formato === "story"))) mostraSecao(sec, true);
+      else mostraSecao(sec, false);
+    });
+  });
+  document.querySelectorAll(".lateral-abas button").forEach(function (b) { b.addEventListener("click", function () { abreLateral(b.dataset.lat); }); });
+  tela.addEventListener("pointerdown", iniciaDrag); tela.addEventListener("pointermove", moveDrag);
+  tela.addEventListener("pointerup", fimDrag); tela.addEventListener("pointercancel", function () { drag = null; });
+  tela.addEventListener("wheel", roda, { passive: false });
+  window.addEventListener("resize", function () { if ($("v-editor").classList.contains("ativa")) { dimensionaTela(); redesenha(); } });
+  $("sel-projeto").addEventListener("change", function () { S.atual = this.value; S.idx = 0; montaTira(); atualizaPainel(); dimensionaTela(); redesenha(); });
+  $("nome-projeto").addEventListener("input", function () { var p = atual(); p.nome = this.value; toqueProjeto(); var o = $("sel-projeto").selectedOptions[0]; if (o) o.textContent = p.nome; });
+  $("sel-estilo").addEventListener("change", function () { atual().estilo = this.value; pedeRedesenho(); toqueProjeto(); });
+  $("guias").addEventListener("change", function () { S.guias = this.checked; pedeRedesenho(); });
+  $("novo-projeto").addEventListener("click", function () { criaProjeto(atual() && atual().formato === "story" ? "story" : "feed"); });
+  $("dup-projeto").addEventListener("click", function () {
+    var c = JSON.parse(JSON.stringify(atual())); c.id = uid("p"); c.nome += " (cópia)"; c.slides.forEach(function (s) { s.id = uid("l"); });
+    S.projetos.unshift(c); S.atual = c.id; S.idx = 0; agendaSalvar("projeto", c); mostraSecao(c.formato === "story" ? "stories" : "carrosseis", true);
+  });
+  $("del-projeto").addEventListener("click", function () {
+    var p = atual(); if (!p) return;
+    if (S.projetos.length < 2) { toast("Mantenha ao menos um projeto."); return; }
+    if (!window.confirmaExclusao) { window.confirmaExclusao = p.id; toast("Clique em Excluir de novo para confirmar."); setTimeout(function () { window.confirmaExclusao = null; }, 3500); return; }
+    window.confirmaExclusao = null;
+    S.projetos = S.projetos.filter(function (x) { return x.id !== p.id; }); apagarRegistro("projeto", p.id);
+    S.atual = (projetosDaSecao()[0] || S.projetos[0]).id; S.idx = 0; mostraSecao(S.secao, true);
+  });
+  $("exp-um").addEventListener("click", baixaUma); $("exp-todas").addEventListener("click", baixaTodas);
+  $("b-escolher-foto").addEventListener("click", abreSeletorFoto); $("fechar-sel").addEventListener("click", function () { $("sel-foto").classList.remove("ativo"); });
+  $("b-enquadrar").addEventListener("click", enquadrarComClaude);
+  $("form-chat").addEventListener("submit", function (e) { e.preventDefault(); var v = $("entrada").value; $("entrada").value = ""; enviarChat(v); });
+  $("entrada").addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("form-chat").requestSubmit(); } });
+  ligaCampos(); montaGradePos(); montaSugestoes();
+}
+function carregaLogos() {
+  ["branco", "preto"].forEach(function (k) { var im = new Image(); im.onload = function () { pedeRedesenho(); }; im.src = "img/logo-" + k + ".png"; logos[k] = im; });
+}
+async function main() {
+  ligaGeral(); carregaLogos();
+  addMsg("sis", "Fale comigo para construirmos juntos. Eu monto no editor; você ajusta clicando.");
+  // fontes antes do primeiro desenho
+  try {
+    await Promise.all([document.fonts.load("400 40px Manrope"), document.fonts.load("700 40px Manrope"), document.fonts.load("400 60px Relationship")]);
+  } catch (e) { /* segue com a fonte reserva */ }
+  mesclar({ projetos: lsLer("projetos"), textos: lsLer("textos"), fotos: lsLer("fotos") });
+  mostraSecao("carrosseis", true);
+  setStatus("salvo neste navegador");
+  await iniciaCapacidades();
+  if (!cap.assets) { /* esconde ações que dependem de envio permanente, mantém o banco temporário */ }
+  if (!cap.downloads) { $("exp-um").disabled = true; $("exp-todas").disabled = true; $("exp-um").title = "Download indisponível nesta visualização"; }
+  if (!cap.sample) { $("enviar").disabled = true; $("b-enquadrar").disabled = true; addMsg("sis", "O chat com o Claude não está disponível nesta visualização."); }
+  if (cap.db) {
+    var d = await carregaDados();
+    var antes = S.projetos.length;
+    // dados do banco prevalecem; o exemplo local só some se já houver projetos salvos
+    var temReais = (d.projetos || []).length > 0;
+    if (temReais) { S.projetos = []; }
+    mesclar(d);
+    if (!temReais) { S.projetos.forEach(function (p) { agendaSalvar("projeto", p); }); }
+    S.atual = (projetosDaSecao()[0] || S.projetos[0]).id;
+    setStatus("salvo");
+    mostraSecao(S.secao, S.secao === "carrosseis" || S.secao === "stories");
+  }
+}
+main();

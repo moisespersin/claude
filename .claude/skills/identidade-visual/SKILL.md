@@ -218,3 +218,9 @@ Folha de referência: `assets/referencia/modelos-folha.png`.
 - Escala para slides 16:9 e página web/PDF A4 (ainda não definidos; o usuário usa mais feed e stories)
 
 Quando o usuário definir cada item, registrar aqui neste arquivo.
+
+## Estúdio de conteúdos (página no Claude)
+
+- Artifact privado "Estúdio de conteúdos": https://claude.ai/artifact/Vdtc4sN6kb8YpnXgmcxjPF (slug e7e675ee-0796-443c-a485-1a86d5cc01fa). Código-fonte em `estudio/` (index.html, app.css, app.js).
+- Funções: editor de carrosséis e stories (canvas, mesmas regras da identidade), conferência automática (emoji, @ só capa/fechamento, etc.), textos e legendas, banco de fotos (upload direto), chat lateral com o Claude (ferramentas criarCarrossel, definirLamina, adicionarLamina, removerLamina, salvarTexto), exportação PNG e zip.
+- Tratamento de cor completo das fotos principais continua sendo feito no Claude Code. Para mudar o estúdio: editar `estudio/` e republicar o artifact.

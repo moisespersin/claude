@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Estúdio de conteúdos</title>
+<meta name="claude:search" content="Estúdio de conteúdos do Moisés Persin: editor de carrosséis e stories na identidade visual, textos e legendas no tom de voz, banco de fotos e chat com o Claude.">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <header class="topo">
+    <div class="marca"><b>@</b>moises<b>persin</b> &nbsp;estúdio</div>
+    <nav class="abas" role="tablist" aria-label="Seções">
+      <button class="aba" role="tab" data-sec="carrosseis" aria-selected="true">Carrosséis</button>
+      <button class="aba" role="tab" data-sec="stories" aria-selected="false">Stories e reels</button>
+      <button class="aba" role="tab" data-sec="textos" aria-selected="false">Textos</button>
+      <button class="aba" role="tab" data-sec="fotos" aria-selected="false">Fotos e ideias</button>
+    </nav>
+    <div class="espaco"></div>
+    <div class="status" id="status" aria-live="polite">carregando</div>
+  </header>
+
+  <div class="corpo" id="corpo">
+    <!-- tira de lâminas (só nas seções de peça) -->
+    <aside class="tira" id="tira" aria-label="Lâminas"></aside>
+
+    <main style="min-width:0;min-height:0;display:flex;flex-direction:column">
+      <!-- editor de peça -->
+      <section class="vista ativa palco" id="v-editor">
+        <div class="barra">
+          <select id="sel-projeto" aria-label="Projeto"></select>
+          <input class="nome" id="nome-projeto" type="text" aria-label="Nome do projeto">
+          <button class="btn suave peq" id="novo-projeto">Novo</button>
+          <button class="btn suave peq" id="dup-projeto">Duplicar</button>
+          <button class="btn suave peq" id="del-projeto">Excluir</button>
+          <span style="flex:1"></span>
+          <label class="campo-inline">Estilo
+            <select id="sel-estilo"><option value="regular-bold">Regular + Bold</option><option value="bold">Tudo Bold</option></select>
+          </label>
+          <label class="campo-inline"><input type="checkbox" id="guias" style="width:auto"> Guias</label>
+          <button class="btn" id="exp-um">Baixar esta lâmina</button>
+          <button class="btn cheio" id="exp-todas">Baixar todas (zip)</button>
+        </div>
+        <div class="area" id="area"><div class="moldura" id="moldura"><canvas id="tela"></canvas></div></div>
+        <div class="dica" id="dica">Clique no texto para editar. Arraste o bloco para mudar de posição. Com foto de fundo, arraste a foto para enquadrar e use a rolagem para ampliar.</div>
+      </section>
+
+      <!-- projetos (carrosséis / stories) -->
+      <section class="vista" id="v-projetos"><div class="pagina" id="pg-projetos"></div></section>
+      <section class="vista" id="v-textos"><div class="pagina" id="pg-textos"></div></section>
+      <section class="vista" id="v-fotos"><div class="pagina" id="pg-fotos"></div></section>
+    </main>
+
+    <aside class="lateral" id="lateral">
+      <div class="lateral-abas" role="tablist">
+        <button role="tab" aria-selected="true" data-lat="claude">Claude</button>
+        <button role="tab" aria-selected="false" data-lat="lamina">Lâmina</button>
+      </div>
+
+      <div class="lat-vista chat ativa" id="lat-claude">
+        <div class="msgs" id="msgs" aria-live="polite"></div>
+        <div class="sugestoes" id="sugestoes"></div>
+        <form class="envio" id="form-chat">
+          <textarea id="entrada" rows="2" placeholder="Fale comigo: &quot;faz um carrossel sobre medo de bico de pato&quot;"></textarea>
+          <button class="btn cheio" id="enviar" type="submit">Enviar</button>
+        </form>
+      </div>
+
+      <div class="lat-vista" id="lat-lamina">
+        <div class="grupo"><label for="f-tipo">Tipo</label>
+          <select id="f-tipo"><option value="capa">Capa</option><option value="conteudo">Conteúdo</option><option value="fechamento">Fechamento</option></select></div>
+        <div class="grupo"><label for="f-fundo">Fundo</label>
+          <select id="f-fundo"><option value="escuro">Cinza escuro</option><option value="claro">Cinza claro</option><option value="foto">Foto</option></select></div>
+
+        <div class="grupo"><label for="f-titulo">Título</label>
+          <textarea id="f-titulo" rows="3"></textarea>
+          <div class="linha" style="margin-top:6px"><button class="btn suave peq" id="b-negrito" type="button">Negrito na seleção</button><button class="btn suave peq" id="b-limpar-neg" type="button">Tirar negritos</button></div>
+          <p class="ajuda">Use ** ao redor da palavra de destaque. Quebre linhas com Enter.</p></div>
+        <div class="grupo"><label for="f-sub">Subtítulo / texto de apoio</label><textarea id="f-sub" rows="3"></textarea></div>
+        <div class="grupo"><label for="f-rel">Palavra em Relationship (opcional)</label><input type="text" id="f-rel" autocomplete="off">
+          <p class="ajuda">Só em algumas peças. Quando entra, é o grande destaque.</p></div>
+
+        <div class="grupo"><span class="rotulo">Posição do bloco</span>
+          <div class="grade-pos" id="grade-pos"></div></div>
+
+        <div class="grupo"><label for="f-esf">Esfumado atrás do texto</label>
+          <div class="linha"><select id="f-esf-modo"><option value="auto">Automático</option><option value="manual">Manual</option><option value="off">Sem esfumado</option></select>
+          <input type="range" id="f-esf" min="0" max="40" step="1" value="20"></div>
+          <p class="ajuda">Só aparece com foto. Preto, leve, local, no máximo 40%.</p></div>
+
+        <div class="grupo checks">
+          <label><input type="checkbox" id="f-ass"> Assinatura @moisespersin (só capa e fechamento)</label>
+          <label><input type="checkbox" id="f-logo"> Assinatura vertical (logo)</label>
+        </div>
+
+        <div class="grupo" id="g-foto"><span class="rotulo">Foto de fundo</span>
+          <div class="linha"><button class="btn peq" id="b-escolher-foto" type="button">Escolher do banco</button><button class="btn peq suave" id="b-enquadrar" type="button">Enquadrar com Claude</button></div>
+          <div style="margin-top:8px"><label for="f-zoom" class="rotulo">Zoom</label><input type="range" id="f-zoom" min="100" max="300" step="1" value="100"></div>
+          <p class="ajuda">Tratamento de cor completo das fotos principais é feito no Claude Code, na conversa de trabalho. Aqui você enquadra.</p></div>
+
+        <div class="grupo"><span class="rotulo">Ordem</span>
+          <div class="linha"><button class="btn peq suave" id="b-esq" type="button">Mover para trás</button><button class="btn peq suave" id="b-dir" type="button">Mover para frente</button></div>
+          <div class="linha" style="margin-top:6px"><button class="btn peq suave" id="b-dup" type="button">Duplicar</button><button class="btn peq suave" id="b-del" type="button">Excluir lâmina</button></div></div>
+
+        <div class="grupo"><span class="rotulo">Conferência da identidade</span><ul class="alertas" id="alertas"></ul></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="sel-foto" id="sel-foto" role="dialog" aria-label="Escolher foto"><div class="caixa"><div class="linha" style="margin-bottom:12px"><strong>Fotos do banco</strong><button class="btn peq suave" id="fechar-sel" style="flex:0">Fechar</button></div><div class="grade-fotos" id="grade-sel"></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>
