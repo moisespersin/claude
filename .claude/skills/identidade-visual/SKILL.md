@@ -37,12 +37,33 @@ Referência visual: `assets/paleta.jpg`.
 - Contraste: texto em `#9198A0`, `#D9D0C1` ou `#BFA893` sobre fundo claro NÃO é legível; usar `#1F2228`/`#454953` para texto em fundo claro e `#EDF0F0` (ou `#D9D0C1`) em fundo escuro.
 - Fundos: alternar entre escuro (`#1F2228`/`#454953`) e claro (`#EDF0F0`/`#C7CDD3`), mantendo coerência dentro de uma mesma peça.
 
+## Tipografia
+
+Arquivos em `assets/fonts/` (CSS pronto: `assets/fonts/fonts.css`). Sempre embutir/usar essas fontes, nunca substituir por outras.
+
+### 1. Manrope — fonte PRINCIPAL (quase tudo)
+- Usar **somente Manrope** para títulos, corpo, legendas, UI. A hierarquia vem **apenas da variação de peso** (ExtraLight 200, Light 300, Regular 400, Medium 500, SemiBold 600, Bold 700, ExtraBold 800), não de trocar de fonte.
+- Padrão sugerido: títulos em pesos extremos (Light/ExtraLight grande ou Bold/ExtraBold), corpo em Regular/Medium. Ajustar conforme o feedback do usuário.
+- Arquivos: `manrope/*.ttf` (estáticos) e `manrope/Manrope-Variable.ttf` (variável, eixo wght). Licença OFL.
+
+### 2. Relationship of Melodrame — fonte de DETALHE
+- Só para detalhes pontuais, **quando pedido ou claramente necessário** (uma palavra de destaque, assinatura, frase curta). Nunca em texto extenso nem como fonte de corpo.
+- Tem acentos e números. Arquivo: `relationship/RelationshipOfMelodrame.ttf`.
+
+### 3. Biro Script — MANUSCRITO (a mais rara)
+- Só quando o usuário pedir texto em formato manuscrito/escrito à mão. Textos curtos.
+- São duas fontes complementares da mesma "mão":
+  - `BiroScript-Reduced.ttf`: base. Tem **apenas letras A–Z/a–z**; sem acentos, sem números, sem pontuação.
+  - `BiroScript-PlusSloppyUS.ttf`: complemento. Tem acentos (á ã ç é ô...), números e pontuação, com traço um pouco mais solto.
+- **Regra:** escrever as letras com a Reduced e trocar para a Plus Sloppy **só nos caracteres que a Reduced não tem** (acentuados, números, pontuação). No CSS, isso é automático com a pilha `font-family:"Biro Script Reduced","Biro Script Plus"` (classe `.manuscrito`). Em outros formatos (PPTX, imagens, vídeo), fazer a troca caractere a caractere manualmente.
+- Se um texto tiver muitos acentos, avisar o usuário de que o traço vai alternar entre as duas fontes.
+
 ## Pendente de definir (perguntar ao usuário antes de assumir)
 
-- Tipografia (títulos e corpo)
 - Logo e regras de uso
 - Estilo de imagens/fotografia
 - Tom de voz e estilo geral (minimalista? sóbrio? etc.)
 - Espaçamentos, cantos (retos/arredondados), grid
+- Escala tipográfica (tamanhos) e pesos exatos de título/corpo
 
 Quando o usuário definir cada item, registrar aqui neste arquivo.
