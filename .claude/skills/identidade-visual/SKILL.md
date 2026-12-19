@@ -115,6 +115,22 @@ Observado nos prints do perfil. **Itens marcados (?) aguardam confirmação do u
 - Se uma foto tiver cores fortes difíceis de neutralizar sem estragar a pele (ex.: roupa laranja, cenário colorido), mostrar a prévia e perguntar.
 - Nudes (`#D9D0C1`, `#BFA893`) podem aparecer como tom de apoio de imagem (ex.: tom quente leve nas luzes), nunca em texto.
 
+## Prompts de imagem (o usuário gera em outra plataforma)
+
+**Regra:** sempre que a peça precisar de imagem, entregar: (1) **descrição** da imagem e onde ela entra na peça; (2) **prompt pronto** em inglês (principal) e em português; (3) **proporção** (4:5, 9:16...) e **negative prompt**; (4) 1–2 **variações** sugeridas. Mostrar prévia da peça com marcador no lugar da imagem.
+
+**Bloco de estilo (anexar a todo prompt de imagem):**
+- EN: `neutral cool gray color grading, desaturated environment, muted palette of graphite (#1F2228, #454953) and cool light grays (#C7CDD3, #EDF0F0), natural skin tones preserved, soft diffused light, minimal and editorial, clean negative space, high-end clinical aesthetic, subtle film grain, no text`
+- PT: `gradação de cor cinza neutro e frio, ambiente dessaturado, paleta contida de grafite (#1F2228, #454953) e cinzas frios claros (#C7CDD3, #EDF0F0), tons de pele naturais preservados, luz suave e difusa, minimalista e editorial, bastante espaço negativo, estética clínica sofisticada, leve granulação, sem texto`
+- **Negative prompt (EN):** `saturated colors, neon, orange or teal tint, oversaturated skin, plastic skin, heavy retouching, text, watermark, logo, cluttered background, harsh flash, cartoon`
+
+**Modelos de prompt por tipo:**
+1. **Close clínico de perfil/lábios/nariz:** `extreme close-up profile of [lips / nose / jawline], [mulher/homem], natural skin texture, soft side light, seamless light-gray backdrop, shallow depth of field, macro clinical beauty photography` + bloco de estilo. Proporção 4:5.
+2. **Retrato do profissional (referência facial):** usar foto real do usuário como imagem de referência; `portrait in graphite/black clothing, modern minimal clinic background, soft window light` + bloco de estilo. 4:5 ou 9:16.
+3. **Ilustração a grafite recortada:** `detailed graphite and charcoal pencil illustration of [objeto], hand-drawn crosshatching, monochrome gray on transparent or off-white (#EDF0F0) background, soft paper texture, isolated cut-out subject` (sem bloco de cor). 1:1 ou 4:5.
+4. **Fundo/textura:** `abstract soft gradient of cool gray tones from #1F2228 to #9198A0, subtle grain, no objects, empty space for text`. 4:5 / 9:16.
+- Apoio nude (opcional e só em imagem): `a hint of warm sand (#D9D0C1) in highlights` no prompt, nunca em texto.
+
 ## Pendente de definir (perguntar ao usuário antes de assumir)
 
 - Tom de voz (o texto sobre foto sugere 1ª pessoa, informal e provocativo; confirmar)
