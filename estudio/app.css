@@ -274,3 +274,56 @@ select:hover,input[type=text]:hover,textarea:hover{border-color:var(--g500)}
 .lateral.sem-editor .chat-mini{flex:1;border-top:0;border-radius:var(--r-g)}
 .editor-corpo{display:flex;flex-direction:column}
 @media (max-width:980px){.corpo,.corpo.sem-tira{grid-template-columns:1fr}.chat-mini{flex-basis:300px}}
+
+/* ===== compacto: tudo visível sem rolar ===== */
+.corpo{grid-template-columns:132px minmax(0,1fr) 400px}
+.corpo.sem-tira{grid-template-columns:minmax(0,1fr) 400px}
+.lateral-abas button{padding:10px}
+.chat-mini{flex-basis:200px}
+.rapidas{padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.faixa,.faixa:last-child{margin:0;gap:6px;padding:0;border:0;display:flex;flex-direction:column}
+.faixa-elem{padding-top:0;border-top:0}
+.tg{display:grid;grid-template-columns:54px 1fr;align-items:center;gap:4px 6px;padding:6px 8px;border-radius:12px}
+.tg-rot{grid-column:1;grid-row:1;flex:none;margin:0;font-size:9.5px;line-height:1.15;align-self:center}
+.tg.tg-2 .tg-rot{grid-row:1 / span 2}
+.tg>*:not(.tg-rot){grid-column:2}
+.tg:not(.tg-alvos){flex-wrap:nowrap}
+.tg .chip,.tg .seg{min-width:0}
+.tg .chips{display:flex;flex-wrap:wrap;gap:4px}
+.rapidas .chip{padding:4px 8px;font-size:12px;gap:5px}
+.rapidas .chip svg,.rapidas .seg svg{width:15px;height:15px}
+.rapidas .seg button{padding:5px 4px;font-size:12px;gap:5px}
+.rapidas .seg{flex:none;width:100%}
+/* grupos de chips ficam em linhas que quebram */
+.tg-chips{grid-template-columns:54px 1fr}
+.tg-chips>.chip{grid-column:auto}
+/* pills viram botões de ferramenta (ícone em cima, nome embaixo) */
+.tg-alvos{display:grid;grid-template-columns:54px repeat(4,1fr);gap:4px}
+.tg-alvos .tg-rot{grid-row:1 / span 2}
+.tg-alvos .pill{grid-column:auto;flex-direction:column;gap:2px;padding:6px 0 5px;font-size:10.5px;border-radius:11px;justify-content:center;align-items:center}
+.pill .est{position:absolute;top:4px;right:6px;margin:0;width:7px;height:7px}
+.quem{display:flex;flex-direction:row;align-items:baseline;gap:8px;padding:2px 4px;min-width:0;flex-wrap:wrap}
+.quem-rot{display:none}
+.quem strong{font-size:15px}
+@media (max-height:900px){
+  .pill span{display:none}.tg-alvos .pill{padding:8px 0}
+  .rapidas .tg{padding:5px 8px}.chat-mini{flex-basis:170px}
+}
+.rapidas{align-items:stretch;flex-wrap:nowrap}
+@media (max-height:820px){
+  .chat-mini{flex-basis:140px}
+  .chat-cab span{display:none}
+  .rapidas{padding:6px 8px;gap:4px}
+  .rapidas .tg{padding:4px 8px;gap:3px 6px}
+  .rapidas .seg button{padding:3px 4px}
+  .rapidas .chip{padding:3px 8px}
+  .tg-alvos .pill{padding:5px 0}
+  .lateral-abas button{padding:7px}
+  .quem{padding:0 4px}
+}
+.lat-topo{flex:0 1 auto}
+.chat-mini{flex:1 1 150px;min-height:150px}
+.barra{gap:8px 8px;padding:10px 14px}
+.barra select#sel-projeto{width:190px;max-width:190px}
+.barra input.nome{flex:1;min-width:120px;width:auto}
+.barra .btn.peq{padding:4px 11px}
