@@ -31,7 +31,7 @@ var S = {
   guias: false,
   campo: null,
   sel: "bloco",
-  brief: { tipo: "feed", tema: "medo de bico de pato", base: "", n: "auto", estilo: "regular-bold", legenda: true, fotos: true, gerando: false, msg: "" },
+  brief: { tipo: "feed", tema: "", base: "", n: "auto", estilo: "regular-bold", legenda: true, fotos: true, gerando: false, msg: "" },
   selFotos: {},
   chat: [],
   ocupado: false
@@ -1033,49 +1033,55 @@ function ligaSeletor() {
 // ---------- criar conteúdo (brief -> Claude monta -> você edita) ----------
 function pintaCriar() {
   var pg = $("pg-criar"); pg.textContent = ""; var B = S.brief;
-  var h = document.createElement("h2"); h.textContent = "Criar conteúdo"; pg.appendChild(h);
-  var sub = document.createElement("p"); sub.className = "sub"; sub.textContent = "Escreva a ideia ou cole um texto. O Claude monta as lâminas na sua identidade e no seu tom, e você só edita."; pg.appendChild(sub);
+  var h = document.createElement("h2"); h.textContent = "Roteiro"; pg.appendChild(h);
+  var sub = document.createElement("p"); sub.className = "sub"; sub.textContent = "Cole ou escreva seu texto corrido. O Claude faz o resto: divide em lâminas, escreve a legenda e distribui as fotos. Você só edita."; pg.appendChild(sub);
   var box = document.createElement("div"); box.className = "criar"; pg.appendChild(box);
-  var passos = document.createElement("div"); passos.className = "passos";
-  [["1. Escreva", "o tema, a ideia ou um texto que já exista."], ["2. Gerar", "o Claude cria capa, lâminas e fechamento, e a legenda."], ["3. Edite", "clique nas lâminas, mova, troque fotos, baixe."]].forEach(function (p) {
-    var d = document.createElement("div"); d.className = "passo"; var b = document.createElement("b"); b.textContent = p[0]; d.appendChild(b); d.appendChild(document.createTextNode(p[1])); passos.appendChild(d);
-  });
-  box.appendChild(passos);
   var f = document.createElement("div"); f.className = "cartao-form"; box.appendChild(f);
+  var txt = document.createElement("textarea"); txt.className = "grande"; txt.rows = 14; txt.value = B.base;
+  txt.placeholder = "Escreva aqui do jeito que vier. Pode ser uma ideia solta, um texto inteiro, uma resposta que você daria a um paciente, anotações de um caso.";
+  txt.setAttribute("aria-label", "Texto corrido"); txt.addEventListener("input", function () { B.base = txt.value; atualizaContagem(); });
+  f.appendChild(txt);
+  var rod = document.createElement("div"); rod.className = "rodape"; f.appendChild(rod);
+  var seg = document.createElement("div"); seg.className = "seg-simples"; seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Formato");
+  [["feed", "Carrossel"], ["story", "Story"]].forEach(function (o) {
+    var bt = document.createElement("button"); bt.type = "button"; bt.textContent = o[1]; bt.setAttribute("aria-pressed", B.tipo === o[0] ? "true" : "false");
+    bt.addEventListener("click", function () { B.tipo = o[0]; seg.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === bt ? "true" : "false"); }); });
+    seg.appendChild(bt);
+  });
+  var gb = document.createElement("button"); gb.className = "btn cheio grande-btn"; gb.type = "button"; gb.textContent = B.gerando ? "Escrevendo..." : "Gerar";
+  gb.disabled = B.gerando || !cap.sample; gb.addEventListener("click", gerarConteudo);
+  var cont = document.createElement("span"); cont.className = "estado"; cont.id = "criar-contagem";
+  var es = document.createElement("span"); es.className = "estado"; es.id = "criar-estado"; es.textContent = !cap.sample ? "O Claude não está disponível nesta visualização." : (B.msg || "");
+  rod.appendChild(seg); rod.appendChild(gb); rod.appendChild(cont); rod.appendChild(es);
+  function atualizaContagem() { var n = (B.base.trim().match(/\S+/g) || []).length; cont.textContent = n ? n + (n === 1 ? " palavra" : " palavras") : ""; }
+  atualizaContagem();
+  var det = document.createElement("details"); det.className = "mais-opcoes";
+  var sm = document.createElement("summary"); sm.textContent = "Mais opções"; det.appendChild(sm);
+  var dois = document.createElement("div"); dois.className = "dois"; det.appendChild(dois);
   function campo(rot, el) { var w = document.createElement("div"); var l = document.createElement("label"); l.textContent = rot; w.appendChild(l); w.appendChild(el); return w; }
-  var tema = document.createElement("textarea"); tema.rows = 3; tema.value = B.tema; tema.placeholder = "Ex.: medo de bico de pato. Ou uma ideia solta, uma dúvida de paciente, um caso."; tema.addEventListener("input", function () { B.tema = tema.value; });
-  f.appendChild(campo("Tema ou ideia", tema));
-  var base = document.createElement("textarea"); base.rows = 6; base.value = B.base; base.placeholder = "Opcional. Cole aqui sua legenda, um roteiro ou anotações. O Claude usa as suas palavras e só organiza em lâminas."; base.addEventListener("input", function () { B.base = base.value; });
-  f.appendChild(campo("Texto-base (opcional)", base));
-  var dois = document.createElement("div"); dois.className = "dois"; f.appendChild(dois);
-  var sTipo = document.createElement("select"); [["feed", "Carrossel (1080 × 1350)"], ["story", "Story (1080 × 1920)"]].forEach(function (o) { var op = document.createElement("option"); op.value = o[0]; op.textContent = o[1]; sTipo.appendChild(op); }); sTipo.value = B.tipo; sTipo.addEventListener("change", function () { B.tipo = sTipo.value; });
-  var sN = document.createElement("select"); [["auto", "Deixar o Claude decidir"], ["4", "4 lâminas"], ["5", "5 lâminas"], ["6", "6 lâminas"], ["7", "7 lâminas"], ["8", "8 lâminas"]].forEach(function (o) { var op = document.createElement("option"); op.value = o[0]; op.textContent = o[1]; sN.appendChild(op); }); sN.value = B.n; sN.addEventListener("change", function () { B.n = sN.value; });
+  var sN = document.createElement("select"); [["auto", "O Claude decide"], ["4", "4 lâminas"], ["5", "5 lâminas"], ["6", "6 lâminas"], ["7", "7 lâminas"], ["8", "8 lâminas"]].forEach(function (o) { var op = document.createElement("option"); op.value = o[0]; op.textContent = o[1]; sN.appendChild(op); }); sN.value = B.n; sN.addEventListener("change", function () { B.n = sN.value; });
   var sE = document.createElement("select"); [["regular-bold", "Regular com destaque em Bold"], ["bold", "Tudo Bold"]].forEach(function (o) { var op = document.createElement("option"); op.value = o[0]; op.textContent = o[1]; sE.appendChild(op); }); sE.value = B.estilo; sE.addEventListener("change", function () { B.estilo = sE.value; });
-  dois.appendChild(campo("Formato", sTipo)); dois.appendChild(campo("Quantidade", sN)); dois.appendChild(campo("Peso das letras", sE));
-  var op = document.createElement("div"); op.className = "opcoes"; f.appendChild(op);
+  dois.appendChild(campo("Quantidade de lâminas", sN)); dois.appendChild(campo("Peso das letras", sE));
+  var op = document.createElement("div"); op.className = "opcoes"; det.appendChild(op);
   function check(rot, chave) { var l = document.createElement("label"); var c = document.createElement("input"); c.type = "checkbox"; c.checked = !!B[chave]; c.addEventListener("change", function () { B[chave] = c.checked; }); l.appendChild(c); l.appendChild(document.createTextNode(rot)); op.appendChild(l); }
   check("Escrever também a legenda (salva em Textos)", "legenda");
   check("Distribuir as fotos do banco nos cards (se houver)", "fotos");
-  var rod = document.createElement("div"); rod.className = "rodape"; f.appendChild(rod);
-  var bt = document.createElement("button"); bt.className = "btn cheio"; bt.type = "button"; bt.textContent = B.gerando ? "Escrevendo..." : "Gerar conteúdo"; bt.disabled = B.gerando || !cap.sample; bt.addEventListener("click", gerarConteudo);
-  var es = document.createElement("span"); es.className = "estado"; es.id = "criar-estado"; es.textContent = !cap.sample ? "O Claude não está disponível nesta visualização." : (B.msg || "");
-  rod.appendChild(bt); rod.appendChild(es);
+  f.appendChild(det);
 }
 async function gerarConteudo() {
   var B = S.brief;
-  if (!B.tema.trim() && !B.base.trim()) { toast("Escreva o tema ou cole um texto-base."); return; }
+  if (!B.base.trim()) { toast("Escreva ou cole o seu texto primeiro."); return; }
   if (!cap.sample || B.gerando) return;
   B.gerando = true; B.msg = "O Claude está escrevendo. Leva alguns segundos."; pintaCriar(); setStatus("Claude escrevendo");
   var story = B.tipo === "story";
   var prompt = REGRAS_IDENTIDADE + "\n\nCrie um " + (story ? "conjunto de stories (1080x1920)" : "carrossel de Instagram (4:5)") + " " +
-    (B.n === "auto" ? "com 5 a 7 lâminas" : "com exatamente " + B.n + " lâminas") + ".\nTema ou ideia: " + (B.tema.trim() || "(a partir do texto-base)") +
-    (B.base.trim() ? "\nTexto-base do Moisés (use as palavras dele sempre que possível, apenas organize e enxugue):\n" + B.base.trim() : "") +
+    (B.n === "auto" ? "com 5 a 7 lâminas" : "com exatamente " + B.n + " lâminas") + ".\nO texto abaixo é do Moisés e pode ser uma ideia curta ou um texto corrido. Use as palavras dele sempre que possível; organize, enxugue e divida em lâminas, e só complete se faltar. Texto:\n" + B.base.trim() +
     "\n\nCada lâmina tem: tipo (capa|conteudo|fechamento), fundo (escuro|claro, alternando nas de conteúdo), titulo (minúsculas, linhas curtas separadas por \\n, **palavra** para o destaque em negrito), subtitulo (opcional, 1 a 2 linhas), rel (palavra em Relationship; deixe vazio na maioria, use em no máximo uma lâmina), pos (topo|centro|baixo) e lado (esq|dir) variando entre lâminas. A capa tem assinatura true; o fechamento tem assinatura true, logo true e termina com uma pergunta suave. Nada de emoji." +
     (B.legenda ? " Escreva também a legenda do post (curta, no meu tom, sem emoji, com convite suave no fim)." : "") +
     "\nResponda apenas JSON: {\"nome\":\"nome curto do projeto\",\"laminas\":[{\"tipo\":\"capa\",\"fundo\":\"escuro\",\"titulo\":\"\",\"subtitulo\":\"\",\"rel\":\"\",\"pos\":\"baixo\",\"lado\":\"esq\",\"assinatura\":true,\"logo\":false}]" + (B.legenda ? ",\"legenda\":\"\"" : "") + "}";
   try {
     var r = await cap.sample.json(prompt, { cache: false });
-    var p = criaProjetoIA({ nome: r.nome || B.tema.slice(0, 40), formato: B.tipo, estilo: B.estilo, laminas: r.laminas });
+    var p = criaProjetoIA({ nome: r.nome || B.base.trim().slice(0, 40), formato: B.tipo, estilo: B.estilo, laminas: r.laminas });
     if (B.legenda && r.legenda) {
       var t = { id: uid("t"), tipo: "legenda", titulo: "Legenda: " + p.nome, conteudo: limpaEmoji(r.legenda), criado: Date.now() };
       S.textos.unshift(t); agendaSalvar("texto", t);

@@ -396,3 +396,15 @@ body{background:var(--g100)}
 .passo{background:color-mix(in srgb,var(--g300) 35%,var(--g100));border-radius:var(--r);padding:12px 14px;font-size:13px;color:var(--g700)}
 .passo b{display:block;color:var(--g900);margin-bottom:2px}
 .vista.palco:not(.ativa){display:none}
+
+.criar{max-width:960px}
+.criar textarea.grande{min-height:340px;font-size:16px;line-height:1.55;padding:14px 16px}
+.criar .rodape{gap:12px}
+.grande-btn{padding:10px 30px;font-size:15px}
+.seg-simples{display:inline-flex;background:color-mix(in srgb,var(--g300) 38%,#fff);border-radius:999px;padding:3px}
+.seg-simples button{border:0;background:none;padding:7px 16px;border-radius:999px;font-weight:700;color:var(--g700)}
+.seg-simples button:hover{background:var(--g300)}
+.seg-simples button[aria-pressed="true"]{background:var(--g700);color:var(--g100)}
+.mais-opcoes{border-top:1px solid var(--g300);padding-top:10px}
+.mais-opcoes summary{cursor:pointer;font-weight:700;color:var(--g700);margin-bottom:10px}
+.mais-opcoes .dois{margin-bottom:12px}
