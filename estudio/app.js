@@ -59,14 +59,16 @@ var MODELO_DESC = {
   storytelling: "Storytelling (quem é): uma ideia por lâmina, cada uma com uma composição, Relationship liberada, granulação leve.",
   padrao: "O carrossel de sempre: título em Manrope, destaque em Bold, Relationship quando pedir.",
   rotina: "Rotina e bastidores: uma foto por momento, título curto e o texto de apoio em tarjas, uma por linha. Sem Relationship.",
-  "antes-depois": "Antes e depois: duas fotos lado a lado (ou empilhadas), em fatias retas, com rótulos pequenos. Texto curto de apoio."
+  "antes-depois": "Antes e depois (caso contado): capa com o gancho, fala em caixa, linha do tempo com prints, antes e depois empilhado, resultado, detalhe e fechamento autoral. Cada lâmina escolhe a sua composição."
 };
 function modeloDe(p) { return (p && p.modelo) || "padrao"; }
 function ehAD(p) { return modeloDe(p) === "antes-depois"; }
 function ehRotina(p) { return modeloDe(p) === "rotina"; }
 function ehStory(p) { return modeloDe(p) === "storytelling"; }
 function ehProc(p) { return modeloDe(p) === "processo"; }
-function ehComp(p) { return ehStory(p) || ehProc(p); }
+function ehADc(p) { return ehAD(p) && !!p && p.formato !== "story"; }
+function ehComp(p) { return ehStory(p) || ehProc(p) || ehADc(p); }
+function garanteAD(p, s) { if (s && ehADc(p) && !/^a-/.test(s.comp || "")) s.comp = "a-lado"; }
 function secaoDe(p) { return !p ? "carrosseis" : p.formato === "story" ? "stories" : "carrosseis"; }
 function ehSecaoPeca(sec) { return sec === "carrosseis" || sec === "stories" || sec === "storytelling"; }
 // Storytelling: cada lâmina tem uma composição (ver SKILL.md, formato Storytelling)
@@ -80,7 +82,16 @@ var COMP_AJUDA = {
   convite: "Fechamento: palavras grandes escalonadas, apoio ao lado, pergunta para comentar, foto pequena e assinatura."
 };
 var COMPS_PROC = [["p-capa", "Capa (passos numerados)"], ["p-texto", "Passo: texto puro com tarjas"], ["p-diagrama", "Passo: diagrama + como fazer"], ["p-fechamento", "Fechamento (em qual passo você está?)"]];
-function compsDe(p) { return ehProc(p) ? COMPS_PROC : COMPS; }
+var COMPS_AD = [["a-capa", "Capa (gancho da história)"], ["a-fala", "Fala (citação em caixa)"], ["a-prova", "Linha do tempo (foto + 2 prints)"], ["a-comparacao", "Antes e depois empilhado"], ["a-resultado", "Resultado (foto cheia + frase)"], ["a-detalhe", "Detalhe (close com rótulos)"], ["a-autor", "Fechamento autoral"], ["a-lado", "Antes e depois clássico (lado a lado)"]];
+function compsDe(p) { return ehProc(p) ? COMPS_PROC : ehADc(p) ? COMPS_AD : COMPS; }
+COMP_AJUDA["a-capa"] = "Foto cheia da paciente. Assinatura pequena, gancho com palavras em Bold, complemento menor entre parênteses e a chamada em tarja escura.";
+COMP_AJUDA["a-fala"] = "Foto cheia da conversa. Frase pequena de abertura e a fala na Nota (caixa grafite), com aspas grandes no canto.";
+COMP_AJUDA["a-prova"] = "Foto escura de fundo e dois prints (post e story) em cartões retos, com o ano ao lado. Título grande alinhado à direita.";
+COMP_AJUDA["a-comparacao"] = "Antes em cima, depois embaixo, sem borda. Rótulo ANTES pequeno e espaçado, frase curta centralizada na metade de baixo e a assinatura manuscrita.";
+COMP_AJUDA["a-resultado"] = "Foto cheia do resultado e uma frase curta, alinhada à direita, numa área calma perto do rosto (nunca sobre ele).";
+COMP_AJUDA["a-detalhe"] = "Close do detalhe: antes em cima, depois embaixo, rótulos espaçados, título curto na metade de baixo e assinatura manuscrita.";
+COMP_AJUDA["a-autor"] = "Fechamento com a sua foto: título pequeno empilhado com a palavra em Relationship, texto de apoio à direita e assinatura.";
+COMP_AJUDA["a-lado"] = "O antes e depois clássico: duas fotos lado a lado ou empilhadas, rótulos em tarja e texto livre.";
 COMP_AJUDA["p-capa"] = "Promessa no título, frase de apoio e a faixa de quadrados numerados (um por passo). Assinatura embaixo.";
 COMP_AJUDA["p-texto"] = "Passo em texto puro, centralizado: número dentro do título, frase de abertura, perguntas ou frases-chave em tarjas (uma por linha) e a frase final em Bold.";
 COMP_AJUDA["p-diagrama"] = "Passo com diagrama de linha fina (fluxo, linha do tempo ou comparação), frase-chave em Bold e os itens Como fazer / Erro comum.";
@@ -95,7 +106,7 @@ function areaFoto(s) {
   if (cp === "convite") return { x: 620, y: 850, w: 340, h: 400 };
   return { x: 0, y: 0, w: 1080, h: 1350 };
 }
-var FUNDO_COMP = { "p-capa": "#1F2228", "p-texto": "#EDF0F0", "p-diagrama": "#1F2228", "p-fechamento": "#EDF0F0", capa: "#9198A0", cartao: "#454953", clara: "#EDF0F0", faixa: "#EDF0F0", quadro: "#C7CDD3", convite: "#1F2228" };
+var FUNDO_COMP = { "a-capa": "#2A2E36", "p-capa": "#1F2228", "p-texto": "#EDF0F0", "p-diagrama": "#1F2228", "p-fechamento": "#EDF0F0", capa: "#9198A0", cartao: "#454953", clara: "#EDF0F0", faixa: "#EDF0F0", quadro: "#C7CDD3", convite: "#1F2228" };
 function pe(x, y, k, w, al) { return { x: x, y: y, k: k, w: w, al: al || "esq" }; }
 var PRESET_COMP = {
   "p-capa": { fundo: "escuro", esfModo: "off", ass: true, faixa: 780,
@@ -125,21 +136,54 @@ var PRESET_COMP = {
   quadro: { fundo: "foto", esfModo: "off", ass: false,
     el: { titulo: pe(190, 555, 0.6875, 700, "centro"), subtitulo: pe(190, 800, 1.118, 700, "centro") },
     cor: { titulo: "#EDF0F0", subtitulo: "#C7CDD3" } },
+  "a-capa": { fundo: "foto", esfModo: "auto", ass: true,
+    el: { assinatura: pe(262, 690, 0.8, 500), titulo: pe(258, 752, 0.78, 560), extra: pe(262, 962, 1.6, 500), subtitulo: pe(266, 1052, 1.06, 600) },
+    cor: { assinatura: "#EDF0F0", titulo: "#EDF0F0", extra: "#EDF0F0", subtitulo: "#EDF0F0", tarjaFundo: "#1F2228" }, tarja: "sub" },
+  "a-fala": { fundo: "foto", esfModo: "off", ass: false,
+    el: { titulo: pe(88, 250, 0.55, 700), extra: pe(90, 352, 0.9, 420), nota: pe(87, 440, 1, 500) },
+    cor: { titulo: "#EDF0F0", extra: "#EDF0F0", nota: "#EDF0F0", notaFundo: "#1F2228" } },
+  "a-prova": { fundo: "foto", esfModo: "auto", ass: false,
+    el: { titulo: pe(560, 785, 0.74, 465, "dir"), subtitulo: pe(560, 1060, 0.9, 465, "dir") },
+    cor: { titulo: "#EDF0F0", subtitulo: "#C7CDD3" } },
+  "a-comparacao": { fundo: "foto", esfModo: "off", ass: false, logo: { x: 878, y: 1034, k: 0.3 },
+    el: { titulo: pe(0, 702, 0.47, 1080, "centro") },
+    cor: { titulo: "#EDF0F0" } },
+  "a-resultado": { fundo: "foto", esfModo: "off", ass: false,
+    el: { titulo: pe(520, 752, 0.47, 405, "dir"), subtitulo: pe(520, 860, 0.9, 405, "dir") },
+    cor: { titulo: "#EDF0F0", subtitulo: "#EDF0F0" } },
+  "a-detalhe": { fundo: "foto", esfModo: "off", ass: false, logo: { x: 398, y: 1182, k: 0.38 },
+    el: { titulo: pe(165, 697, 0.47, 750) },
+    cor: { titulo: "#EDF0F0" } },
+  "a-autor": { fundo: "foto", esfModo: "off", ass: true,
+    el: { assinatura: pe(296, 150, 0.8, 400), titulo: pe(294, 196, 0.36, 400), rel: pe(286, 262, 0.42, 400), extra: pe(296, 378, 1, 400), subtitulo: pe(600, 905, 0.68, 260, "dir") },
+    cor: { assinatura: "#EDF0F0", titulo: "#EDF0F0", rel: "#C7CDD3", extra: "#EDF0F0", subtitulo: "#EDF0F0" } },
+  "a-lado": { fundo: "foto", esfModo: "auto", ass: false,
+    el: { titulo: pe(86, 1040, 0.62, 900), subtitulo: pe(86, 1160, 1, 900) },
+    cor: { titulo: "#EDF0F0", subtitulo: "#EDF0F0" } },
   convite: { fundo: "escuro", esfModo: "off", ass: true,
     el: { titulo: pe(140, 140, 2.24, 720), subtitulo: pe(660, 560, 0.97, 340), extra: pe(140, 870, 1.03, 400), assinatura: pe(140, 1228, 1, 400) },
     cor: { titulo: "#C7CDD3", subtitulo: "#EDF0F0", extra: "#EDF0F0", assinatura: "#EDF0F0" } }
 };
 function aplicaComp(s, cp) {
   var P = PRESET_COMP[cp] || PRESET_COMP.capa;
-  s.comp = cp; s.fundo = P.fundo; s.esfModo = P.esfModo; s.assinatura = P.ass; s.logo = false;
+  s.comp = cp; s.fundo = P.fundo; s.esfModo = P.esfModo; s.assinatura = P.ass; s.logo = !!P.logo;
+  if (P.logo) { s.lx = P.logo.x; s.ly = P.logo.y; s.lscale = P.logo.k; } else { s.lx = s.ly = null; s.lscale = 1; }
+  if (/^a-/.test(cp)) { s.slot = 1; s.rotulos = true; }
   s.el = {}; Object.keys(P.el).forEach(function (id) { var e = P.el[id]; s.el[id] = { x: e.x, y: e.y, k: e.k, w: e.w, al: e.al }; });
   s.cor = JSON.parse(JSON.stringify(P.cor));
-  s.tp = { titulo: { tr: /^p-/.test(cp) ? -0.03 : -0.04 } };
+  s.tp = { titulo: { tr: /^[pa]-/.test(cp) ? -0.03 : -0.04 } };
   s.tarja = P.tarja || "nenhuma";
   if (/^p-/.test(cp) && !s.diag) s.diag = { tipo: "fluxo", itens: "o que vejo|o que sinto|o que quero", sub: "no espelho|no dia a dia|como resultado" };
   s.bx = s.by = null; s.bscale = 1; s.bw = s.bh = null;
 }
 var TEXTO_COMP = {
+  "a-capa": { tipo: "capa", titulo: "Ela **não\nqueria** mexer\nno nariz", extra: "(de novo)", subtitulo: "e eu tive que falar  \u203A" },
+  "a-fala": { extra: "E eu no meu dia\nmenos sincero:", nota: "Como é que você teve coragem de fazer o nariz comigo lá no comecinho e hoje, depois de um bocado, não quer mais?" },
+  "a-prova": { titulo: "Novembro\n**2025** foi a\nprimeira\nvez.", rot2: "2025", rot3: "2025" },
+  "a-comparacao": { titulo: "2026 o **novo** deu espaço." },
+  "a-resultado": { titulo: "Resultado\nque **encanta.**" },
+  "a-detalhe": { titulo: "**Detalhes** do lábio" },
+  "a-autor": { tipo: "fechamento", titulo: "Para quem\n**valoriza**", rel: "arte", extra: "em\n**faces.**", subtitulo: "Seu rosto não é feito de partes, ele é uma **obra de arte viva**. Objeto de uma harmonização facial com realismo, singularidade e elegância." },
   "p-capa": { tipo: "capa", titulo: "o processo da sua\n**harmonização**\nem 4 passos", subtitulo: "da primeira conversa ao retorno, sem pressa e sem surpresa.", passos: 4 },
   "p-texto": { titulo: "**3.** o diagnóstico\nna **conversa**", extra: "Aqui eu entendo o seu momento com três perguntas:", subtitulo: "O que te incomoda hoje?\nO que você espera do resultado?\nO que já tentou antes?", fecho: "**Pelas respostas, eu sei se faz sentido seguir.**" },
   "p-diagrama": { titulo: "**4.** o plano feito\npara o **seu rosto**", fecho: "**Cada rosto pede um plano diferente.**", subtitulo: "**Como fazer:** aceite fazer em etapas e combine o prazo de cada uma.\n**Erro comum:** querer tudo no mesmo dia e perder a naturalidade.", diag: { tipo: "fluxo", itens: "avaliação|plano|aplicação", sub: "rosto inteiro|etapas e prazos|pouco por vez" } },
@@ -154,11 +198,12 @@ var TEXTO_COMP = {
 function laminaStory(cp) {
   var s = novaLamina({ tipo: "conteudo" }), T = TEXTO_COMP[cp] || {};
   aplicaComp(s, cp);
-  ["tipo", "titulo", "subtitulo", "rel", "nota", "extra", "rodape", "fecho", "passos"].forEach(function (k) { if (T[k] != null) s[k] = T[k]; });
+  ["tipo", "titulo", "subtitulo", "rel", "nota", "extra", "rodape", "fecho", "passos", "rot1", "rot2", "rot3"].forEach(function (k) { if (T[k] != null) s[k] = T[k]; });
   if (T.diag) s.diag = JSON.parse(JSON.stringify(T.diag));
   return s;
 }
 function seqProc(n) { var o = []; for (var i = 0; i < n; i++) o.push(i === 0 ? "p-capa" : i === n - 1 ? "p-fechamento" : (i % 2 ? "p-texto" : "p-diagrama")); return o; }
+function seqAD(n) { var meio = ["a-fala", "a-prova", "a-comparacao", "a-resultado", "a-detalhe"], o = []; for (var i = 0; i < n; i++) o.push(i === 0 ? "a-capa" : i === n - 1 ? "a-autor" : meio[(i - 1) % 5]); return o; }
 function seqComps(n) { var meio = ["cartao", "clara", "faixa", "quadro"], o = []; for (var i = 0; i < n; i++) o.push(i === 0 ? "capa" : i === n - 1 ? "convite" : meio[(i - 1) % 4]); return o; }
 function desenhaPassos(ctx, s, y, claro) {
   var n = Math.min(8, Math.max(2, Number(s.passos) || 4)), gap = 14, w = (888 - gap * (n - 1)) / n;
@@ -220,12 +265,26 @@ function slotRect(p, s, n) {
   var D = DIM[p.formato], col = divisaoDe(p, s) === "colunas";
   return col ? { x: n === 1 ? 0 : D.w / 2, y: 0, w: D.w / 2, h: D.h } : { x: 0, y: n === 1 ? 0 : D.h / 2, w: D.w, h: D.h / 2 };
 }
-function slotDe(p, s, c) {
-  var r2 = slotRect(p, s, 2);
-  return (c.x >= r2.x && c.y >= r2.y) ? 2 : 1;
+function slotsDe(p, s) {
+  var D = DIM[p.formato], cp = ehADc(p) ? compDe(s) : "a-lado";
+  if (cp === "a-comparacao" || cp === "a-detalhe") return [{ n: 1, x: 0, y: 0, w: D.w, h: D.h / 2 }, { n: 2, x: 0, y: D.h / 2, w: D.w, h: D.h / 2 }];
+  if (cp === "a-prova") return [{ n: 1, x: 0, y: 0, w: D.w, h: D.h }, { n: 2, x: 317, y: 50, w: 352, h: 522, cartao: true }, { n: 3, x: 709, y: 175, w: 315, h: 560, cartao: true }];
+  if (cp !== "a-lado") return [{ n: 1, x: 0, y: 0, w: D.w, h: D.h }];
+  return [1, 2].map(function (n) { var r = slotRect(p, s, n); r.n = n; return r; });
 }
-function fotoDe(s, p) { return s ? (ehAD(p) && s.slot === 2 ? s.foto2 : s.foto) : null; }
-function dimFoto(p, s) { if (ehStory(p) && areaFoto(s)) { var A0 = areaFoto(s); return { w: A0.w, h: A0.h }; } if (!ehAD(p)) return DIM[p.formato]; var r = slotRect(p, s, s.slot === 2 ? 2 : 1); return { w: r.w, h: r.h }; }
+var NOMES_SLOT = { "a-lado": ["Foto antes", "Foto depois"], "a-comparacao": ["Foto antes", "Foto depois"], "a-detalhe": ["Close antes", "Close depois"], "a-prova": ["Foto de fundo", "Print 1", "Print 2"] };
+function nomesSlot(p, s) { return NOMES_SLOT[ehADc(p) ? compDe(s) : "a-lado"] || ["Foto"]; }
+function fotoKey(n) { return n === 1 ? "foto" : "foto" + n; }
+function slotAtivo(p, s) { var n = Number(s && s.slot) || 1, q = slotsDe(p, s).length; return n >= 1 && n <= q ? n : 1; }
+function slotDe(p, s, c) {
+  var sl = slotsDe(p, s);
+  for (var i = sl.length - 1; i >= 0; i--) { var r = sl[i]; if (c.x >= r.x && c.x <= r.x + r.w && c.y >= r.y && c.y <= r.y + r.h) return r.n; }
+  return 1;
+}
+var ROT_PAD = { "a-lado": ["ANTES", "DEPOIS"], "a-comparacao": ["ANTES", ""], "a-detalhe": ["ANTES", "DEPOIS"], "a-prova": ["", "2025", "2025"] };
+function rotuloTxt(p, s, n) { var v = s["rot" + n]; if (v != null) return v; var d = ROT_PAD[ehADc(p) ? compDe(s) : "a-lado"] || []; return d[n - 1] || ""; }
+function fotoDe(s, p) { return s ? (ehAD(p) ? s[fotoKey(slotAtivo(p, s))] : s.foto) : null; }
+function dimFoto(p, s) { if (ehStory(p) && areaFoto(s)) { var A0 = areaFoto(s); return { w: A0.w, h: A0.h }; } if (!ehAD(p)) return DIM[p.formato]; var r = slotsDe(p, s)[slotAtivo(p, s) - 1]; return { w: r.w, h: r.h }; }
 function temFotoAlvo(s, p) { var f = fotoDe(s, p); return !!(s && !ehProc(p) && (s.fundo === "foto" || ehStory(p)) && f && f.url); }
 
 function novaLamina(o) {
@@ -532,6 +591,7 @@ function desenhaLamina(ctx, s, p, opts) {
   var c = cores(s.fundo === "foto" ? "escuro" : s.fundo);
   ctx.fillStyle = c.fundo; ctx.fillRect(0, 0, W, H);
   var temFoto = false;
+  garanteAD(p, s);
   if (ehProc(p)) {
     var cpp = compDe(s), Pp = PRESET_COMP[cpp] || {}, claroP = (FUNDO_COMP[cpp] || "") === COR.g100;
     ctx.fillStyle = FUNDO_COMP[cpp] || COR.g900; ctx.fillRect(0, 0, W, H);
@@ -550,21 +610,20 @@ function desenhaLamina(ctx, s, p, opts) {
     }
     ctx.restore();
   } else if (s.fundo === "foto" && ehAD(p)) {
-    [1, 2].forEach(function (n) {
-      var f = n === 1 ? s.foto : s.foto2, r = slotRect(p, s, n);
+    var cpA = ehADc(p) ? compDe(s) : "a-lado", slA = slotsDe(p, s), nmA = nomesSlot(p, s);
+    slA.forEach(function (r) {
+      var f = s[fotoKey(r.n)];
       ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
-      ctx.fillStyle = n === 1 ? "#2A2E36" : "#353A43"; ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.fillStyle = r.cartao ? COR.g700 : (r.n === 1 ? "#2A2E36" : "#353A43"); ctx.fillRect(r.x, r.y, r.w, r.h);
       var imn = f && f.url ? pegaImg(urlFoto(f)) : null;
       if (imn) { ctx.translate(r.x, r.y); desenhaFoto(ctx, imgAjustada(imn, f), f, r.w, r.h); temFoto = true; }
-      ctx.restore();
-      if (s.rotulos !== false) {
-        var E0 = ESC[p.formato], fs = p.formato === "story" ? 30 : 26, tx = n === 1 ? "ANTES" : "DEPOIS";
-        ctx.save(); ctx.font = "600 " + fs + "px Manrope, sans-serif"; if ("letterSpacing" in ctx) ctx.letterSpacing = (fs * 0.2) + "px";
-        var tw = ctx.measureText(tx).width, px = 18, bh2 = fs * 1.9, bx2 = r.x + Math.min(E0.margem, 56), by2 = r.y + (r.y === 0 ? E0.topo : 48);
-        ctx.fillStyle = COR.g100; ctx.fillRect(Math.round(bx2), Math.round(by2), Math.round(tw + px * 2), Math.round(bh2));
-        ctx.fillStyle = COR.g900; ctx.fillText(tx, bx2 + px, by2 + bh2 / 2 + fs * 0.35); ctx.restore();
+      else if (!opts.exportar) {
+        ctx.fillStyle = COR.g300; ctx.font = "600 24px Manrope, sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("escolha: " + (nmA[r.n - 1] || "foto").toLowerCase(), r.x + r.w / 2, r.y + (r.n === 1 && slA.length === 3 ? r.h - 60 : r.h / 2)); ctx.textAlign = "start";
       }
+      ctx.restore();
     });
+    if (s.rotulos !== false) desenhaRotulosAD(ctx, p, s, cpA, slA);
   } else if (s.fundo === "foto" && s.foto && s.foto.url) {
     var im = pegaImg(urlFoto(s.foto));
     if (im) { desenhaFoto(ctx, imgAjustada(im, s.foto), s.foto, W, H); temFoto = true; }
@@ -617,10 +676,10 @@ function desenhaLamina(ctx, s, p, opts) {
       ctx.fillStyle = corDe(s, "rel", c.texto); ctx.font = "400 " + m.size + "px Relationship, cursive";
       ctx.fillText(m.texto, deslocaX(it, m.w), it.oy + m.size * 0.62);
     } else if (it.id === "titulo") {
-      if (m.tarja) desenhaTarjas(ctx, m, it.oy, s.fundo === "claro" ? COR.g900 : COR.g100, corDe(s, "titulo", s.fundo === "claro" ? COR.g100 : COR.g900), it);
+      if (m.tarja) desenhaTarjas(ctx, m, it.oy, corDe(s, "tarjaFundo", s.fundo === "claro" ? COR.g900 : COR.g100), corDe(s, "titulo", s.fundo === "claro" ? COR.g100 : COR.g900), it);
       else desenhaLinhas(ctx, m.linhas, 0, it.oy, m.size, m.lh, corDe(s, "titulo", c.texto), true, it, m.tr);
     } else if (it.id === "subtitulo") {
-      if (m.tarja) desenhaTarjas(ctx, m, it.oy, s.fundo === "claro" ? COR.g900 : COR.g100, corDe(s, "subtitulo", s.fundo === "claro" ? COR.g100 : COR.g900), it);
+      if (m.tarja) desenhaTarjas(ctx, m, it.oy, corDe(s, "tarjaFundo", s.fundo === "claro" ? COR.g900 : COR.g100), corDe(s, "subtitulo", s.fundo === "claro" ? COR.g100 : COR.g900), it);
       else desenhaLinhas(ctx, m.linhas, 0, it.oy, m.size, m.lh, corDe(s, "subtitulo", c.apoio), false, it, m.tr);
     } else if (it.id === "nota") {
       ctx.fillStyle = corDe(s, "notaFundo", COR.g300); ctx.fillRect(0, it.oy, it.boxW, m.h);
@@ -641,6 +700,10 @@ function desenhaLamina(ctx, s, p, opts) {
     if (s.rodape && s.rodape.trim()) {
       ctx.save(); ctx.font = "500 20px Manrope, sans-serif"; if ("letterSpacing" in ctx) ctx.letterSpacing = "2px";
       ctx.fillStyle = corDe(s, "rodape", COR.g500); ctx.textAlign = "center"; ctx.fillText(limpaEmoji(s.rodape).toUpperCase(), W / 2, H - 64); ctx.restore();
+    }
+    if (ehADc(p) && compDe(s) === "a-fala" && s.aspas !== false) {
+      var itQ = itemDe(L, "nota");
+      if (itQ) { var qs = Math.round(200 * itQ.k); ctx.save(); ctx.font = "700 " + qs + "px Manrope, sans-serif"; ctx.fillStyle = corDe(s, "aspas", COR.g500); ctx.textAlign = "right"; ctx.fillText("\u201C", itQ.rect.x + 24 * itQ.k, itQ.rect.y + qs * 0.66); ctx.restore(); }
     }
     if (ehStory(p) && s.grao !== false) {
       ctx.save(); ctx.globalCompositeOperation = "overlay"; ctx.globalAlpha = temFoto && areaFoto(s) && areaFoto(s).w === W ? 0.10 : 0.16;
@@ -685,6 +748,31 @@ function desenhaLamina(ctx, s, p, opts) {
   ctx.restore();
   return L;
 }
+function desenhaRotulosAD(ctx, p, s, cp, slots) {
+  var W = DIM[p.formato].w, E0 = ESC[p.formato];
+  slots.forEach(function (r) {
+    var tx = limpaEmoji(rotuloTxt(p, s, r.n)).trim(); if (!tx) return;
+    ctx.save();
+    if (cp === "a-lado") {
+      var fs = p.formato === "story" ? 30 : 26; tx = tx.toUpperCase();
+      ctx.font = "600 " + fs + "px Manrope, sans-serif"; if ("letterSpacing" in ctx) ctx.letterSpacing = (fs * 0.2) + "px";
+      var tw = ctx.measureText(tx).width, px = 18, bh2 = fs * 1.9, bx2 = r.x + Math.min(E0.margem, 56), by2 = r.y + (r.y === 0 ? E0.topo : 48);
+      ctx.fillStyle = corDe(s, "tarjaFundo", COR.g100); ctx.fillRect(Math.round(bx2), Math.round(by2), Math.round(tw + px * 2), Math.round(bh2));
+      ctx.fillStyle = COR.g900; ctx.fillText(tx, bx2 + px, by2 + bh2 / 2 + fs * 0.35); ctx.restore(); return;
+    }
+    ctx.fillStyle = corDe(s, "rotulo", COR.g100);
+    var x, y;
+    if (cp === "a-prova") {
+      ctx.font = "400 26px Manrope, sans-serif"; ctx.textAlign = "right";
+      if (r.n === 2) { x = r.x - 14; y = r.y + 214; } else { x = r.x + r.w; y = r.y - 16; }
+    } else {
+      tx = tx.toUpperCase(); ctx.font = "500 22px Manrope, sans-serif"; if ("letterSpacing" in ctx) ctx.letterSpacing = "7px";
+      if (cp === "a-detalhe") { if (r.n === 1) { ctx.textAlign = "left"; x = 178; y = r.y + 375; } else { ctx.textAlign = "right"; x = W - 104; y = r.y + 265; } }
+      else { ctx.textAlign = "right"; x = W - 60; y = r.y + 68; }
+    }
+    ctx.fillText(tx, x, y); ctx.restore();
+  });
+}
 function deslocaX(L, w) {
   if (L.alinha === "centro") return (L.boxW - w) / 2;
   if (L.alinha === "dir") return L.boxW - w;
@@ -718,7 +806,7 @@ function desenhaLinhas(ctx, linhas, x, y, size, lh, cor, titulo, L, tr) {
 
 // ---------- conferência de identidade ----------
 function conferir(p, i) {
-  var s = p.slides[i], av = [];
+  var s = p.slides[i], av = []; garanteAD(p, s);
   var txt = [s.titulo, s.subtitulo, s.rel, s.nota, s.extra, s.fecho].join(" ");
   if (ehProc(p) && /^\s*passo\s*\d/i.test(s.titulo || "")) av.push("Sem rótulo \"PASSO N\" acima do título: coloque o número dentro do título, em Bold (ex.: **3.** o diagnóstico).");
   if (EMOJI_RE.test(txt)) av.push("Há emoji no texto. Carrossel nunca leva emoji."); EMOJI_RE.lastIndex = 0;
@@ -733,17 +821,20 @@ function conferir(p, i) {
   if (ultima && p.slides.length > 1 && !s.assinatura) av.push("O fechamento deve levar a assinatura @moisespersin.");
   if (s.titulo && s.titulo.split("\n").length > 4) av.push("Título com mais de 4 linhas. Encurte.");
   if (s.rel && s.rel.trim() && s.titulo.length > 40 && !ehComp(p)) av.push("Com Relationship, mantenha o título curto.");
-  if (s.fundo === "foto" && ehAD(p)) { if (!(s.foto && s.foto.url) || !(s.foto2 && s.foto2.url)) av.push("Antes e depois precisa das duas fotos (antes e depois)."); }
+  if (s.fundo === "foto" && ehAD(p)) {
+    var slC = slotsDe(p, s), nmC = nomesSlot(p, s), faltaC = slC.filter(function (r) { var f = s[fotoKey(r.n)]; return !(f && f.url); });
+    if (faltaC.length) av.push(slC.length === 1 ? "Esta composição pede uma foto. Toque em Foto e escolha uma." : "Falta escolher: " + faltaC.map(function (r) { return (nmC[r.n - 1] || "foto").toLowerCase(); }).join(", ") + ".");
+  }
   else if (ehProc(p)) { }
   else if (ehStory(p)) { if (!(s.foto && s.foto.url)) av.push("Esta composição pede uma foto. Toque em Foto e escolha uma."); }
   else if (s.fundo === "foto" && !(s.foto && s.foto.url)) av.push("Fundo de foto sem foto escolhida.");
-  if (ehStory(p) && s.rodape && /0000/.test(s.rodape)) av.push("Troque o CRO provisório (0000) pelo seu número. Ele é obrigatório na publicidade.");
+  if (ehComp(p) && s.rodape && /0000/.test(s.rodape)) av.push("Troque o CRO provisório (0000) pelo seu número. Ele é obrigatório na publicidade.");
   if (ehRotina(p) && s.subtitulo && s.subtitulo.split("\n").length > 4) av.push("Tarjas demais. Use até 4 linhas curtas.");
-  if (ultima && p.slides.length > 1 && s.titulo.indexOf("?") < 0 && (s.subtitulo || "").indexOf("?") < 0) av.push("Fechamento costuma terminar em uma pergunta suave.");
+  if (ultima && p.slides.length > 1 && !ehADc(p) && s.titulo.indexOf("?") < 0 && (s.subtitulo || "").indexOf("?") < 0) av.push("Fechamento costuma terminar em uma pergunta suave.");
   var tmp = document.createElement("canvas").getContext("2d");
   var L = layout(tmp, s, p), fora = false;
   L.items.forEach(function (it) { var r = it.rect; if (r.x < 0 || r.x + r.w > L.D.w + 1 || r.y < L.E.topo - 4 || r.y + r.h > L.D.h - L.E.base + 4) { if (!fora) av.push("Um texto passou da margem ou da zona segura."); fora = true; } });
-  if (ehStory(p) && p.slides.filter(function (x) { return x.rel && x.rel.trim(); }).length > 2 && s.rel && s.rel.trim()) av.push("Relationship em mais de 2 lâminas. Deixe só em 1 ou 2 para continuar sendo destaque.");
+  if ((ehStory(p) || ehADc(p)) && p.slides.filter(function (x) { return x.rel && x.rel.trim(); }).length > 2 && s.rel && s.rel.trim()) av.push("Relationship em mais de 2 lâminas. Deixe só em 1 ou 2 para continuar sendo destaque.");
   if (L.tem && L.conteudoH > L.boxH + 2) av.push("O texto é maior que a altura da caixa. Aumente a caixa ou reduza o texto.");
   if (L.estouro) av.push("Uma palavra é mais larga que o bloco. Quebre a linha ou encurte.");
   if (i === 0 && !s.titulo.trim()) av.push("A capa está sem título.");
@@ -818,7 +909,7 @@ function iniciaDrag(e) {
   var s = lamina(), p = atual(), L = ultimoL; if (!s || !L) return;
   tela.focus({ preventScroll: true });
   pts[e.pointerId] = { x: e.clientX, y: e.clientY };
-  if (ehAD(p) && Object.keys(pts).length === 1) { var cs0 = coordsTela(e); var sl0 = slotDe(p, s, cs0); if (sl0 !== (s.slot === 2 ? 2 : 1) && !(rectSel() && dentro(rectSel(), cs0))) { s.slot = sl0; atualizaPainel(); } }
+  if (ehAD(p) && Object.keys(pts).length === 1) { var cs0 = coordsTela(e); var sl0 = slotDe(p, s, cs0); if (sl0 !== slotAtivo(p, s) && !(rectSel() && dentro(rectSel(), cs0))) { s.slot = sl0; atualizaPainel(); } }
   if (Object.keys(pts).length === 2 && temFotoAlvo(s, p)) {
     var fA = fotoDe(s, p), im0 = pegaImg(urlFoto(fA));
     if (im0) {
@@ -1082,7 +1173,7 @@ function ligaEsp() {
   ["b-esp-zera", "q-esp-zera"].forEach(function (id) { $(id).addEventListener("click", function () { var s = lamina(); alvosTexto().forEach(function (a) { if (s.tp) delete s.tp[a]; }); sincEsp(); pedeRedesenho(); toqueProjeto(); }); });
 }
 function atualizaPainel() {
-  var s = lamina(), p = atual(); if (!s || !p) return;
+  var s = lamina(), p = atual(); if (!s || !p) return; garanteAD(p, s);
   function set(id, v) { var el = $(id); if (document.activeElement !== el) el.value = v; }
   set("f-tipo", s.tipo); set("f-fundo", s.fundo); set("f-titulo", s.titulo); set("f-sub", s.subtitulo); set("f-rel", s.rel);
   set("f-esf-modo", s.esfModo); set("f-esf", Math.round(s.esf * 100));
@@ -1111,6 +1202,7 @@ function atualizaPainel() {
     $("f-grao").checked = s.grao !== false; $("comp-ajuda").textContent = COMP_AJUDA[compDe(s)] || "";
     var pr = ehProc(p), cpa = compDe(s);
     $("g-st-only").style.display = pr ? "none" : "";
+    $("f-grao").parentNode.style.display = ehStory(p) ? "" : "none";
     $("g-pr-passos").style.display = pr && (cpa === "p-capa" || cpa === "p-fechamento") ? "" : "none";
     $("g-pr-diag").style.display = pr && cpa === "p-diagrama" ? "" : "none";
     $("g-pr-fecho").style.display = pr || (s.fecho && s.fecho.trim()) ? "" : "none";
@@ -1135,29 +1227,38 @@ function pintaModelo(p, s) {
   seg.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.modelo === md ? "true" : "false"); });
   $("modelo-desc").textContent = MODELO_DESC[md];
   $("g-ad").style.display = ehAD(p) ? "" : "none";
-  if (ehComp(p)) { $("g-rel").style.display = ""; $("q-rel").hidden = false; if (document.activeElement !== $("f-tarja")) $("f-tarja").value = tarjaModo(p, s); return; }
+  if (ehAD(p)) pintaAD(p, s);
   if (document.activeElement !== $("f-tarja")) $("f-tarja").value = tarjaModo(p, s);
+  if (ehComp(p)) { $("g-rel").style.display = ""; $("q-rel").hidden = false; return; }
   $("g-rel").style.display = ehRotina(p) ? "none" : "";
   $("q-rel").hidden = ehRotina(p);
-  if (ehAD(p)) {
-    $("b-slot1").setAttribute("aria-pressed", s.slot === 2 ? "false" : "true"); $("b-slot2").setAttribute("aria-pressed", s.slot === 2 ? "true" : "false");
-    if (document.activeElement !== $("f-div")) $("f-div").value = divisaoDe(p, s);
-    $("f-rot").checked = s.rotulos !== false;
-  }
+}
+function pintaAD(p, s) {
+  var sl = slotsDe(p, s), nm = nomesSlot(p, s), at = slotAtivo(p, s), cp = ehADc(p) ? compDe(s) : "a-lado";
+  [1, 2, 3].forEach(function (n) {
+    var b = $("b-slot" + n); b.hidden = n > sl.length; b.textContent = nm[n - 1] || "Foto"; b.setAttribute("aria-pressed", n === at ? "true" : "false");
+    var ri = $("f-rot" + n), rl = $("l-rot" + n), temR = sl.length > 1 && n <= sl.length && !(cp === "a-prova" && n === 1);
+    ri.hidden = rl.hidden = !temR; rl.textContent = "Rótulo: " + (nm[n - 1] || "foto").toLowerCase();
+    if (document.activeElement !== ri) ri.value = rotuloTxt(p, s, n);
+  });
+  $("l-div").style.display = cp === "a-lado" ? "" : "none";
+  if (document.activeElement !== $("f-div")) $("f-div").value = divisaoDe(p, s);
+  $("f-rot").checked = s.rotulos !== false; $("f-rot").parentNode.style.display = sl.length > 1 ? "" : "none";
+  $("g-ad-rot").style.display = sl.length > 1 && s.rotulos !== false ? "" : "none";
 }
 function mudaModelo(m) {
   var p = atual(); if (!p || modeloDe(p) === m) return;
   var eraComp = ehComp(p);
   p.modelo = m;
-  if (m === "storytelling" || m === "processo") {
-    var sq = m === "processo" ? seqProc(p.slides.length) : seqComps(p.slides.length);
-    p.slides.forEach(function (x, i) { var keep = { tipo: x.tipo, titulo: x.titulo, subtitulo: x.subtitulo, rel: x.rel, foto: x.foto }; aplicaComp(x, sq[i]); Object.assign(x, keep); x.assinatura = PRESET_COMP[sq[i]].ass; if (m === "processo") { x.rel = ""; x.foto = null; } });
+  if (m === "storytelling" || m === "processo" || (m === "antes-depois" && p.formato !== "story")) {
+    var sq = m === "processo" ? seqProc(p.slides.length) : m === "antes-depois" ? seqAD(p.slides.length) : seqComps(p.slides.length);
+    p.slides.forEach(function (x, i) { var keep = { tipo: x.tipo, titulo: x.titulo, subtitulo: x.subtitulo, rel: x.rel, foto: x.foto }; aplicaComp(x, sq[i]); Object.assign(x, keep); x.assinatura = PRESET_COMP[sq[i]].ass; if (m === "processo") { x.rel = ""; x.foto = null; } if (m === "antes-depois" && sq[i] !== "a-autor") x.rel = ""; });
     S.sel = "titulo";
   } else if (eraComp) {
     p.slides.forEach(function (x, i) { x.comp = null; x.el = {}; x.cor = {}; x.tp = {}; x.tarja = null; x.fundo = x.foto && x.foto.url ? "foto" : (i % 2 ? "claro" : "escuro"); x.esfModo = "auto"; });
   }
   if (m === "rotina") p.slides.forEach(function (x) { x.rel = ""; });
-  if (m === "antes-depois") { var s = lamina(); if (s && s.fundo !== "foto") s.fundo = "foto"; if (s) s.slot = s.slot || 1; toast("Escolha a foto antes e a foto depois."); }
+  if (m === "antes-depois" && p.formato === "story") { var s = lamina(); if (s && s.fundo !== "foto") s.fundo = "foto"; if (s) s.slot = s.slot || 1; toast("Escolha a foto antes e a foto depois."); }
   montaTira(); atualizaPainel(); dimensionaTela(); pedeRedesenho(); toqueProjeto();
 }
 function pintaAlertas() {
@@ -1191,7 +1292,8 @@ function ligaCampos() {
   $("b-limpar-neg").addEventListener("click", function () {
     var s = lamina(); s.titulo = s.titulo.replace(/\*\*/g, ""); s.subtitulo = s.subtitulo.replace(/\*\*/g, ""); atualizaPainel(); pedeRedesenho(); toqueProjeto();
   });
-  [1, 2].forEach(function (n) {
+  [1, 2, 3].forEach(function (n) {
+    $("f-rot" + n).addEventListener("input", function () { var s = lamina(); if (!s) return; s["rot" + n] = this.value; pedeRedesenho(); toqueProjeto(); });
     $("b-slot" + n).addEventListener("click", function () { var s = lamina(); s.slot = n; S.sel = "foto"; atualizaPainel(); pedeRedesenho(); toqueProjeto(); abreSeletorFoto(); });
   });
   $("f-div").addEventListener("change", function () { var s = lamina(); s.divisao = this.value; pedeRedesenho(); toqueProjeto(); });
@@ -1212,7 +1314,7 @@ function ligaCampos() {
   })();
   $("f-tarja").addEventListener("change", function () { var s = lamina(); s.tarja = this.value; pedeRedesenho(); toqueProjeto(); });
   $("f-tarja-todas").addEventListener("click", function () { var p = atual(), v = $("f-tarja").value; p.slides.forEach(function (x) { x.tarja = v; }); pedeRedesenho(); toqueProjeto(); toast("Tarja aplicada em todas as lâminas."); });
-  $("f-rot").addEventListener("change", function () { var s = lamina(); s.rotulos = this.checked; pedeRedesenho(); toqueProjeto(); });
+  $("f-rot").addEventListener("change", function () { var s = lamina(); s.rotulos = this.checked; atualizaPainel(); pedeRedesenho(); toqueProjeto(); });
   $("b-esq").addEventListener("click", function () { moveLamina(-1); });
   $("b-dir").addEventListener("click", function () { moveLamina(1); });
   $("b-dup").addEventListener("click", function () {
@@ -1252,6 +1354,7 @@ function sementeModelo(modelo, formato) {
     novaLamina({ fundo: "escuro", titulo: "treinando", subtitulo: "nem só de atendimento\nvivemos por aqui.", pos: "topo", lado: "esq" }),
     novaLamina({ tipo: "fechamento", fundo: "escuro", titulo: "tempo de **qualidade**\ncom os meus", subtitulo: "e você, o que faz\nfora do consultório?", assinatura: true, pos: "baixo", lado: "esq" })
   ];
+  if (modelo === "antes-depois" && formato !== "story") return seqAD(7).map(laminaStory);
   if (modelo === "antes-depois") return [
     novaLamina({ tipo: "capa", fundo: "foto", titulo: "a **diferença**", subtitulo: "em 8 semanas.", assinatura: true, pos: "baixo", lado: "esq", slot: 1 }),
     novaLamina({ fundo: "foto", titulo: "natural,\nsem **exagero**", pos: "baixo", lado: "dir", slot: 1 }),
@@ -1479,7 +1582,7 @@ function carregaImg(url) {
     im.src = url;
   });
 }
-function usosFoto(f) { var n = 0; S.projetos.forEach(function (p) { p.slides.forEach(function (s) { if ((s.foto && s.foto.id === f.id) || (s.foto2 && s.foto2.id === f.id)) n++; }); }); return n; }
+function usosFoto(f) { var n = 0; S.projetos.forEach(function (p) { p.slides.forEach(function (s) { if ((s.foto && s.foto.id === f.id) || (s.foto2 && s.foto2.id === f.id) || (s.foto3 && s.foto3.id === f.id)) n++; }); }); return n; }
 function estadoFoto(f) {
   if ((f.pedidos || []).some(function (p) { return p.status === "pendente"; })) return ["Ajuste pedido", "pedido"];
   if (temVersoes(f)) { var v = versaoDe(f); return [v === "original" ? "Original" : "Tratada · " + (v === "base" ? "Base" : "Mediano"), v === "original" ? "original" : "tratada"]; }
@@ -1767,7 +1870,7 @@ function usarFoto(f) {
   if (!p || !s) { toast("Abra um carrossel ou story primeiro."); return; }
   if (ehProc(p)) { toast("O estilo Processo não usa foto. Troque o estilo para usar fotos."); return; }
   if (!ehStory(p)) s.fundo = "foto"; var objF = { id: f.id, url: urlDe(f), zoom: 100, x: 0.5, y: 0.5 };
-  if (ehAD(p) && s.slot === 2) s.foto2 = objF; else s.foto = objF;
+  if (ehAD(p)) s[fotoKey(slotAtivo(p, s))] = objF; else s.foto = objF;
   S.sel = "foto";
   mostraSecao(secaoDe(p), true);
   toast("Foto aplicada. Arraste para enquadrar.");
@@ -1940,7 +2043,7 @@ async function gerarConteudo() {
     (B.modelo === "rotina" ? " ESTILO ROTINA: cada lâmina é um momento do dia (ex.: estudando, treinando, família). titulo curtíssimo (1 a 3 palavras, ou uma frase curta), subtitulo com 2 a 4 linhas curtas separadas por \\n (cada linha vira uma tarja); rel sempre vazio; fundo alternando escuro e claro." : "") +
     (B.modelo === "processo" ? " ESTILO PROCESSO (passo a passo, ensinando): capa com a promessa (ex.: 'o processo da sua **harmonização** em 4 passos') e subtitulo curto; uma lâmina por passo com o número em negrito DENTRO do título (ex.: '**3.** o diagnóstico na **conversa**', nunca 'PASSO 3' acima); subtitulo com 2 a 3 linhas curtas (perguntas ou frases-chave, viram tarjas) ou com '**Como fazer:** ...\\n**Erro comum:** ...'; fechamento 'em qual passo você está **hoje?**' com convite para comentar o número. rel sempre vazio." : "") +
     (B.modelo === "storytelling" ? " ESTILO STORYTELLING (história pessoal, quem é): 6 lâminas em sequência: capa (rel = 'quem é', titulo = nome em duas linhas com o sobrenome em **negrito**), quem sou, de onde vim, o que me move, como trabalho, convite (titulo curtíssimo em 3 linhas, ex.: **se**\\n**você**\\n**quer**). titulo curto com palavras-chave em **negrito**; subtitulo de 1 a 3 frases curtas em primeira pessoa; rel só na capa e no máximo em mais uma lâmina (palavra ou expressão curta). Sem emoji." : "") +
-    (B.modelo === "antes-depois" ? " ESTILO ANTES E DEPOIS: as lâminas de conteúdo mostram duas fotos (antes e depois); titulo curto e subtitulo de uma linha no máximo; rel vazio; sem promessa de resultado." : "") +
+    (B.modelo === "antes-depois" ? (story ? " ESTILO ANTES E DEPOIS: as lâminas de conteúdo mostram duas fotos (antes e depois); titulo curto e subtitulo de uma linha no máximo; rel vazio; sem promessa de resultado." : " ESTILO ANTES E DEPOIS (caso contado, 7 lâminas em sequência, frases com inicial maiúscula): 1 capa = gancho da história da paciente (ex.: 'Ela **não queria** mexer no nariz'), subtitulo = chamada curta que vira tarja (ex.: 'e eu tive que falar'); 2 fala = titulo com a abertura curta (ex.: 'E eu no meu dia menos sincero:') e subtitulo com a fala entre conversa, 1 a 2 frases; 3 linha do tempo = titulo com quando tudo começou (ex.: 'Novembro **2025** foi a primeira vez.'); 4 antes e depois = titulo de uma linha (ex.: '2026 o **novo** deu espaço.'); 5 resultado = titulo de 2 linhas curtíssimas (ex.: 'Resultado que **encanta.**'); 6 detalhe = titulo curto (ex.: '**Detalhes** do lábio'); 7 fechamento autoral = titulo curto em 2 linhas, rel com UMA palavra (ex.: 'arte') e subtitulo de 1 a 2 frases sobre o seu jeito de trabalhar. rel vazio nas outras. Sem promessa de resultado, sem emoji.") : "") +
     "\nResponda apenas JSON: {\"nome\":\"nome curto do projeto\",\"laminas\":[{\"tipo\":\"capa\",\"fundo\":\"escuro\",\"titulo\":\"\",\"subtitulo\":\"\",\"rel\":\"\",\"pos\":\"baixo\",\"lado\":\"esq\",\"assinatura\":true,\"logo\":false}]" + (B.legenda ? ",\"legenda\":\"\"" : "") + "}";
   try {
     var r = await cap.sample.json(prompt, { cache: false });
@@ -1986,7 +2089,7 @@ async function gerarReels() {
 function renderPng(p, s) {
   var D = DIM[p.formato], cv = document.createElement("canvas"); cv.width = D.w; cv.height = D.h;
   var ctx = cv.getContext("2d");
-  desenhaLamina(ctx, s, p, { escala: 1 });
+  desenhaLamina(ctx, s, p, { escala: 1, exportar: true });
   return new Promise(function (res, rej) { cv.toBlob(function (b) { b ? res(b) : rej(new Error("falha ao gerar imagem")); }, "image/png"); });
 }
 function nomeArq(p, i) { return (p.nome || "peca").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + String(i + 1).padStart(2, "0") + ".png"; }
@@ -2091,9 +2194,14 @@ function criaProjetoIA(inp) {
   if (!lams.length) throw new Error("sem lâminas");
   var p = novoProjeto(inp.formato === "story" ? "story" : "feed", limpaEmoji(inp.nome || "Novo projeto").slice(0, 80), lams);
   if (inp.estilo === "bold") p.estilo = "bold";
-  if ((inp.modelo === "storytelling" || inp.modelo === "processo") && p.formato === "feed") {
-    p.modelo = inp.modelo; var sq = inp.modelo === "processo" ? seqProc(p.slides.length) : seqComps(p.slides.length);
-    p.slides.forEach(function (x, i) { var keep = { tipo: x.tipo, titulo: x.titulo, subtitulo: x.subtitulo, rel: x.rel }; aplicaComp(x, sq[i]); Object.assign(x, keep); x.assinatura = PRESET_COMP[sq[i]].ass; if (inp.modelo === "storytelling" && i === 0) x.rel = x.rel || "quem é"; if (inp.modelo === "processo") { x.rel = ""; x.passos = Math.max(2, p.slides.length - 2); } });
+  if ((inp.modelo === "storytelling" || inp.modelo === "processo" || inp.modelo === "antes-depois") && p.formato === "feed") {
+    p.modelo = inp.modelo; var sq = inp.modelo === "processo" ? seqProc(p.slides.length) : inp.modelo === "antes-depois" ? seqAD(p.slides.length) : seqComps(p.slides.length);
+    p.slides.forEach(function (x, i) { var keep = { tipo: x.tipo, titulo: x.titulo, subtitulo: x.subtitulo, rel: x.rel }; aplicaComp(x, sq[i]); Object.assign(x, keep); x.assinatura = PRESET_COMP[sq[i]].ass; if (inp.modelo === "storytelling" && i === 0) x.rel = x.rel || "quem é"; if (inp.modelo === "processo") { x.rel = ""; x.passos = Math.max(2, p.slides.length - 2); }
+      if (inp.modelo === "antes-depois") {
+        if (sq[i] !== "a-autor") x.rel = "";
+        if (sq[i] === "a-fala") { x.extra = x.titulo; x.nota = x.subtitulo; x.titulo = ""; x.subtitulo = ""; }
+        if (sq[i] === "a-autor") { var pa = String(x.titulo || "").split("\n"); if (pa.length > 2) { x.extra = pa.slice(2).join("\n"); x.titulo = pa.slice(0, 2).join("\n"); } }
+      } });
   } else if (inp.modelo === "rotina" || inp.modelo === "antes-depois") {
     p.modelo = inp.modelo;
     p.slides.forEach(function (x) {
@@ -2371,9 +2479,10 @@ function atualizaToolbar() {
   rap.classList.toggle("e-texto", S.sel === "bloco" || ALVOS_TEXTO.indexOf(S.sel) >= 0);
   document.querySelectorAll("[data-alvo-btn]").forEach(function (b) {
     var id = b.dataset.alvoBtn, ok = alvoDisponivel(s, id);
-    if (id === "nota") b.hidden = !ehStory(p);
+    if (id === "nota") b.hidden = !(ehStory(p) || ehADc(p));
     if (id === "extra" || id === "fecho") b.hidden = !ehComp(p);
-    if (id === "bloco" || id === "logo") b.hidden = ehComp(p);
+    if (id === "bloco") b.hidden = ehComp(p);
+    if (id === "logo") b.hidden = ehComp(p) && !ehADc(p);
     if (id === "foto") b.hidden = ehProc(p);
     b.disabled = !ok; b.setAttribute("aria-pressed", id === S.sel ? "true" : "false");
     var st = b.querySelector(".est"); if (st) st.hidden = !(ALVOS_TEXTO.indexOf(id) >= 0 && solto(s, id));

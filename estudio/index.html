@@ -146,10 +146,13 @@
           <div class="linha" style="margin-top:6px"><button class="btn suave peq" id="f-tarja-todas" type="button">Aplicar em todas as lâminas</button></div>
           <p class="ajuda">Uma tarja por linha de texto, na cor invertida do fundo. Vale só para esta lâmina.</p></div>
         <div class="grupo" id="g-ad"><span class="rotulo">Antes e depois</span>
-          <div class="linha"><button class="btn peq suave" id="b-slot1" type="button" aria-pressed="true">Foto antes</button><button class="btn peq suave" id="b-slot2" type="button" aria-pressed="false">Foto depois</button></div>
-          <div class="linha" style="margin-top:8px"><label for="f-div" style="margin:0">Divisão</label><select id="f-div"><option value="colunas">Lado a lado</option><option value="empilhado">Empilhado</option></select></div>
-          <label class="check-linha"><input type="checkbox" id="f-rot" checked> Rótulos ANTES e DEPOIS</label>
-          <p class="ajuda">A foto selecionada é a que o arrastar, o zoom e o girar mexem. Toque numa metade para escolher.</p></div>
+          <div class="linha"><button class="btn peq suave" id="b-slot1" type="button" aria-pressed="true">Foto antes</button><button class="btn peq suave" id="b-slot2" type="button" aria-pressed="false">Foto depois</button><button class="btn peq suave" id="b-slot3" type="button" aria-pressed="false" hidden>Print 2</button></div>
+          <div class="linha" id="l-div" style="margin-top:8px"><label for="f-div" style="margin:0">Divisão</label><select id="f-div"><option value="colunas">Lado a lado</option><option value="empilhado">Empilhado</option></select></div>
+          <label class="check-linha"><input type="checkbox" id="f-rot" checked> Rótulos nas fotos</label>
+          <div id="g-ad-rot"><label for="f-rot1" id="l-rot1">Rótulo: foto antes</label><input type="text" id="f-rot1" autocomplete="off">
+          <label for="f-rot2" id="l-rot2" style="margin-top:8px">Rótulo: foto depois</label><input type="text" id="f-rot2" autocomplete="off">
+          <label for="f-rot3" id="l-rot3" style="margin-top:8px" hidden>Rótulo: print 2</label><input type="text" id="f-rot3" autocomplete="off" hidden></div>
+          <p class="ajuda">A foto selecionada é a que o arrastar, o zoom e o girar mexem. Toque numa foto da lâmina para escolher.</p></div>
         <div class="grupo" id="g-rel"><label for="f-rel">Palavra em Relationship (opcional)</label><input type="text" id="f-rel" autocomplete="off">
           <p class="ajuda">Só em algumas peças. Quando entra, é o grande destaque.</p></div>
 
