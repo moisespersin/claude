@@ -47,14 +47,20 @@
           <div class="seg" data-for="f-fundo"><button type="button" data-v="escuro">Escuro</button><button type="button" data-v="claro">Claro</button><button type="button" data-v="foto">Foto</button></div>
           <span class="rot">Tipo</span>
           <div class="seg" data-for="f-tipo"><button type="button" data-v="capa">Capa</button><button type="button" data-v="conteudo">Conteúdo</button><button type="button" data-v="fechamento">Fechamento</button></div>
+          <span class="rot">Selecionado</span>
+          <button class="chip" type="button" id="q-menos" aria-label="Diminuir">Menor</button>
+          <button class="chip" type="button" id="q-mais" aria-label="Aumentar">Maior</button>
+          <button class="chip" type="button" id="q-centro">Centralizar</button>
+          <button class="chip" type="button" id="q-auto">Automático</button>
+          <span class="rot">Atalhos</span>
           <button class="chip" type="button" id="q-lado">Trocar lado</button>
           <button class="chip" type="button" id="q-pos">Subir / descer</button>
           <button class="chip" type="button" id="q-rel">Destaque em Relationship</button>
           <button class="chip" type="button" id="q-ass">Assinatura</button>
           <button class="chip" type="button" id="q-claude">Reescrever com Claude</button>
         </div>
-        <div class="area" id="area"><div class="moldura" id="moldura"><canvas id="tela"></canvas></div></div>
-        <div class="dica" id="dica">Clique no texto para editar. Arraste o bloco para mudar de posição. Com foto de fundo, arraste a foto para enquadrar e use a rolagem para ampliar.</div>
+        <div class="area" id="area"><div class="moldura" id="moldura"><canvas id="tela" tabindex="0" aria-label="Lâmina: arraste o texto para mover, use a alça para mudar o tamanho"></canvas></div></div>
+        <div class="dica" id="dica">Clique no texto para editar. Arraste o texto ou o logo para mover, puxe a alça redonda para mudar o tamanho (setas e + / - também funcionam). Fora do texto, arraste a foto para enquadrar e use a rolagem para ampliar.</div>
       </section>
 
       <!-- projetos (carrosséis / stories) -->
@@ -92,6 +98,10 @@
         <div class="grupo"><label for="f-rel">Palavra em Relationship (opcional)</label><input type="text" id="f-rel" autocomplete="off">
           <p class="ajuda">Só em algumas peças. Quando entra, é o grande destaque.</p></div>
 
+        <div class="grupo"><label for="f-tam">Tamanho do texto</label><input type="range" id="f-tam" min="30" max="300" step="1" value="100">
+          <label for="f-ltam" style="margin-top:8px">Tamanho do logo</label><input type="range" id="f-ltam" min="30" max="300" step="1" value="100">
+          <button class="btn peq suave" id="b-auto" type="button" style="margin-top:8px">Voltar ao automático</button>
+          <p class="ajuda">Também dá para arrastar o texto ou o logo na lâmina e puxar a alça redonda do canto. Setas movem, + e - mudam o tamanho.</p></div>
         <div class="grupo"><span class="rotulo">Posição do bloco</span>
           <div class="grade-pos" id="grade-pos"></div></div>
 

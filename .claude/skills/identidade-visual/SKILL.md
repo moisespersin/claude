@@ -225,3 +225,5 @@ Quando o usuário definir cada item, registrar aqui neste arquivo.
 - Funções: editor de carrosséis e stories (canvas, mesmas regras da identidade), conferência automática (emoji, @ só capa/fechamento, etc.), textos e legendas, banco de fotos (upload direto), chat lateral com o Claude (ferramentas criarCarrossel, definirLamina, adicionarLamina, removerLamina, salvarTexto), exportação PNG e zip.
 - Tratamento de cor completo das fotos principais continua sendo feito no Claude Code. Para mudar o estúdio: editar `estudio/` e republicar o artifact.
 - Visual da interface do studio (decisão do usuário): acolhedor, cantos arredondados, muitos botões interativos (segmentados, chips, ações rápidas). Vale só para a interface; as PEÇAS (carrosséis/stories) continuam com cantos retos, sem sombras.
+- Interface do studio: SOMENTE variações de cinza (sem nude, sem marrom). Alertas em vermelho escuro discreto.
+- Edição direta nas lâminas: clicar no texto/logo seleciona; arrastar move livremente (com encaixe nas margens e centro); alça redonda no canto muda o tamanho; setas movem, + e - redimensionam; "Automático" volta à posição calculada.

@@ -9,8 +9,8 @@
   color-scheme:light;
   --g900:#1F2228; --g700:#454953; --g500:#9198A0; --g300:#C7CDD3; --g100:#EDF0F0;
   --bg:#EDF0F0; --painel:#F6F7F7; --superficie:#FFFFFF00; --texto:#1F2228; --texto-2:#454953; --texto-3:#6B7279;
-  --borda:#C7CDD3; --acento:#1F2228; --acento-texto:#EDF0F0; --aviso:#8A5A2B; --erro:#9A3B34; --ok:#3F6A55;
-  --nude:#D9D0C1;
+  --borda:#C7CDD3; --acento:#1F2228; --acento-texto:#EDF0F0; --aviso:#9A3B34; --erro:#9A3B34; --ok:#3F6A55;
+  
   --fonte:"Manrope",system-ui,sans-serif;
   --r:2px;
 }
@@ -147,7 +147,7 @@ textarea{resize:vertical;line-height:1.35}
 #v-projetos.ativa,#v-textos.ativa,#v-fotos.ativa{flex:1;min-height:0}
 
 /* ===== persin studio: visual acolhedor, cantos arredondados (só na interface; as peças seguem com cantos retos) ===== */
-:root{--r:12px;--r-g:18px;--nude-suave:#EFEAE0;--bg:#EEF0EF;--painel:#F8F8F6}
+:root{--r:12px;--r-g:18px;--cinza-suave:#E3E6E7;--bg:#EEF0EF;--painel:#F6F7F7}
 body{background:var(--bg)}
 .topo{background:var(--g900);border-radius:0 0 var(--r-g) var(--r-g);margin:0 10px;padding:0 18px}
 .marca{font-size:18px;font-weight:400;letter-spacing:-.02em}
@@ -164,18 +164,18 @@ body{background:var(--bg)}
 .mini canvas{border-radius:calc(var(--r) - 4px)}
 .mini .n,.mini .aviso{border-radius:999px;padding:1px 7px}
 .tira .mais{border-radius:var(--r);padding:12px 0;transition:background .15s}
-.tira .mais:hover{background:var(--nude-suave)}
+.tira .mais:hover{background:var(--cinza-suave)}
 .btn{border-radius:999px;padding:8px 16px;transition:background .15s,transform .1s,box-shadow .15s}
 .btn:active{transform:scale(.97)}
 .btn.peq{padding:5px 12px}
-.btn:hover{background:var(--nude-suave)}
+.btn:hover{background:var(--cinza-suave)}
 .btn.cheio:hover{background:var(--g700)}
 select,input[type=text],input[type=number],textarea{border-radius:var(--r);padding:9px 12px;transition:border-color .15s}
 select:hover,input[type=text]:hover,textarea:hover{border-color:var(--g500)}
 .barra{padding:12px 16px;gap:10px;border-bottom:1px solid var(--borda)}
 .barra input.nome{border-radius:var(--r)}
 .moldura{border-radius:6px;overflow:hidden;outline:0;box-shadow:0 0 0 1px var(--borda)}
-.dica{border-top:1px solid var(--borda);background:var(--nude-suave);color:var(--texto-2)}
+.dica{border-top:1px solid var(--borda);background:var(--cinza-suave);color:var(--texto-2)}
 .cartao,.foto,.item-texto,.alertas li,.msg,.sel-foto .caixa{border-radius:var(--r)}
 .cartao{padding:12px;transition:transform .15s,border-color .15s}
 .cartao:hover,.foto:hover{transform:translateY(-3px);border-color:var(--g500)}
@@ -183,15 +183,15 @@ select:hover,input[type=text]:hover,textarea:hover{border-color:var(--g500)}
 .msg.eu{border-bottom-right-radius:4px;border-radius:16px 16px 4px 16px}
 .msg.ia{border-radius:16px 16px 16px 4px}
 .sugestoes button,.filtros button{border-radius:999px;padding:6px 12px;transition:background .15s}
-.sugestoes button:hover,.filtros button:hover{background:var(--nude-suave)}
+.sugestoes button:hover,.filtros button:hover{background:var(--cinza-suave)}
 .grade-pos{border-radius:var(--r);gap:5px;padding:5px;width:120px}
 .grade-pos button{border-radius:8px;transition:background .15s}
-.grade-pos button:hover{background:var(--nude-suave)}
+.grade-pos button:hover{background:var(--cinza-suave)}
 .toast{border-radius:999px;padding:10px 18px}
 .lateral-abas button{border-radius:0}
-.vazio{border-radius:var(--r-g);background:var(--nude-suave);border-color:var(--g300)}
+.vazio{border-radius:var(--r-g);background:var(--cinza-suave);border-color:var(--g300)}
 .oculto-sel{display:none}
-.rapidas{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--borda);background:var(--nude-suave)}
+.rapidas{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--borda);background:var(--cinza-suave)}
 .rapidas .rot{font-size:12px;font-weight:700;color:var(--texto-2);margin-left:6px}
 .rapidas .rot:first-child{margin-left:0}
 .seg{display:inline-flex;background:#fff;border:1px solid var(--borda);border-radius:999px;padding:3px}
@@ -204,3 +204,5 @@ select:hover,input[type=text]:hover,textarea:hover{border-color:var(--g500)}
 .chip[aria-pressed="true"]{background:var(--g900);color:var(--g100);border-color:var(--g900)}
 .saudacao{background:#fff;border:1px solid var(--borda);border-radius:var(--r-g);padding:16px 18px;margin-bottom:18px}
 @media (max-width:980px){.corpo{padding:8px}}
+
+#tela:focus-visible{outline:2px solid var(--g500);outline-offset:3px}
