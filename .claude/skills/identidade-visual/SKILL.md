@@ -116,6 +116,9 @@ Observado nos prints do perfil. **Itens marcados (?) aguardam confirmação do u
 - Se uma foto tiver cores fortes difíceis de neutralizar sem estragar a pele (ex.: roupa laranja, cenário colorido), mostrar a prévia e perguntar.
 - **Método aprovado:** suave nas pessoas, mais forte no ambiente/cenário. Script reutilizável em `ferramentas/tratamento_cor.py` (3º argumento = força no ambiente, 0–1). Exemplo: `assets/referencia/tratamento-cor-exemplo.png` (nota: o exemplo usa foto já tratada pelo usuário; em foto bruta o efeito será mais visível).
 - **Feedback da rodada de teste (10 fotos):** lábios e pele NÃO podem perder a cor (principal do trabalho do usuário); pele só com ajuste mínimo/suave; madeira e paredes quentes predominantes DEVEM esfriar (parâmetros `quente_amb`, `restringir_rosto` do script); fotos 3, 5, 6, 8 e 10 da rodada 2 foram as preferidas (referência de intensidade).
+- **REGRA ABSOLUTA: nunca deixar halo, contorno difuso, bloco/retângulo ou mancha na imagem tratada.** Se não der para tratar sem artefato, não tratar (manter original) e avisar.
+- **Método aprovado para recolorir fundo liso predominante** (parede, madeira, cortina): `ferramentas/recolor_semente.py`. Avaliar a imagem, escolher uma semente no fundo, recortar as pessoas com GrabCut (`pessoas=[caixas]`) e recolorir por faixa de cor (preserva luz/sombra, croma ~30%, tom cinza frio da paleta), com bordas coladas na imagem (guided filter). Exemplos em `assets/referencia/` (07 parede bege -> cinza; 01 madeira -> grafite-taupe). Nunca proteger com retângulos nem elipses (geram bloco/halo).
+- Fotos sem fundo liso predominante (close-ups de pele/lábios, fundos desfocados ou mistos): manter a cor original, no máximo ajuste global muito leve; nunca descolorir pele/lábios/cabelo.
 - Nudes (`#D9D0C1`, `#BFA893`) podem aparecer como tom de apoio de imagem (ex.: tom quente leve nas luzes), nunca em texto.
 
 ## Prompts de imagem (o usuário gera em outra plataforma)
