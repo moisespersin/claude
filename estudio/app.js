@@ -525,6 +525,12 @@ function atualizaPainel() {
     b.setAttribute("aria-pressed", b.dataset.pos === s.pos && b.dataset.lado === s.lado ? "true" : "false");
   });
   $("sel-estilo").value = p.estilo;
+  document.querySelectorAll(".seg").forEach(function (g) {
+    var v = $(g.dataset.for).value;
+    g.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.v === v ? "true" : "false"); });
+  });
+  $("q-rel").setAttribute("aria-pressed", s.rel && s.rel.trim() ? "true" : "false");
+  $("q-ass").setAttribute("aria-pressed", s.assinatura ? "true" : "false");
   $("nome-projeto").value = document.activeElement === $("nome-projeto") ? $("nome-projeto").value : p.nome;
 }
 function pintaAlertas() {
@@ -1030,14 +1036,35 @@ function ligaGeral() {
   $("b-enquadrar").addEventListener("click", enquadrarComClaude);
   $("form-chat").addEventListener("submit", function (e) { e.preventDefault(); var v = $("entrada").value; $("entrada").value = ""; enviarChat(v); });
   $("entrada").addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("form-chat").requestSubmit(); } });
-  ligaCampos(); montaGradePos(); montaSugestoes();
+  ligaCampos(); montaGradePos(); montaSugestoes(); ligaRapidas();
+}
+function ligaRapidas() {
+  document.querySelectorAll(".seg").forEach(function (g) {
+    g.querySelectorAll("button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var sel = $(g.dataset.for); sel.value = b.dataset.v; sel.dispatchEvent(new Event("change"));
+      });
+    });
+  });
+  $("q-lado").addEventListener("click", function () { var s = lamina(); s.lado = s.lado === "esq" ? "dir" : "esq"; atualizaPainel(); pedeRedesenho(); toqueProjeto(); });
+  $("q-pos").addEventListener("click", function () { var s = lamina(); s.pos = POS[(POS.indexOf(s.pos) + 1) % 3]; atualizaPainel(); pedeRedesenho(); toqueProjeto(); });
+  $("q-rel").addEventListener("click", function () {
+    var s = lamina();
+    if (s.rel && s.rel.trim()) s.rel = ""; else { s.rel = "singular"; toast("Palavra de destaque criada. Troque no painel Lâmina."); }
+    atualizaPainel(); pedeRedesenho(); toqueProjeto();
+  });
+  $("q-ass").addEventListener("click", function () { var s = lamina(); s.assinatura = !s.assinatura; atualizaPainel(); pedeRedesenho(); toqueProjeto(); });
+  $("q-claude").addEventListener("click", function () {
+    var s = lamina(), p = atual();
+    pedeAoClaude("Reescreva o texto da lâmina " + (S.idx + 1) + " do projeto aberto com outra abordagem, no meu tom de voz, e aplique com definirLamina. Texto atual: " + s.titulo + " / " + s.subtitulo);
+  });
 }
 function carregaLogos() {
   ["branco", "preto"].forEach(function (k) { var im = new Image(); im.onload = function () { pedeRedesenho(); }; im.src = "img/logo-" + k + ".png"; logos[k] = im; });
 }
 async function main() {
   ligaGeral(); carregaLogos();
-  addMsg("sis", "Fale comigo para construirmos juntos. Eu monto no editor; você ajusta clicando.");
+  addMsg("sis", "Oi, Moisés. Fale comigo para construirmos juntos: eu monto no editor e você ajusta clicando.");
   // fontes antes do primeiro desenho
   try {
     await Promise.all([document.fonts.load("400 40px Manrope"), document.fonts.load("700 40px Manrope"), document.fonts.load("400 60px Relationship")]);

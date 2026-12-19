@@ -219,8 +219,9 @@ Folha de referência: `assets/referencia/modelos-folha.png`.
 
 Quando o usuário definir cada item, registrar aqui neste arquivo.
 
-## Estúdio de conteúdos (página no Claude)
+## persin studio (página no Claude)
 
-- Artifact privado "Estúdio de conteúdos": https://claude.ai/artifact/Vdtc4sN6kb8YpnXgmcxjPF (slug e7e675ee-0796-443c-a485-1a86d5cc01fa). Código-fonte em `estudio/` (index.html, app.css, app.js).
+- Artifact privado "persin studio" (nome sem acento): https://claude.ai/artifact/Vdtc4sN6kb8YpnXgmcxjPF (slug e7e675ee-0796-443c-a485-1a86d5cc01fa). Código-fonte em `estudio/` (index.html, app.css, app.js).
 - Funções: editor de carrosséis e stories (canvas, mesmas regras da identidade), conferência automática (emoji, @ só capa/fechamento, etc.), textos e legendas, banco de fotos (upload direto), chat lateral com o Claude (ferramentas criarCarrossel, definirLamina, adicionarLamina, removerLamina, salvarTexto), exportação PNG e zip.
 - Tratamento de cor completo das fotos principais continua sendo feito no Claude Code. Para mudar o estúdio: editar `estudio/` e republicar o artifact.
+- Visual da interface do studio (decisão do usuário): acolhedor, cantos arredondados, muitos botões interativos (segmentados, chips, ações rápidas). Vale só para a interface; as PEÇAS (carrosséis/stories) continuam com cantos retos, sem sombras.

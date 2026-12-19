@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Estúdio de conteúdos</title>
-<meta name="claude:search" content="Estúdio de conteúdos do Moisés Persin: editor de carrosséis e stories na identidade visual, textos e legendas no tom de voz, banco de fotos e chat com o Claude.">
+<title>persin studio</title>
+<meta name="claude:search" content="persin studio, o estúdio de conteúdos do Moisés Persin: editor de carrosséis e stories na identidade visual, textos e legendas no tom de voz, banco de fotos e chat com o Claude.">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 <div id="app">
   <header class="topo">
-    <div class="marca"><b>@</b>moises<b>persin</b> &nbsp;estúdio</div>
+    <div class="marca">persin <b>studio</b></div>
     <nav class="abas" role="tablist" aria-label="Seções">
       <button class="aba" role="tab" data-sec="carrosseis" aria-selected="true">Carrosséis</button>
       <button class="aba" role="tab" data-sec="stories" aria-selected="false">Stories e reels</button>
@@ -42,6 +42,17 @@
           <button class="btn" id="exp-um">Baixar esta lâmina</button>
           <button class="btn cheio" id="exp-todas">Baixar todas (zip)</button>
         </div>
+        <div class="rapidas" id="rapidas" aria-label="Ações rápidas">
+          <span class="rot">Fundo</span>
+          <div class="seg" data-for="f-fundo"><button type="button" data-v="escuro">Escuro</button><button type="button" data-v="claro">Claro</button><button type="button" data-v="foto">Foto</button></div>
+          <span class="rot">Tipo</span>
+          <div class="seg" data-for="f-tipo"><button type="button" data-v="capa">Capa</button><button type="button" data-v="conteudo">Conteúdo</button><button type="button" data-v="fechamento">Fechamento</button></div>
+          <button class="chip" type="button" id="q-lado">Trocar lado</button>
+          <button class="chip" type="button" id="q-pos">Subir / descer</button>
+          <button class="chip" type="button" id="q-rel">Destaque em Relationship</button>
+          <button class="chip" type="button" id="q-ass">Assinatura</button>
+          <button class="chip" type="button" id="q-claude">Reescrever com Claude</button>
+        </div>
         <div class="area" id="area"><div class="moldura" id="moldura"><canvas id="tela"></canvas></div></div>
         <div class="dica" id="dica">Clique no texto para editar. Arraste o bloco para mudar de posição. Com foto de fundo, arraste a foto para enquadrar e use a rolagem para ampliar.</div>
       </section>
@@ -69,9 +80,9 @@
 
       <div class="lat-vista" id="lat-lamina">
         <div class="grupo"><label for="f-tipo">Tipo</label>
-          <select id="f-tipo"><option value="capa">Capa</option><option value="conteudo">Conteúdo</option><option value="fechamento">Fechamento</option></select></div>
+          <select id="f-tipo" class="oculto-sel"><option value="capa">Capa</option><option value="conteudo">Conteúdo</option><option value="fechamento">Fechamento</option></select></div>
         <div class="grupo"><label for="f-fundo">Fundo</label>
-          <select id="f-fundo"><option value="escuro">Cinza escuro</option><option value="claro">Cinza claro</option><option value="foto">Foto</option></select></div>
+          <select id="f-fundo" class="oculto-sel"><option value="escuro">Cinza escuro</option><option value="claro">Cinza claro</option><option value="foto">Foto</option></select></div>
 
         <div class="grupo"><label for="f-titulo">Título</label>
           <textarea id="f-titulo" rows="3"></textarea>
