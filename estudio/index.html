@@ -81,6 +81,9 @@
               <button class="chip" type="button" id="q-ass" title="Liga ou desliga @moisespersin (só capa e fechamento)" ><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M15.5 12v1.6a2.5 2.5 0 0 0 5 0V12a8.5 8.5 0 1 0-3.4 6.8"/></svg><span class="tx">Assinatura</span></button>
               <button class="chip" type="button" id="q-logo" title="Liga ou desliga a assinatura vertical" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c3-1 4-7 6-7s-1 7 1 7 3-4 4-4 1.5 3 4 3"/></svg><span class="tx">Logo</span></button>
             </div></div>
+            <div class="tg tg-esf so-esfq"><span class="tg-rot">Esfumado</span>
+              <div class="seg" data-for="f-esf-modo" role="group" aria-label="Esfumado atrás do texto"><button type="button" data-v="off" title="Sem esfumado">Não</button><button type="button" data-v="auto" title="Só entra quando falta contraste">Auto</button><button type="button" data-v="manual" title="Sempre, com a intensidade da aba Lâmina">Sim</button></div>
+            </div>
             <div class="tg"><span class="tg-rot">Bloco</span><div class="chips">
               <button class="chip" type="button" id="q-lado" title="Muda o bloco de lado" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg><span class="tx">Lado</span></button>
               <button class="chip" type="button" id="q-pos" title="Percorre topo, centro e base" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l4-4 4 4M8 16l4 4 4-4M12 4v16"/></svg><span class="tx">Subir/descer</span></button>
@@ -173,10 +176,12 @@
         <div class="grupo"><span class="rotulo">Posição do bloco</span>
           <div class="grade-pos" id="grade-pos"></div></div>
 
-        <div class="grupo"><label for="f-esf">Esfumado atrás do texto</label>
-          <div class="linha"><select id="f-esf-modo"><option value="auto">Automático</option><option value="manual">Manual</option><option value="off">Sem esfumado</option></select>
-          <input type="range" id="f-esf" min="0" max="40" step="1" value="20"></div>
-          <p class="ajuda">Só aparece com foto. Preto, leve, local, no máximo 40%.</p></div>
+        <div class="grupo"><span class="rotulo">Esfumado atrás do texto</span>
+          <div class="seg-mini seg-esf" id="seg-esf" role="group" aria-label="Esfumado atrás do texto"><button type="button" data-esf="off">Não</button><button type="button" data-esf="auto">Auto</button><button type="button" data-esf="manual">Sim</button></div>
+          <select id="f-esf-modo" hidden><option value="auto">Automático</option><option value="manual">Manual</option><option value="off">Sem esfumado</option></select>
+          <div class="linha" id="esf-linha" style="display:none"><label for="f-esf" class="mini-rot">Intensidade</label><input type="range" id="f-esf" min="0" max="40" step="1" value="20"></div>
+          <p class="ajuda" id="esf-estado">Auto: só entra quando falta contraste.</p>
+          <p class="ajuda">Só com foto. Elíptico e suave, só atrás do título e do subtítulo, sem aparecer.</p></div>
 
         <div class="grupo checks">
           <label><input type="checkbox" id="f-ass"> Assinatura @moisespersin (só capa e fechamento)</label>

@@ -623,7 +623,10 @@ function desenhaFoto(ctx, im, f, W, H) {
   }
   ctx.save(); pos(0, 0); ctx.drawImage(im, 0, 0, G.dw, G.dh); ctx.restore();
 }
-function p95Luma(ctx, r) {
+function lumaHex(h) { var m = /^#?([0-9a-f]{6})$/i.exec(String(h || "")); if (!m) return 1; var n = parseInt(m[1], 16); function lin(c) { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); } return 0.2126 * lin(n >> 16 & 255) + 0.7152 * lin(n >> 8 & 255) + 0.0722 * lin(n & 255); }
+function pintaEsf(s) { document.querySelectorAll("#seg-esf button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.esf === (s.esfModo || "auto"))); }); var r = $("esf-linha"); if (r) r.style.display = s.esfModo === "manual" ? "" : "none"; }
+function estadoEsf(s, L) { var el = $("esf-estado"); if (!el || !L) return; var tx = s.esfModo === "off" ? "Sem esfumado nesta lâmina." : s.esfModo === "manual" ? "Esfumado fixo, na intensidade escolhida." : (L.esfAlpha > 0.01 ? "Automático: esta foto pediu um esfumado leve (" + Math.round(L.esfAlpha * 100) + "%) para dar contraste." : "Automático: o contraste já está bom, sem esfumado."); if (el.textContent !== tx) el.textContent = tx; }
+function p95Luma(ctx, r, q) {
   try {
     var m = ctx.getTransform(), sc = m.a || 1;
     var x = Math.max(0, Math.round(r.x * sc)), y = Math.max(0, Math.round(r.y * sc));
@@ -634,7 +637,7 @@ function p95Luma(ctx, r) {
     function lin(c) { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
     for (var i = 0; i < d.length; i += passo) vals.push(0.2126 * lin(d[i]) + 0.7152 * lin(d[i + 1]) + 0.0722 * lin(d[i + 2]));
     vals.sort(function (a, b) { return a - b; });
-    return vals[Math.floor(vals.length * 0.95)] || 0;
+    return vals[Math.floor(vals.length * (q || 0.95))] || 0;
   } catch (e) { return null; }
 }
 function desenhaLamina(ctx, s, p, opts) {
@@ -691,24 +694,28 @@ function desenhaLamina(ctx, s, p, opts) {
     U = achou ? { x: bx0, y: by0, w: bx1 - bx0, h: by1 - by0 } : { x: 0, y: 0, w: 0, h: 0 };
     if (compDe(s) === "quadro" && achou) { ctx.fillStyle = COR.g900; ctx.fillRect(Math.round(U.x - 80), Math.round(U.y - 80), Math.round(U.w + 160), Math.round(U.h + 160)); L.quadro = { x: U.x - 80, y: U.y - 80, w: U.w + 160, h: U.h + 160 }; }
   }
-  if ((s.fundo === "foto" || ehStory(p)) && temFoto && s.esfModo !== "off" && U.w > 0) {
+  var UE = (function () { var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, ok = false; L.items.forEach(function (it) { if (it.id !== "titulo" && it.id !== "subtitulo") return; ok = true; x0 = Math.min(x0, it.rect.x); y0 = Math.min(y0, it.rect.y); x1 = Math.max(x1, it.rect.x + it.rect.w); y1 = Math.max(y1, it.rect.y + it.rect.h); }); return ok ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : { x: 0, y: 0, w: 0, h: 0 }; })();
+  if ((s.fundo === "foto" || ehStory(p)) && temFoto && s.esfModo !== "off" && UE.w > 0) {
     if (s.esfModo === "manual") esfAlpha = Math.min(0.4, Math.max(0, s.esf));
     else {
-      var pad = 60;
-      var p95 = p95Luma(ctx, { x: U.x - pad, y: U.y - pad, w: U.w + pad * 2, h: U.h + pad * 2 });
-      if (p95 == null) esfAlpha = 0.3;
-      else if (p95 > 0.154) esfAlpha = Math.min(0.4, (1 - 0.154 / p95) * 1.15);
+      // só quando falta contraste: texto claro sobre área clara (fundo medido no próprio retângulo do texto)
+      var lt = lumaHex(corDe(s, "titulo", c.texto));
+      if (lt > 0.45) {
+        var q = p95Luma(ctx, { x: UE.x - 8, y: UE.y - 8, w: UE.w + 16, h: UE.h + 16 }, 0.8);
+        var lim = (lt + 0.05) / 3.2 - 0.05; // contraste mínimo de texto grande
+        if (q == null) esfAlpha = 0.25;
+        else if (q > lim) esfAlpha = Math.min(0.4, (1 - lim / q) * 1.1);
+      }
     }
   }
   L.esfAlpha = esfAlpha;
   if (esfAlpha > 0.01) {
-    var cx = U.x + U.w / 2, cy = U.y + U.h / 2, rx = U.w * 0.8 + 55, ry = U.h * 0.9 + 55;
+    // elíptico, espaçado e invisível: só melhora o contraste do título e do subtítulo, sem borda perceptível
+    var cx = UE.x + UE.w / 2, cy = UE.y + UE.h / 2, rx = UE.w * 0.8 + 55, ry = UE.h * 0.9 + 55;
     ctx.save();
     ctx.translate(cx, cy); ctx.scale(rx, ry);
     var g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-    g.addColorStop(0, "rgba(0,0,0," + esfAlpha + ")");
-    g.addColorStop(0.55, "rgba(0,0,0," + (esfAlpha * 0.6) + ")");
-    g.addColorStop(1, "rgba(0,0,0,0)");
+    for (var gi = 0; gi <= 12; gi++) { var gt = gi / 12, ga = esfAlpha * Math.pow(1 - gt * gt, 2.2); g.addColorStop(gt, "rgba(0,0,0," + ga.toFixed(4) + ")"); }
     ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2);
     ctx.restore();
   }
@@ -923,6 +930,7 @@ function redesenha() {
   var p = atual(), s = lamina(); if (!p || !s || !tela) return;
   if (!ehSecaoPeca(S.secao)) return;
   ultimoL = desenhaLamina(tctx, s, p, { escala: ultimaEscala, guias: S.guias, selecao: true, sel: S.sel, snap: drag && drag.snap, alcaF: alcaF() });
+  estadoEsf(s, ultimoL);
   pintaMinis(); pintaAlertas();
 }
 var redesenhaAgendado = false;
@@ -1258,7 +1266,7 @@ function atualizaPainel() {
   $("f-ass").checked = !!s.assinatura; $("f-logo").checked = !!s.logo;
   $("g-foto").style.display = s.fundo === "foto" ? "" : "none";
   var fz = fotoDe(s, p); $("f-zoom").value = fz && fz.zoom ? fz.zoom : 100;
-  $("f-esf").disabled = s.esfModo !== "manual";
+  $("f-esf").disabled = s.esfModo !== "manual"; pintaEsf(s);
   set("f-align", s.align || "esq"); set("f-valign", s.valign || "topo");
   if (ultimoL && document.activeElement !== $("f-bw")) $("f-bw").value = Math.round(ultimoL.w / DIM[p.formato].w * 100);
   if (ultimoL && document.activeElement !== $("f-bh")) $("f-bh").value = Math.round(ultimoL.h / DIM[p.formato].h * 100);
@@ -1363,7 +1371,8 @@ function ligaCampos() {
   ao("f-titulo", function (s, el) { s.titulo = el.value; });
   ao("f-sub", function (s, el) { s.subtitulo = el.value; });
   ao("f-rel", function (s, el) { s.rel = el.value; });
-  ao("f-esf-modo", function (s, el) { s.esfModo = el.value; $("f-esf").disabled = el.value !== "manual"; }, "change");
+  ao("f-esf-modo", function (s, el) { s.esfModo = el.value; $("f-esf").disabled = el.value !== "manual"; pintaEsf(s); }, "change");
+  document.querySelectorAll("#seg-esf button").forEach(function (b) { b.addEventListener("click", function () { var el = $("f-esf-modo"); el.value = b.dataset.esf; el.dispatchEvent(new Event("change", { bubbles: true })); }); });
   ao("f-esf", function (s, el) { s.esf = Number(el.value) / 100; });
   ao("f-ass", function (s, el) { s.assinatura = el.checked; }, "change");
   ao("f-logo", function (s, el) { s.logo = el.checked; }, "change");

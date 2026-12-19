@@ -694,3 +694,8 @@ input[type=range]{accent-color:var(--g700)}
 .ico-hist:disabled{opacity:.35;cursor:default}
 .ico-hist svg{width:20px!important;height:20px!important;flex:none;display:block}
 @media (max-width:900px){.ico-hist{width:44px;height:40px}}
+.seg-esf{margin:4px 0 2px}
+.seg-esf button{padding:5px 14px;font-size:12.5px}
+#esf-linha{gap:10px;align-items:center;margin-top:6px}
+#esf-linha .mini-rot{font-size:12px;color:var(--g700);margin:0}
+@media (max-width:900px){.seg-esf button{padding:8px 18px;font-size:14px}}
