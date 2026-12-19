@@ -59,12 +59,24 @@ Arquivos em `assets/fonts/` (CSS pronto: `assets/fonts/fonts.css`). Sempre embut
   - Números e pontuação não existem na Reduced; se forem inevitáveis, usar a Plus apenas nesses caracteres (e, sempre que possível, evitá-los em texto manuscrito).
   - No CSS isso é automático com a pilha `font-family:"Biro Script Reduced","Biro Script Plus"` (classe `.manuscrito`): cada caractere usa a Reduced e só cai na Plus se não existir nela. Em outros formatos (PPTX, imagem, vídeo), fazer a troca caractere a caractere manualmente, mantendo o tamanho e a linha de base iguais para a letra trocada não "pular".
 
+## Referência aprovada
+
+O usuário **aprovou** o teste em `assets/referencia/teste-aprovado.html` (imagem: `teste-aprovado.png`). Em caso de dúvida de estilo, reproduzir o que aparece ali. O que foi aprovado:
+- Título grande em Manrope com **contraste de pesos extremos** (ExtraLight 200 + ExtraBold 800 na mesma peça), tracking levemente negativo e entrelinha justa (~1.0).
+- Corpo em Manrope Regular (400), entrelinha ~1.5, cor `#C7CDD3` sobre fundo escuro e `#454953` sobre claro.
+- Legendas/rótulos pequenos: Manrope SemiBold, caixa alta, espaçamento de letras amplo (~0.2em), cor `#9198A0`.
+- Detalhe em Relationship, tamanho grande, em nude `#BFA893`, uma vez por peça.
+- Linha fina nude (120px × 2px) como separador.
+- Cartões retos, sem sombra, só em tons de cinza; nude em no máximo uma palavra/elemento.
+- Alternância de seções escuras (`#1F2228`, `#454953`) e claras (`#EDF0F0`).
+- Margens generosas (~110px em 1600px de largura), muito respiro.
+
 ## Pendente de definir (perguntar ao usuário antes de assumir)
 
 - Logo e regras de uso
 - Estilo de imagens/fotografia
-- Tom de voz e estilo geral (minimalista? sóbrio? etc.)
-- Espaçamentos, cantos (retos/arredondados), grid
-- Escala tipográfica (tamanhos) e pesos exatos de título/corpo
+- Tom de voz
+- Cantos (por ora: retos) e grid
+- Escala de tamanhos por formato (slide, story, post, web)
 
 Quando o usuário definir cada item, registrar aqui neste arquivo.
