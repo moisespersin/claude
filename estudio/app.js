@@ -61,11 +61,11 @@ function setStatus(t) { $("status").textContent = t; }
 // ---------- modelos de carrossel (estilos) ----------
 var MODELOS = [["padrao", "Padrão"], ["rotina", "Rotina"], ["antes-depois", "Antes e depois"], ["processo", "Processo"], ["storytelling", "Storytelling"]];
 var MODELO_DESC = {
-  processo: "Processo (passo a passo, ensinando): capa com os passos numerados, um passo por lâmina (texto puro com tarjas ou diagrama + Como fazer / Erro comum) e fechamento com a pergunta.",
-  storytelling: "Storytelling (quem é): uma ideia por lâmina, cada uma com uma composição, Relationship liberada, granulação leve.",
-  padrao: "O carrossel de sempre: título em Manrope, destaque em Bold, Relationship quando pedir.",
-  rotina: "Rotina e bastidores: uma foto por momento, título curto e o texto de apoio em tarjas, uma por linha. Sem Relationship.",
-  "antes-depois": "Antes e depois (caso contado): capa com o gancho, fala em caixa, linha do tempo com prints, antes e depois empilhado, tela dividida, resultado, detalhe e fechamento autoral. Cada lâmina escolhe a sua composição."
+  processo: "Passo a passo: capa com os passos, um passo por lâmina e pergunta no final.",
+  storytelling: "Quem é: uma ideia por lâmina, cada uma com sua composição.",
+  padrao: "O carrossel de sempre: título em Manrope e destaque em Bold.",
+  rotina: "Bastidores: uma foto por momento, título curto e apoio em tarjas.",
+  "antes-depois": "Caso contado: a história da paciente, com tela dividida sempre."
 };
 function modeloDe(p) { return (p && p.modelo) || "padrao"; }
 function ehAD(p) { return modeloDe(p) === "antes-depois"; }
@@ -624,8 +624,19 @@ function desenhaFoto(ctx, im, f, W, H) {
   ctx.save(); pos(0, 0); ctx.drawImage(im, 0, 0, G.dw, G.dh); ctx.restore();
 }
 function lumaHex(h) { var m = /^#?([0-9a-f]{6})$/i.exec(String(h || "")); if (!m) return 1; var n = parseInt(m[1], 16); function lin(c) { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); } return 0.2126 * lin(n >> 16 & 255) + 0.7152 * lin(n >> 8 & 255) + 0.0722 * lin(n & 255); }
-function pintaEsf(s) { document.querySelectorAll("#seg-esf button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.esf === (s.esfModo || "auto"))); }); var r = $("esf-linha"); if (r) r.style.display = s.esfModo === "manual" ? "" : "none"; }
-function estadoEsf(s, L) { var el = $("esf-estado"); if (!el || !L) return; var tx = s.esfModo === "off" ? "Sem esfumado nesta lâmina." : s.esfModo === "manual" ? "Esfumado fixo, na intensidade escolhida." : (L.esfAlpha > 0.01 ? "Automático: esta foto pediu um esfumado leve (" + Math.round(L.esfAlpha * 100) + "%) para dar contraste." : "Automático: o contraste já está bom, sem esfumado."); if (el.textContent !== tx) el.textContent = tx; }
+var ESF_PAD = { esfL: 100, esfA: 100, esfS: 50, esfX: 0, esfY: 0 };
+function vEsf(s, k) { return s[k] != null ? Number(s[k]) : ESF_PAD[k]; }
+function geoEsf(s, UE) {
+  return { cx: UE.x + UE.w / 2 + vEsf(s, "esfX"), cy: UE.y + UE.h / 2 + vEsf(s, "esfY"),
+    rx: Math.max(30, (UE.w * 0.8 + 55) * vEsf(s, "esfL") / 100), ry: Math.max(30, (UE.h * 0.9 + 55) * vEsf(s, "esfA") / 100),
+    pexp: 3.6 - vEsf(s, "esfS") / 100 * 2.8 };
+}
+var guiaEsfT = null;
+function mostraGuiaEsf() { S.esfGuiaAte = Date.now() + 1400; clearTimeout(guiaEsfT); guiaEsfT = setTimeout(pedeRedesenho, 1450); pedeRedesenho(); }
+function pintaEsf(s) { document.querySelectorAll("#seg-esf button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.esf === (s.esfModo || "auto"))); }); var r = $("esf-ajustes"); if (r) r.hidden = s.esfModo === "off"; var q = $("q-esf-aj"); if (q) q.hidden = s.esfModo === "off";
+  ["esfL", "esfA", "esfS", "esfX", "esfY"].forEach(function (k) { var el = $("f-" + k); if (el && document.activeElement !== el) el.value = vEsf(s, k); var o = $("o-" + k); if (o) o.textContent = fmtEsf(k, vEsf(s, k)); }); }
+function fmtEsf(k, v) { return k === "esfX" || k === "esfY" ? (v > 0 ? "+" : "") + Math.round(v) : Math.round(v) + "%"; }
+function estadoEsf(s, L) { var el = $("esf-estado"); if (!el || !L) return; var tx = s.esfModo === "off" ? "Sem esfumado nesta lâmina." : s.esfModo === "manual" ? "Sempre ligado, na intensidade escolhida." : (L.esfAlpha > 0.01 ? "Auto: entrou leve (" + Math.round(L.esfAlpha * 100) + "%) para dar contraste." : "Auto: contraste já está bom, sem esfumado."); if (el.textContent !== tx) el.textContent = tx; }
 function p95Luma(ctx, r, q) {
   try {
     var m = ctx.getTransform(), sc = m.a || 1;
@@ -711,13 +722,17 @@ function desenhaLamina(ctx, s, p, opts) {
   L.esfAlpha = esfAlpha;
   if (esfAlpha > 0.01) {
     // elíptico, espaçado e invisível: só melhora o contraste do título e do subtítulo, sem borda perceptível
-    var cx = UE.x + UE.w / 2, cy = UE.y + UE.h / 2, rx = UE.w * 0.8 + 55, ry = UE.h * 0.9 + 55;
+    var G = geoEsf(s, UE), cx = G.cx, cy = G.cy, rx = G.rx, ry = G.ry, pexp = G.pexp;
     ctx.save();
     ctx.translate(cx, cy); ctx.scale(rx, ry);
     var g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-    for (var gi = 0; gi <= 12; gi++) { var gt = gi / 12, ga = esfAlpha * Math.pow(1 - gt * gt, 2.2); g.addColorStop(gt, "rgba(0,0,0," + ga.toFixed(4) + ")"); }
+    for (var gi = 0; gi <= 12; gi++) { var gt = gi / 12, ga = esfAlpha * Math.pow(1 - gt * gt, pexp); g.addColorStop(gt, "rgba(0,0,0," + ga.toFixed(4) + ")"); }
     ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2);
     ctx.restore();
+  }
+  if (!opts.exportar && opts.selecao && UE.w > 0 && s.esfModo !== "off" && (s.fundo === "foto" || ehStory(p)) && (opts.guias || Date.now() < (S.esfGuiaAte || 0))) {
+    var G2 = geoEsf(s, UE); ctx.save(); ctx.setLineDash([10, 8]); ctx.lineWidth = 2 / (ctx.getTransform().a || 1); ctx.strokeStyle = "rgba(237,240,240,.85)";
+    ctx.beginPath(); ctx.ellipse(G2.cx, G2.cy, G2.rx, G2.ry, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
   }
   if (s.logo) {
     var lg = (s.fundo === "claro") ? logos.preto : logos.branco;
@@ -1262,11 +1277,11 @@ function atualizaPainel() {
   var s = lamina(), p = atual(); if (!s || !p) return; garanteAD(p, s);
   function set(id, v) { var el = $(id); if (document.activeElement !== el) el.value = v; }
   set("f-tipo", s.tipo); set("f-fundo", s.fundo); set("f-titulo", s.titulo); set("f-sub", s.subtitulo); set("f-rel", s.rel);
-  set("f-esf-modo", s.esfModo); set("f-esf", Math.round(s.esf * 100));
+  set("f-esf-modo", s.esfModo); set("f-esf", Math.round(s.esf * 100)); if ($("o-esf")) $("o-esf").textContent = Math.round(s.esf * 100) + "%";
   $("f-ass").checked = !!s.assinatura; $("f-logo").checked = !!s.logo;
   $("g-foto").style.display = s.fundo === "foto" ? "" : "none";
   var fz = fotoDe(s, p); $("f-zoom").value = fz && fz.zoom ? fz.zoom : 100;
-  $("f-esf").disabled = s.esfModo !== "manual"; pintaEsf(s);
+  pintaEsf(s);
   set("f-align", s.align || "esq"); set("f-valign", s.valign || "topo");
   if (ultimoL && document.activeElement !== $("f-bw")) $("f-bw").value = Math.round(ultimoL.w / DIM[p.formato].w * 100);
   if (ultimoL && document.activeElement !== $("f-bh")) $("f-bh").value = Math.round(ultimoL.h / DIM[p.formato].h * 100);
@@ -1371,9 +1386,12 @@ function ligaCampos() {
   ao("f-titulo", function (s, el) { s.titulo = el.value; });
   ao("f-sub", function (s, el) { s.subtitulo = el.value; });
   ao("f-rel", function (s, el) { s.rel = el.value; });
-  ao("f-esf-modo", function (s, el) { s.esfModo = el.value; $("f-esf").disabled = el.value !== "manual"; pintaEsf(s); }, "change");
+  ao("f-esf-modo", function (s, el) { s.esfModo = el.value; pintaEsf(s); if (el.value !== "off") mostraGuiaEsf(); }, "change");
   document.querySelectorAll("#seg-esf button").forEach(function (b) { b.addEventListener("click", function () { var el = $("f-esf-modo"); el.value = b.dataset.esf; el.dispatchEvent(new Event("change", { bubbles: true })); }); });
-  ao("f-esf", function (s, el) { s.esf = Number(el.value) / 100; });
+  ao("f-esf", function (s, el) { s.esf = Number(el.value) / 100; if (s.esfModo !== "manual") { s.esfModo = "manual"; $("f-esf-modo").value = "manual"; } $("o-esf").textContent = el.value + "%"; pintaEsf(s); mostraGuiaEsf(); });
+  ["esfL", "esfA", "esfS", "esfX", "esfY"].forEach(function (k) { ao("f-" + k, function (s, el) { s[k] = Number(el.value); $("o-" + k).textContent = fmtEsf(k, s[k]); mostraGuiaEsf(); }); });
+  $("b-esf-pad").addEventListener("click", function () { var s = lamina(); if (!s) return; Object.keys(ESF_PAD).forEach(function (k) { delete s[k]; }); pintaEsf(s); mostraGuiaEsf(); pedeRedesenho(); toqueProjeto(); });
+  $("q-esf-aj").addEventListener("click", function () { abreLateral("lamina"); var g = $("g-esf"); if (g) setTimeout(function () { g.scrollIntoView({ block: "center", behavior: "smooth" }); }, 60); mostraGuiaEsf(); });
   ao("f-ass", function (s, el) { s.assinatura = el.checked; }, "change");
   ao("f-logo", function (s, el) { s.logo = el.checked; }, "change");
   ao("f-ltam", function (s, el) { s.lscale = Number(el.value) / 100; });
@@ -2442,7 +2460,7 @@ function botaoDitar(el, cls) {
 function pedeAoClaude(txt) { $("entrada").value = ""; enviarChat(txt); }
 function montaSugestoes() {
   var box = $("sugestoes"); box.textContent = "";
-  ["faz um carrossel sobre medo de bico de pato", "escreve a legenda desse carrossel", "roteiro de reels sobre harmonização natural", "melhora a legenda"].forEach(function (t) {
+  ["carrossel sobre bico de pato", "legenda deste carrossel", "roteiro de reels", "melhora a legenda"].forEach(function (t) {
     var b = document.createElement("button"); b.type = "button"; b.textContent = t; b.addEventListener("click", function () { enviarChat(t); }); box.appendChild(b);
   });
 }

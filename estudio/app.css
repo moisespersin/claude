@@ -283,7 +283,7 @@ select:hover,input[type=text]:hover,textarea:hover{border-color:var(--g500)}
 .rapidas{padding:8px 10px;display:flex;flex-direction:column;gap:6px}
 .faixa,.faixa:last-child{margin:0;gap:6px;padding:0;border:0;display:flex;flex-direction:column}
 .faixa-elem{padding-top:0;border-top:0}
-.tg{display:grid;grid-template-columns:54px 1fr;align-items:center;gap:4px 6px;padding:6px 8px;border-radius:12px}
+.tg{display:grid;grid-template-columns:66px 1fr;align-items:center;gap:4px 6px;padding:6px 8px;border-radius:12px}
 .tg-rot{grid-column:1;grid-row:1;flex:none;margin:0;font-size:9.5px;line-height:1.15;align-self:center}
 .tg.tg-2 .tg-rot{grid-row:1 / span 2}
 .tg>*:not(.tg-rot){grid-column:2}
@@ -699,3 +699,23 @@ input[type=range]{accent-color:var(--g700)}
 #esf-linha{gap:10px;align-items:center;margin-top:6px}
 #esf-linha .mini-rot{font-size:12px;color:var(--g700);margin:0}
 @media (max-width:900px){.seg-esf button{padding:8px 18px;font-size:14px}}
+#esf-ajustes{display:grid;gap:6px;margin:6px 0 4px}
+#esf-ajustes[hidden]{display:none}
+.esf-sl{display:grid;grid-template-columns:78px 1fr 44px;align-items:center;gap:8px}
+.esf-sl label{font-size:12px;color:var(--g700);margin:0;white-space:nowrap}
+.esf-sl input{width:100%;min-width:0}
+.esf-sl output{font-size:11.5px;color:var(--g500);text-align:right;font-variant-numeric:tabular-nums}
+#b-esf-pad{justify-self:start;margin-top:2px}
+/* polimento: nada de texto fora da caixa */
+.oculto-grp{display:none}
+.seg-simples{max-width:100%;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}
+.seg-simples::-webkit-scrollbar{display:none}
+.seg-simples button{white-space:nowrap;flex:none}
+#pg-projetos .linha{flex-wrap:wrap;gap:10px}
+.btn,.chip,.pill,.seg button,.seg-mini button{min-width:0}
+.chip .tx,.pill span,.seg button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ajuda{overflow-wrap:anywhere}
+.dica{line-height:1.45}
+
+@media (max-width:600px){.seg-simples button{padding:7px 11px;font-size:13.5px}}
+@media (max-width:380px){.rapidas .seg button svg{display:none}.rapidas .seg button{padding:6px 2px}}

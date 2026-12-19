@@ -52,7 +52,7 @@
         <div class="editor-corpo">
         <div class="area" id="area"><div class="moldura" id="moldura"><canvas id="tela" tabindex="0" aria-label="Lâmina: arraste o texto para mover, use a alça para mudar o tamanho"></canvas></div></div>
         </div>
-        <div class="dica" id="dica"><span class="dica-mob">Toque para selecionar e arraste para mover. Puxe as bolinhas para mudar tamanho, largura e altura. Use "Editar texto" para escrever. Com foto de fundo: arraste no fundo para mover, pince com dois dedos para ampliar e gire os dedos para rotacionar.</span><span class="dica-desk">Clique para selecionar, duplo clique para editar o texto. Arraste para mover. A alça do canto muda o tamanho, a do lado direito muda a largura da caixa e a de baixo muda a altura (setas e + / - também funcionam). Fora do texto, arraste a foto para mover em qualquer direção, use a rolagem para ampliar e Shift + rolagem para girar. No celular, pince com dois dedos para ampliar e gire os dedos para rotacionar.</span></div>
+        <div class="dica" id="dica"><span class="dica-mob">Toque para selecionar e arraste para mover. Pince para ampliar a foto.</span><span class="dica-desk">Clique seleciona, duplo clique edita, arraste para mover. Alças mudam o tamanho. No fundo: arraste a foto, rolagem amplia.</span></div>
       </section>
 
       <!-- projetos (carrosséis / stories) -->
@@ -74,7 +74,7 @@
           <div class="faixa">
             <div class="tg tg-2"><span class="tg-rot">Lâmina</span>
               <div class="seg" data-for="f-fundo" role="group" aria-label="Fundo"><button type="button" data-v="escuro" title="Fundo cinza escuro"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor"/></svg><span>Escuro</span></button><button type="button" data-v="claro" title="Fundo cinza claro"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/></svg><span>Claro</span></button><button type="button" data-v="foto" title="Fundo com foto"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 18l5-5 4 4 3-3 3.5 3.5"/></svg><span>Foto</span></button></div>
-              <div class="seg" data-for="f-tipo" role="group" aria-label="Tipo"><button type="button" data-v="capa" title="Capa"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 15h7M8.5 11.5h4"/></svg><span>Capa</span></button><button type="button" data-v="conteudo" title="Conteúdo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg><span>Conteúdo</span></button><button type="button" data-v="fechamento" title="Fechamento"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M12 8v4.5M12 16h.01"/></svg><span>Fechamento</span></button></div>
+              <div class="seg" data-for="f-tipo" role="group" aria-label="Tipo"><button type="button" data-v="capa" title="Capa"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 15h7M8.5 11.5h4"/></svg><span>Capa</span></button><button type="button" data-v="conteudo" title="Conteúdo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg><span>Conteúdo</span></button><button type="button" data-v="fechamento" title="Fechamento"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M12 8v4.5M12 16h.01"/></svg><span>Final</span></button></div>
             </div>
             <div class="tg"><span class="tg-rot">Incluir</span><div class="chips">
               <button class="chip" type="button" id="q-rel" title="Liga ou desliga a palavra em Relationship" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.2 5.8 5.8 2.2-5.8 2.2L12 19.5l-2.2-5.8L4 11.5l5.8-2.2z"/></svg><span class="tx">Destaque</span></button>
@@ -83,6 +83,7 @@
             </div></div>
             <div class="tg tg-esf so-esfq"><span class="tg-rot">Esfumado</span>
               <div class="seg" data-for="f-esf-modo" role="group" aria-label="Esfumado atrás do texto"><button type="button" data-v="off" title="Sem esfumado">Não</button><button type="button" data-v="auto" title="Só entra quando falta contraste">Auto</button><button type="button" data-v="manual" title="Sempre, com a intensidade da aba Lâmina">Sim</button></div>
+              <button class="chip" type="button" id="q-esf-aj" title="Ajustar tamanho, intensidade e posição do esfumado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="tx">Ajustar</span></button>
             </div>
             <div class="tg"><span class="tg-rot">Bloco</span><div class="chips">
               <button class="chip" type="button" id="q-lado" title="Muda o bloco de lado" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg><span class="tx">Lado</span></button>
@@ -123,15 +124,15 @@
         </div>
         </div>
         <div class="lat-vista" id="lat-lamina">
-        <div class="grupo"><label for="f-tipo">Tipo</label>
+        <div class="grupo oculto-grp"><label for="f-tipo">Tipo</label>
           <select id="f-tipo" class="oculto-sel"><option value="capa">Capa</option><option value="conteudo">Conteúdo</option><option value="fechamento">Fechamento</option></select></div>
-        <div class="grupo"><label for="f-fundo">Fundo</label>
+        <div class="grupo oculto-grp"><label for="f-fundo">Fundo</label>
           <select id="f-fundo" class="oculto-sel"><option value="escuro">Cinza escuro</option><option value="claro">Cinza claro</option><option value="foto">Foto</option></select></div>
 
         <div class="grupo"><label for="f-titulo">Título</label>
           <textarea id="f-titulo" rows="3"></textarea>
           <div class="linha" style="margin-top:6px"><button class="btn suave peq" id="b-negrito" type="button">Negrito na seleção</button><button class="btn suave peq" id="b-limpar-neg" type="button">Tirar negritos</button></div>
-          <p class="ajuda">Use ** ao redor da palavra de destaque. Quebre linhas com Enter.</p></div>
+          <p class="ajuda">**palavra** vira destaque. Enter quebra a linha.</p></div>
         <div class="grupo"><label for="f-sub">Subtítulo / texto de apoio</label><textarea id="f-sub" rows="3"></textarea></div>
         <div class="grupo" id="g-story"><label for="f-comp">Composição da lâmina</label>
           <select id="f-comp"></select>
@@ -151,7 +152,7 @@
         <div class="grupo" id="g-tarja"><label for="f-tarja">Tarja atrás do texto</label>
           <select id="f-tarja"><option value="nenhuma">Sem tarja</option><option value="sub">No subtítulo</option><option value="tit">No título</option><option value="tudo">No título e no subtítulo</option></select>
           <div class="linha" style="margin-top:6px"><button class="btn suave peq" id="f-tarja-todas" type="button">Aplicar em todas as lâminas</button></div>
-          <p class="ajuda">Uma tarja por linha de texto, na cor invertida do fundo. Vale só para esta lâmina.</p></div>
+          <p class="ajuda">Uma tarja por linha, só nesta lâmina.</p></div>
         <div class="grupo" id="g-ad"><span class="rotulo">Antes e depois</span>
           <div class="linha"><button class="btn peq suave" id="b-slot1" type="button" aria-pressed="true">Foto antes</button><button class="btn peq suave" id="b-slot2" type="button" aria-pressed="false">Foto depois</button><button class="btn peq suave" id="b-slot3" type="button" aria-pressed="false" hidden>Print 2</button></div>
           <div class="linha" id="l-div" style="margin-top:8px"><label for="f-div" style="margin:0">Divisão</label><select id="f-div"><option value="colunas">Lado a lado</option><option value="empilhado">Empilhado</option></select></div>
@@ -159,9 +160,9 @@
           <div id="g-ad-rot"><label for="f-rot1" id="l-rot1">Rótulo: foto antes</label><input type="text" id="f-rot1" autocomplete="off">
           <label for="f-rot2" id="l-rot2" style="margin-top:8px">Rótulo: foto depois</label><input type="text" id="f-rot2" autocomplete="off">
           <label for="f-rot3" id="l-rot3" style="margin-top:8px" hidden>Rótulo: print 2</label><input type="text" id="f-rot3" autocomplete="off" hidden></div>
-          <p class="ajuda">A foto selecionada é a que o arrastar, o zoom e o girar mexem. Toque numa foto da lâmina para escolher.</p></div>
+          <p class="ajuda">Toque numa foto da lâmina para ajustá-la.</p></div>
         <div class="grupo" id="g-rel"><label for="f-rel">Palavra em Relationship (opcional)</label><input type="text" id="f-rel" autocomplete="off">
-          <p class="ajuda">Só em algumas peças. Quando entra, é o grande destaque.</p></div>
+          <p class="ajuda">Só quando pedir. Vira o grande destaque.</p></div>
 
         <div class="grupo"><span class="rotulo">Cor do texto</span><div class="swatches" role="group" aria-label="Cor do texto"></div></div>
         <div class="grupo"><label for="f-ent">Espaço entre linhas <span class="rotval" id="f-ent-val">95%</span></label><input type="range" id="f-ent" min="70" max="200" step="1" value="95"><label for="f-trk" style="margin-top:8px">Espaço entre letras <span class="rotval" id="f-trk-val">-2</span></label><input type="range" id="f-trk" min="-6" max="20" step="1" value="-2"><div class="linha" style="margin-top:6px"><button class="btn suave peq" id="b-esp-zera" type="button">Espaçamento padrão</button></div></div>
@@ -172,16 +173,24 @@
           <select id="f-valign" class="oculto-sel" aria-label="Alinhamento vertical"><option value="topo">topo</option><option value="meio">meio</option><option value="base">base</option></select>
           <label for="f-ltam" style="margin-top:8px">Tamanho do logo</label><input type="range" id="f-ltam" min="30" max="300" step="1" value="100">
           <button class="btn peq suave" id="b-auto" type="button" style="margin-top:8px">Voltar ao automático</button>
-          <p class="ajuda">Também dá para arrastar o texto ou o logo na lâmina e puxar a alça redonda do canto. Setas movem, + e - mudam o tamanho.</p></div>
+          <p class="ajuda">Ou arraste na lâmina. Setas movem, + e - mudam o tamanho.</p></div>
         <div class="grupo"><span class="rotulo">Posição do bloco</span>
           <div class="grade-pos" id="grade-pos"></div></div>
 
-        <div class="grupo"><span class="rotulo">Esfumado atrás do texto</span>
+        <div class="grupo" id="g-esf"><span class="rotulo">Esfumado atrás do texto</span>
           <div class="seg-mini seg-esf" id="seg-esf" role="group" aria-label="Esfumado atrás do texto"><button type="button" data-esf="off">Não</button><button type="button" data-esf="auto">Auto</button><button type="button" data-esf="manual">Sim</button></div>
           <select id="f-esf-modo" hidden><option value="auto">Automático</option><option value="manual">Manual</option><option value="off">Sem esfumado</option></select>
-          <div class="linha" id="esf-linha" style="display:none"><label for="f-esf" class="mini-rot">Intensidade</label><input type="range" id="f-esf" min="0" max="40" step="1" value="20"></div>
           <p class="ajuda" id="esf-estado">Auto: só entra quando falta contraste.</p>
-          <p class="ajuda">Só com foto. Elíptico e suave, só atrás do título e do subtítulo, sem aparecer.</p></div>
+          <div id="esf-ajustes">
+            <div class="esf-sl"><label for="f-esf">Intensidade</label><input type="range" id="f-esf" min="0" max="40" step="1" value="20"><output id="o-esf" for="f-esf"></output></div>
+            <div class="esf-sl"><label for="f-esfL">Largura</label><input type="range" id="f-esfL" min="40" max="220" step="1"><output id="o-esfL" for="f-esfL"></output></div>
+            <div class="esf-sl"><label for="f-esfA">Altura</label><input type="range" id="f-esfA" min="40" max="220" step="1"><output id="o-esfA" for="f-esfA"></output></div>
+            <div class="esf-sl"><label for="f-esfS">Suavidade</label><input type="range" id="f-esfS" min="0" max="100" step="1"><output id="o-esfS" for="f-esfS"></output></div>
+            <div class="esf-sl"><label for="f-esfX">Mover ↔</label><input type="range" id="f-esfX" min="-400" max="400" step="2"><output id="o-esfX" for="f-esfX"></output></div>
+            <div class="esf-sl"><label for="f-esfY">Mover ↕</label><input type="range" id="f-esfY" min="-500" max="500" step="2"><output id="o-esfY" for="f-esfY"></output></div>
+            <button class="btn peq suave" id="b-esf-pad" type="button">Restaurar esfumado</button>
+          </div>
+          <p class="ajuda">A elipse tracejada mostra a área enquanto você ajusta.</p></div>
 
         <div class="grupo checks">
           <label><input type="checkbox" id="f-ass"> Assinatura @moisespersin (só capa e fechamento)</label>
@@ -191,7 +200,7 @@
         <div class="grupo" id="g-foto"><span class="rotulo">Foto de fundo</span>
           <div class="linha"><button class="btn peq" id="b-escolher-foto" type="button">Escolher do banco</button><button class="btn peq suave" id="b-enquadrar" type="button">Enquadrar com Claude</button></div>
           <div style="margin-top:8px"><label for="f-zoom" class="rotulo">Zoom</label><input type="range" id="f-zoom" min="20" max="400" step="1" value="100"></div>
-          <p class="ajuda">Tratamento de cor completo das fotos principais é feito no Claude Code, na conversa de trabalho. Aqui você enquadra.</p></div>
+          <p class="ajuda">O tratamento de cor é feito na conversa. Aqui você enquadra.</p></div>
 
         <div class="grupo"><span class="rotulo">Ordem</span>
           <div class="linha"><button class="btn peq suave" id="b-esq" type="button">Mover para trás</button><button class="btn peq suave" id="b-dir" type="button">Mover para frente</button></div>
@@ -215,7 +224,7 @@
 </div>
 
 <div class="sel-foto" id="sel-foto" role="dialog" aria-label="Escolher fotos"><div class="caixa">
-  <div class="sel-cab"><div><strong>Fotos do banco</strong><p class="ajuda" id="sel-ajuda">Clique em uma foto para usar neste card. Marque várias e use "Distribuir" para o Claude escolher o card de cada uma.</p></div><button class="btn peq suave" id="fechar-sel" type="button">Fechar</button></div>
+  <div class="sel-cab"><div><strong>Fotos do banco</strong><p class="ajuda" id="sel-ajuda">Clique numa foto para usar aqui, ou marque várias e use "Distribuir".</p></div><button class="btn peq suave" id="fechar-sel" type="button">Fechar</button></div>
   <div class="grade-fotos" id="grade-sel"></div>
   <div class="sel-rodape"><input type="file" id="sel-arquivo" accept="image/*" multiple hidden><button class="btn" id="sel-subir" type="button">Subir fotos</button><span style="flex:1"></span><button class="btn peq suave" id="sel-todas" type="button">Marcar todas</button><button class="btn cheio" id="sel-distribuir" type="button">Distribuir nos cards</button></div>
 </div></div>
