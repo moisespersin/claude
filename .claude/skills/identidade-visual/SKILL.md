@@ -227,3 +227,4 @@ Quando o usuário definir cada item, registrar aqui neste arquivo.
 - Visual da interface do studio (decisão do usuário): acolhedor, cantos arredondados, muitos botões interativos (segmentados, chips, ações rápidas). Vale só para a interface; as PEÇAS (carrosséis/stories) continuam com cantos retos, sem sombras.
 - Interface do studio: SOMENTE variações de cinza (sem nude, sem marrom). Alertas em vermelho escuro discreto.
 - Edição direta nas lâminas: clicar no texto/logo seleciona; arrastar move livremente (com encaixe nas margens e centro); alça redonda no canto muda o tamanho; setas movem, + e - redimensionam; "Automático" volta à posição calculada.
+- Caixa de texto no studio: alinhamento horizontal (esquerda/centro/direita) e vertical (topo/meio/base) dentro da caixa; largura e altura da caixa ajustáveis (alça lateral e inferior, ou sliders); alça do canto escala tudo junto. "Automático" restaura.

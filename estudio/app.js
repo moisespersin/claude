@@ -54,7 +54,7 @@ function novaLamina(o) {
   var l = {
     id: uid("l"), tipo: "conteudo", fundo: "escuro", titulo: "", subtitulo: "", rel: "",
     pos: "baixo", lado: "esq", esfModo: "auto", esf: 0.25, assinatura: false, logo: false,
-    foto: null, bx: null, by: null, bscale: 1, lx: null, ly: null, lscale: 1
+    foto: null, align: "esq", valign: "topo", bw: null, bh: null, bx: null, by: null, bscale: 1, lx: null, ly: null, lscale: 1
   };
   if (o) Object.keys(o).forEach(function (k) { l[k] = o[k]; });
   return l;
@@ -170,7 +170,8 @@ function quebra(ctx, linhasRuns, size, maxW) {
 // ---------- layout do bloco ----------
 function layout(ctx, s, p) {
   var E = ESC[p.formato], D = DIM[p.formato];
-  var maxW = Math.round(D.w * 0.7);
+  var k = Math.min(3, Math.max(0.3, s.bscale || 1));
+  var maxW = s.bw != null ? Math.max(80, s.bw / k) : Math.round(D.w * 0.7);
   var temRel = !!(s.rel && s.rel.trim());
   var tSize = temRel ? E.tituloRel : E.titulo;
   var itens = [], y = 0, estouro = false, maxLarg = 0;
@@ -201,16 +202,20 @@ function layout(ctx, s, p) {
   if (relBloco) larg = Math.max(larg, Math.min(relBloco.w, maxW));
   if (s.assinatura) { ctx.font = fonte(true, E.ass); larg = Math.max(larg, ctx.measureText("@moisespersin").width); }
   maxLarg = Math.min(Math.max(larg, 40), maxW);
-
-  var k = Math.min(3, Math.max(0.3, s.bscale || 1));
-  var wk = maxLarg * k, hk = h * k;
+  var assW = 0;
+  if (s.assinatura) { ctx.font = fonte(true, E.ass); assW = ctx.measureText("@moisespersin").width; }
+  var boxW = s.bw != null ? maxW : maxLarg;
+  var boxH = s.bh != null ? Math.max(40 / k, s.bh / k) : h;
+  var va = s.valign || "topo", oy = va === "meio" ? (boxH - h) / 2 : va === "base" ? boxH - h : 0;
+  partes.forEach(function (pt) { pt.y += oy; });
+  var wk = boxW * k, hk = boxH * k;
   var x = s.lado === "dir" ? D.w - E.margem - wk : E.margem;
   var top = E.topo, bottom = D.h - E.base, yTop;
   if (s.pos === "topo") yTop = top;
   else if (s.pos === "centro") yTop = top + (bottom - top - hk) / 2;
   else yTop = bottom - hk;
   if (s.bx != null && s.by != null) { x = s.bx; yTop = s.by; }
-  return { k: k, x: x, y: yTop, w: wk, h: hk, partes: partes, tit: tit, corpo: corpo, rel: relBloco, tSize: tSize, lhT: lhT, lhC: lhC, estouro: estouro, temRel: temRel, E: E, D: D };
+  return { k: k, boxW: boxW, assW: assW, alinha: s.align || "esq", conteudoH: h, boxH: boxH, x: x, y: yTop, w: wk, h: hk, partes: partes, tit: tit, corpo: corpo, rel: relBloco, tSize: tSize, lhT: lhT, lhC: lhC, estouro: estouro, temRel: temRel, E: E, D: D };
 }
 
 // ---------- desenho ----------
@@ -306,14 +311,14 @@ function desenhaLamina(ctx, s, p, opts) {
   L.partes.forEach(function (pt) {
     if (pt.k === "rel") {
       ctx.fillStyle = c.texto; ctx.font = "400 " + L.rel.size + "px Relationship, cursive";
-      ctx.fillText(L.rel.texto, 0, pt.y + L.rel.size * 0.62);
+      ctx.fillText(L.rel.texto, deslocaX(L, L.rel.w), pt.y + L.rel.size * 0.62);
     } else if (pt.k === "tit") {
-      desenhaLinhas(ctx, L.tit.linhas, 0, pt.y, L.tSize, L.lhT, c.texto, true);
+      desenhaLinhas(ctx, L.tit.linhas, 0, pt.y, L.tSize, L.lhT, c.texto, true, L);
     } else if (pt.k === "corpo") {
-      desenhaLinhas(ctx, L.corpo.linhas, 0, pt.y, L.E.corpo, L.lhC, c.apoio, false);
+      desenhaLinhas(ctx, L.corpo.linhas, 0, pt.y, L.E.corpo, L.lhC, c.apoio, false, L);
     } else if (pt.k === "ass") {
       var base = pt.y + L.E.ass;
-      var xx = 0, sz = L.E.ass;
+      var xx = deslocaX(L, L.assW), sz = L.E.ass;
       [["@", 700], ["moises", 400], ["persin", 700]].forEach(function (a) {
         ctx.font = a[1] + " " + sz + "px Manrope, sans-serif"; ctx.fillStyle = c.texto;
         ctx.fillText(a[0], xx, base); xx += ctx.measureText(a[0]).width;
@@ -345,16 +350,28 @@ function desenhaLamina(ctx, s, p, opts) {
     ctx.fillStyle = "#EDF0F0"; ctx.strokeStyle = "#1F2228"; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(hx, hy, 17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     L.handle = { x: hx, y: hy };
+    L.hLarg = null; L.hAlt = null;
+    if (!(opts.sel === "logo" && L.logo)) {
+      L.hLarg = { x: R.x + R.w + 14, y: R.y + R.h / 2 }; L.hAlt = { x: R.x + R.w / 2, y: R.y + R.h + 14 };
+      [L.hLarg, L.hAlt].forEach(function (hh) {
+        ctx.beginPath(); ctx.arc(hh.x, hh.y, 13, 0, Math.PI * 2); ctx.fillStyle = "#C7CDD3"; ctx.fill(); ctx.stroke();
+      });
+    }
     ctx.restore();
   }
   ctx.restore();
   return L;
 }
-function desenhaLinhas(ctx, linhas, x, y, size, lh, cor, titulo) {
+function deslocaX(L, w) {
+  if (L.alinha === "centro") return (L.boxW - w) / 2;
+  if (L.alinha === "dir") return L.boxW - w;
+  return 0;
+}
+function desenhaLinhas(ctx, linhas, x, y, size, lh, cor, titulo, L) {
   setTrack(ctx, size);
   ctx.fillStyle = cor;
   linhas.forEach(function (ln, i) {
-    var xx = x, base = y + i * lh + size * (titulo ? 0.8 : 0.95);
+    var xx = x + (L ? deslocaX(L, ln.w) : 0), base = y + i * lh + size * (titulo ? 0.8 : 0.95);
     ln.ws.forEach(function (w) {
       ctx.font = fonte(w.b, size);
       ctx.fillText(w.t, xx, base); xx += w.w;
@@ -380,6 +397,7 @@ function conferir(p, i) {
   var tmp = document.createElement("canvas").getContext("2d");
   var L = layout(tmp, s, p);
   if (L.x < 0 || L.x + L.w > L.D.w || L.y < L.E.topo - 4 || L.y + L.h > L.D.h - L.E.base + 4) av.push("O bloco de texto passou da margem ou da zona segura.");
+  if (L.conteudoH > L.boxH + 2) av.push("O texto é maior que a altura da caixa. Aumente a caixa ou reduza o texto.");
   if (L.estouro) av.push("Uma palavra é mais larga que o bloco. Quebre a linha ou encurte.");
   if (i === 0 && !s.titulo.trim()) av.push("A capa está sem título.");
   return av;
@@ -425,7 +443,11 @@ function iniciaDrag(e) {
   var c = coordsTela(e), bloco = { x: L.x, y: L.y, w: L.w, h: L.h };
   if (L.handle && Math.hypot(c.x - L.handle.x, c.y - L.handle.y) < 34) {
     congela(s); var R = rectSel();
-    drag = { tipo: "resize", x0: R.x, w0: R.w, k0: S.sel === "logo" ? (s.lscale || 1) : (s.bscale || 1) };
+    drag = { tipo: "resize", x0: R.x, w0: R.w, k0: S.sel === "logo" ? (s.lscale || 1) : (s.bscale || 1), bw0: s.bw, bh0: s.bh, h0: R.h };
+  } else if (L.hLarg && S.sel !== "logo" && Math.hypot(c.x - L.hLarg.x, c.y - L.hLarg.y) < 30) {
+    congela(s); drag = { tipo: "larg", x0: L.x };
+  } else if (L.hAlt && S.sel !== "logo" && Math.hypot(c.x - L.hAlt.x, c.y - L.hAlt.y) < 30) {
+    congela(s); drag = { tipo: "alt", y0: L.y };
   } else if (L.logo && dentro(L.logo, c) && !dentro(bloco, c)) {
     S.sel = "logo"; drag = { tipo: "mover", moveu: false, x0: c.x, y0: c.y, bx: null, by: null, logo: true };
   } else if (dentro(bloco, c)) {
@@ -441,7 +463,7 @@ function moveDrag(e) {
   if (!drag) {
     if (!ultimoL) return;
     var L = ultimoL, bl = { x: L.x, y: L.y, w: L.w, h: L.h };
-    tela.style.cursor = (L.handle && Math.hypot(c.x - L.handle.x, c.y - L.handle.y) < 34) ? "nwse-resize" : (dentro(bl, c) || (L.logo && dentro(L.logo, c))) ? "move" : (s.fundo === "foto" ? "grab" : "default");
+    tela.style.cursor = (L.handle && Math.hypot(c.x - L.handle.x, c.y - L.handle.y) < 34) ? "nwse-resize" : (L.hLarg && S.sel !== "logo" && Math.hypot(c.x - L.hLarg.x, c.y - L.hLarg.y) < 30) ? "ew-resize" : (L.hAlt && S.sel !== "logo" && Math.hypot(c.x - L.hAlt.x, c.y - L.hAlt.y) < 30) ? "ns-resize" : (dentro(bl, c) || (L.logo && dentro(L.logo, c))) ? "move" : (s.fundo === "foto" ? "grab" : "default");
     return;
   }
   if (drag.tipo === "mover") {
@@ -464,8 +486,16 @@ function moveDrag(e) {
     }
   } else if (drag.tipo === "resize") {
     var fator = Math.max(0.05, (c.x - 14 - drag.x0) / drag.w0);
-    if (S.sel === "logo") s.lscale = Math.min(3, Math.max(0.3, drag.k0 * fator)); else s.bscale = Math.min(3, Math.max(0.3, drag.k0 * fator));
+    var kn = Math.min(3, Math.max(0.3, drag.k0 * fator));
+    if (S.sel === "logo") s.lscale = kn; else {
+      var rz = kn / drag.k0; s.bscale = kn;
+      if (drag.bw0 != null) s.bw = drag.bw0 * rz; if (drag.bh0 != null) s.bh = drag.bh0 * rz;
+    }
     atualizaPainel(); pedeRedesenho();
+  } else if (drag.tipo === "larg") {
+    s.bw = Math.max(120, Math.min(D.w, c.x - 14 - drag.x0)); atualizaPainel(); pedeRedesenho();
+  } else if (drag.tipo === "alt") {
+    s.bh = Math.max(80, Math.min(D.h, c.y - 14 - drag.y0)); atualizaPainel(); pedeRedesenho();
   } else if (drag.tipo === "foto") {
     var im = pegaImg(s.foto.url); if (!im) return;
     var z = Math.max(1, (s.foto.zoom || 100) / 100);
@@ -503,7 +533,10 @@ function teclado(e) {
 }
 function escalaSel(f) {
   var s = lamina(); if (!s) return;
-  if (S.sel === "logo") s.lscale = Math.min(3, Math.max(0.3, (s.lscale || 1) * f)); else s.bscale = Math.min(3, Math.max(0.3, (s.bscale || 1) * f));
+  if (S.sel === "logo") s.lscale = Math.min(3, Math.max(0.3, (s.lscale || 1) * f)); else {
+    var k0 = s.bscale || 1, k1 = Math.min(3, Math.max(0.3, k0 * f)); s.bscale = k1;
+    if (s.bw != null) s.bw *= k1 / k0; if (s.bh != null) s.bh *= k1 / k0;
+  }
   atualizaPainel(); pedeRedesenho(); toqueProjeto();
 }
 function roda(e) {
@@ -579,6 +612,9 @@ function atualizaPainel() {
   $("g-foto").style.display = s.fundo === "foto" ? "" : "none";
   $("f-zoom").value = s.foto && s.foto.zoom ? s.foto.zoom : 100;
   $("f-esf").disabled = s.esfModo !== "manual";
+  set("f-align", s.align || "esq"); set("f-valign", s.valign || "topo");
+  if (ultimoL && document.activeElement !== $("f-bw")) $("f-bw").value = Math.round(ultimoL.w / DIM[p.formato].w * 100);
+  if (ultimoL && document.activeElement !== $("f-bh")) $("f-bh").value = Math.round(ultimoL.h / DIM[p.formato].h * 100);
   if (document.activeElement !== $("f-tam")) $("f-tam").value = Math.round((s.bscale || 1) * 100);
   if (document.activeElement !== $("f-ltam")) $("f-ltam").value = Math.round((s.lscale || 1) * 100);
   $("grade-pos").querySelectorAll("button").forEach(function (b) {
@@ -613,7 +649,11 @@ function ligaCampos() {
   ao("f-esf", function (s, el) { s.esf = Number(el.value) / 100; });
   ao("f-ass", function (s, el) { s.assinatura = el.checked; }, "change");
   ao("f-logo", function (s, el) { s.logo = el.checked; }, "change");
-  ao("f-tam", function (s, el) { s.bscale = Number(el.value) / 100; });
+  ao("f-tam", function (s, el) { var k0 = s.bscale || 1, k1 = Number(el.value) / 100; s.bscale = k1; if (s.bw != null) s.bw *= k1 / k0; if (s.bh != null) s.bh *= k1 / k0; });
+  ao("f-align", function (s, el) { s.align = el.value; atualizaPainel(); }, "change");
+  ao("f-valign", function (s, el) { s.valign = el.value; if (s.bh == null && ultimoL) s.bh = ultimoL.h; atualizaPainel(); }, "change");
+  ao("f-bw", function (s, el) { s.bw = Number(el.value) / 100 * DIM[atual().formato].w; });
+  ao("f-bh", function (s, el) { s.bh = Number(el.value) / 100 * DIM[atual().formato].h; });
   ao("f-ltam", function (s, el) { s.lscale = Number(el.value) / 100; });
   ao("f-zoom", function (s, el) { if (s.foto) s.foto.zoom = Number(el.value); });
   $("b-negrito").addEventListener("click", function () {
@@ -932,6 +972,7 @@ function resumoProjeto() {
 function camposSeguros(c) {
   var o = {}; c = c || {};
   ["titulo", "subtitulo", "rel"].forEach(function (k) { if (c[k] != null) o[k] = limpaEmoji(c[k]).replace(/@moisespersin/gi, "").trim(); });
+  if (["esq", "centro", "dir"].indexOf(c.alinhamento) >= 0) o.align = c.alinhamento;
   if (["capa", "conteudo", "fechamento"].indexOf(c.tipo) >= 0) o.tipo = c.tipo;
   if (["escuro", "claro", "foto"].indexOf(c.fundo) >= 0) o.fundo = c.fundo;
   if (POS.indexOf(c.pos) >= 0) o.pos = c.pos;
@@ -946,7 +987,7 @@ function ferramentasChat() {
     tipo: { type: "string", enum: ["capa", "conteudo", "fechamento"] }, fundo: { type: "string", enum: ["escuro", "claro", "foto"] },
     titulo: { type: "string", description: "minusculas; use **palavra** para negrito; \\n para quebrar linha" }, subtitulo: { type: "string" },
     rel: { type: "string", description: "palavra em Relationship, só em algumas peças" },
-    pos: { type: "string", enum: ["topo", "centro", "baixo"] }, lado: { type: "string", enum: ["esq", "dir"] },
+    alinhamento: { type: "string", enum: ["esq", "centro", "dir"], description: "alinhamento do texto dentro do bloco" }, pos: { type: "string", enum: ["topo", "centro", "baixo"] }, lado: { type: "string", enum: ["esq", "dir"] },
     assinatura: { type: "boolean", description: "só capa e fechamento" }, logo: { type: "boolean", description: "só fechamento" } } };
   return [
     { name: "criarCarrossel", description: "Cria um NOVO projeto (carrossel ou story) já preenchido e abre no editor.",
@@ -1101,7 +1142,7 @@ function ligaGeral() {
   ligaCampos(); montaGradePos(); montaSugestoes(); ligaRapidas();
 }
 function restauraAuto() {
-  var s = lamina(); s.bx = null; s.by = null; s.bscale = 1; s.lx = null; s.ly = null; s.lscale = 1;
+  var s = lamina(); s.bx = null; s.by = null; s.bscale = 1; s.bw = null; s.bh = null; s.align = "esq"; s.valign = "topo"; s.lx = null; s.ly = null; s.lscale = 1;
   atualizaPainel(); pedeRedesenho(); toqueProjeto(); toast("Posição e tamanho automáticos.");
 }
 function ligaRapidas() {

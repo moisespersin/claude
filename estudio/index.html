@@ -47,6 +47,10 @@
           <div class="seg" data-for="f-fundo"><button type="button" data-v="escuro">Escuro</button><button type="button" data-v="claro">Claro</button><button type="button" data-v="foto">Foto</button></div>
           <span class="rot">Tipo</span>
           <div class="seg" data-for="f-tipo"><button type="button" data-v="capa">Capa</button><button type="button" data-v="conteudo">Conteúdo</button><button type="button" data-v="fechamento">Fechamento</button></div>
+          <span class="rot">Alinhar</span>
+          <div class="seg" data-for="f-align"><button type="button" data-v="esq">Esquerda</button><button type="button" data-v="centro">Centro</button><button type="button" data-v="dir">Direita</button></div>
+          <span class="rot">Vertical</span>
+          <div class="seg" data-for="f-valign"><button type="button" data-v="topo">Topo</button><button type="button" data-v="meio">Meio</button><button type="button" data-v="base">Base</button></div>
           <span class="rot">Selecionado</span>
           <button class="chip" type="button" id="q-menos" aria-label="Diminuir">Menor</button>
           <button class="chip" type="button" id="q-mais" aria-label="Aumentar">Maior</button>
@@ -60,7 +64,7 @@
           <button class="chip" type="button" id="q-claude">Reescrever com Claude</button>
         </div>
         <div class="area" id="area"><div class="moldura" id="moldura"><canvas id="tela" tabindex="0" aria-label="Lâmina: arraste o texto para mover, use a alça para mudar o tamanho"></canvas></div></div>
-        <div class="dica" id="dica">Clique no texto para editar. Arraste o texto ou o logo para mover, puxe a alça redonda para mudar o tamanho (setas e + / - também funcionam). Fora do texto, arraste a foto para enquadrar e use a rolagem para ampliar.</div>
+        <div class="dica" id="dica">Clique no texto para editar. Arraste o texto ou o logo para mover. A alça do canto muda o tamanho, a do lado direito muda a largura da caixa e a de baixo muda a altura (setas e + / - também funcionam). Fora do texto, arraste a foto para enquadrar e use a rolagem para ampliar.</div>
       </section>
 
       <!-- projetos (carrosséis / stories) -->
@@ -99,6 +103,10 @@
           <p class="ajuda">Só em algumas peças. Quando entra, é o grande destaque.</p></div>
 
         <div class="grupo"><label for="f-tam">Tamanho do texto</label><input type="range" id="f-tam" min="30" max="300" step="1" value="100">
+          <label for="f-bw" style="margin-top:8px">Largura da caixa de texto</label><input type="range" id="f-bw" min="15" max="100" step="1" value="70">
+          <label for="f-bh" style="margin-top:8px">Altura da caixa de texto</label><input type="range" id="f-bh" min="8" max="100" step="1" value="30">
+          <select id="f-align" class="oculto-sel" aria-label="Alinhamento horizontal"><option value="esq">esq</option><option value="centro">centro</option><option value="dir">dir</option></select>
+          <select id="f-valign" class="oculto-sel" aria-label="Alinhamento vertical"><option value="topo">topo</option><option value="meio">meio</option><option value="base">base</option></select>
           <label for="f-ltam" style="margin-top:8px">Tamanho do logo</label><input type="range" id="f-ltam" min="30" max="300" step="1" value="100">
           <button class="btn peq suave" id="b-auto" type="button" style="margin-top:8px">Voltar ao automático</button>
           <p class="ajuda">Também dá para arrastar o texto ou o logo na lâmina e puxar a alça redonda do canto. Setas movem, + e - mudam o tamanho.</p></div>
