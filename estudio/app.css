@@ -579,3 +579,21 @@ textarea.com-mic,input.com-mic{padding-right:42px}
 .fe-dica .btn.ativo{background:#fff}
 .fe-tela{align-self:start}
 @media (max-width:900px){.fe-tela canvas{max-height:55vh}}
+
+.fe-versoes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fe-versao{display:flex;flex-direction:column;gap:4px;align-items:stretch;text-align:left;padding:6px;border:1.5px solid var(--g300);background:#fff;border-radius:12px;cursor:pointer;color:var(--g900)}
+.fe-versao canvas{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:8px;background:var(--g300);display:block}
+.fe-versao b{font-size:12.5px}
+.fe-versao small{font-size:10.5px;color:var(--g500);line-height:1.25}
+.fe-versao[aria-pressed="true"]{border-color:var(--g900);box-shadow:0 0 0 1px var(--g900) inset}
+.fe-versao:hover{background:var(--g100)}
+
+.rotval{min-width:34px;text-align:right;font-variant-numeric:tabular-nums;font-size:11.5px;color:var(--g900)}
+.chip.so-i{padding:4px 6px;display:inline-grid;place-items:center}
+.chip.so-i svg,.zoomlinha .chip svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.zoomlinha.bordas{flex-wrap:wrap;gap:6px}
+.chip[aria-pressed="true"]{background:var(--g900);color:#fff;border-color:var(--g900)}
+.seg-mini{display:inline-flex;background:color-mix(in srgb,var(--g300) 38%,#fff);border-radius:999px;padding:2px}
+.seg-mini button{border:0;background:none;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;color:var(--g700)}
+.seg-mini button[aria-pressed="true"]{background:var(--g900);color:#fff}
+.zoomlinha .chip{display:inline-flex;align-items:center;gap:5px}

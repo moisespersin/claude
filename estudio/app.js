@@ -263,15 +263,51 @@ function pegaImg(url) {
   im.src = url; imgCache[url] = im;
   return null;
 }
-function desenhaFoto(ctx, im, f, W, H) {
-  var z = Math.max(1, (f.zoom || 100) / 100);
-  var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
-  var sc = Math.max(W / iw, H / ih) * z;
-  var dw = iw * sc, dh = ih * sc;
+function fotoGeom(iw, ih, f, W, H) {
+  var rot = (f.rot || 0) * Math.PI / 180, cs = Math.abs(Math.cos(rot)), sn = Math.abs(Math.sin(rot));
+  var hx = (cs * W + sn * H) / 2, hy = (sn * W + cs * H) / 2;
+  var base = Math.max(W / iw, H / ih);
+  var zmin = f.livre ? 0.2 : Math.max(2 * hx / iw, 2 * hy / ih) / base;
+  var z = Math.min(4, Math.max(zmin, (f.zoom || 100) / 100)), sc = base * z, dw = iw * sc, dh = ih * sc;
   var fx = f.x == null ? 0.5 : f.x, fy = f.y == null ? 0.5 : f.y;
-  var dx = W / 2 - fx * dw, dy = H / 2 - fy * dh;
-  dx = Math.min(0, Math.max(W - dw, dx)); dy = Math.min(0, Math.max(H - dh, dy));
-  ctx.drawImage(im, dx, dy, dw, dh);
+  if (f.livre) { fx = Math.min(1.5, Math.max(-0.5, fx)); fy = Math.min(1.5, Math.max(-0.5, fy)); }
+  else { fx = Math.min(1 - hx / dw, Math.max(hx / dw, fx)); fy = Math.min(1 - hy / dh, Math.max(hy / dh, fy)); if (hx / dw > 0.5) fx = 0.5; if (hy / dh > 0.5) fy = 0.5; }
+  return { rot: rot, z: z, zmin: zmin, dw: dw, dh: dh, fx: fx, fy: fy };
+}
+// grava de volta os valores já ajustados (zoom mínimo, limites do arraste)
+function normalizaFoto(f, im, W, H) {
+  var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, G = fotoGeom(iw, ih, f, W, H);
+  f.zoom = Math.round(G.z * 1000) / 10; f.x = G.fx; f.y = G.fy;
+  if (f.rot != null) { f.rot = Math.round(((f.rot + 180) % 360 + 360) % 360 * 10) / 10 - 180; }
+  return G;
+}
+function pequena(im) {
+  if (im.__peq) return im.__peq;
+  var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, k = 28 / Math.max(w, h);
+  var cv = document.createElement("canvas"); cv.width = Math.max(2, Math.round(w * k)); cv.height = Math.max(2, Math.round(h * k));
+  cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); im.__peq = cv; return cv;
+}
+function desenhaFoto(ctx, im, f, W, H) {
+  var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, G = fotoGeom(iw, ih, f, W, H);
+  function pos(i, j2) {
+    ctx.translate(W / 2, H / 2); ctx.rotate(G.rot); ctx.translate(-G.fx * G.dw, -G.fy * G.dh);
+    if (i || j2) {
+      ctx.translate(i * G.dw + (i % 2 ? G.dw : 0), j2 * G.dh + (j2 % 2 ? G.dh : 0));
+      ctx.scale(i % 2 ? -1 : 1, j2 % 2 ? -1 : 1);
+    }
+  }
+  if (f.livre) {
+    var modo = f.fill || "desfoque";
+    if (modo === "escuro" || modo === "claro") { ctx.fillStyle = modo === "escuro" ? "#1F2228" : "#C7CDD3"; ctx.fillRect(0, 0, W, H); }
+    else if (modo === "espelho") {
+      for (var i = -1; i <= 1; i++) for (var k = -1; k <= 1; k++) { if (!i && !k) continue; ctx.save(); pos(i, k); ctx.drawImage(im, 0, 0, G.dw, G.dh); ctx.restore(); }
+    } else {
+      var t = pequena(im), c = Math.max(W / t.width, H / t.height);
+      ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(t, (W - t.width * c) / 2, (H - t.height * c) / 2, t.width * c, t.height * c); ctx.restore();
+    }
+  }
+  ctx.save(); pos(0, 0); ctx.drawImage(im, 0, 0, G.dw, G.dh); ctx.restore();
 }
 function p95Luma(ctx, r) {
   try {
@@ -464,6 +500,7 @@ function pedeRedesenho() {
 
 // interação: selecionar elemento, mover, redimensionar, enquadrar foto
 var drag = null;
+var pts = {};
 var ALVOS_TEXTO = ["rel", "titulo", "subtitulo", "assinatura"];
 var CAMPO_DE = { rel: "f-rel", titulo: "f-titulo", subtitulo: "f-sub", bloco: "f-titulo" };
 function coordsTela(e) {
@@ -491,9 +528,25 @@ function congela(s) {
     redesenha();
   }
 }
+function paraSlide(pt) { var r = tela.getBoundingClientRect(), D = DIM[atual().formato]; return { x: (pt.x - r.left) / r.width * D.w, y: (pt.y - r.top) / r.height * D.h }; }
+function geoPinca() {
+  var ids = Object.keys(pts), a = paraSlide(pts[ids[0]]), b = paraSlide(pts[ids[1]]);
+  return { d: Math.hypot(b.x - a.x, b.y - a.y) || 1, ang: Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+}
 function iniciaDrag(e) {
   var s = lamina(), p = atual(), L = ultimoL; if (!s || !L) return;
   tela.focus({ preventScroll: true });
+  pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+  if (Object.keys(pts).length === 2 && s.fundo === "foto" && s.foto && s.foto.url) {
+    var im0 = pegaImg(s.foto.url);
+    if (im0) {
+      var D0 = DIM[p.formato], G0 = normalizaFoto(s.foto, im0, D0.w, D0.h), g = geoPinca();
+      drag = { tipo: "pinca", d0: g.d, a0: g.ang, mx0: g.mx, my0: g.my, z0: G0.z, r0: s.foto.rot || 0, fx0: G0.fx, fy0: G0.fy };
+      try { tela.setPointerCapture(e.pointerId); } catch (er) { /* ignora */ }
+      return;
+    }
+  }
+  if (Object.keys(pts).length > 1) return;
   var c = coordsTela(e), R = rectSel();
   function perto(h, r) { return h && Math.hypot(c.x - h.x, c.y - h.y) < r; }
   if (R && perto(L.handle, 34 * alcaF())) {
@@ -508,13 +561,28 @@ function iniciaDrag(e) {
     if (!hit && L.logo && dentro(L.logo, c)) hit = "logo";
     if (!hit && L.tem && dentro(rectAlvo(L, "bloco"), c)) hit = "bloco";
     if (hit) { S.sel = hit; drag = { tipo: "mover", moveu: false, x0: c.x, y0: c.y }; atualizaPainel(); }
-    else if (s.fundo === "foto" && s.foto && s.foto.url) drag = { tipo: "foto", x0: c.x, y0: c.y, fx: s.foto.x == null ? 0.5 : s.foto.x, fy: s.foto.y == null ? 0.5 : s.foto.y };
+    else if (s.fundo === "foto" && s.foto && s.foto.url) { var imx = pegaImg(s.foto.url), Dx = DIM[p.formato]; var Gx = imx ? normalizaFoto(s.foto, imx, Dx.w, Dx.h) : { fx: 0.5, fy: 0.5 }; drag = { tipo: "foto", x0: c.x, y0: c.y, fx: Gx.fx, fy: Gx.fy }; }
     else drag = null;
   }
   if (drag) { try { tela.setPointerCapture(e.pointerId); } catch (er) { /* ignora */ } pedeRedesenho(); }
 }
 function moveDrag(e) {
   var s = lamina(), p = atual(); if (!s) return;
+  if (pts[e.pointerId]) pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+  if (drag && drag.tipo === "pinca") {
+    if (Object.keys(pts).length < 2 || !s.foto) return;
+    var imp = pegaImg(s.foto.url); if (!imp) return;
+    var Dp = DIM[p.formato], g = geoPinca(), f = s.foto;
+    f.zoom = drag.z0 * g.d / drag.d0 * 100;
+    var r = drag.r0 + (g.ang - drag.a0);
+    var rr = ((r % 90) + 90) % 90; if (rr < 2.5 || rr > 87.5) r = Math.round(r / 90) * 90;
+    f.rot = r;
+    var cs = Math.cos(f.rot * Math.PI / 180), sn = Math.sin(f.rot * Math.PI / 180), dx = g.mx - drag.mx0, dy = g.my - drag.my0;
+    var G1 = fotoGeom(imp.naturalWidth || imp.width, imp.naturalHeight || imp.height, f, Dp.w, Dp.h);
+    f.x = drag.fx0 - (dx * cs + dy * sn) / G1.dw; f.y = drag.fy0 - (-dx * sn + dy * cs) / G1.dh;
+    normalizaFoto(f, imp, Dp.w, Dp.h); sincFotoUI(s); pedeRedesenho();
+    return;
+  }
   var D = DIM[p.formato], c = coordsTela(e), E = ESC[p.formato];
   if (!drag) {
     var L = ultimoL; if (!L) return;
@@ -561,15 +629,17 @@ function moveDrag(e) {
     hd.o[hd.h] = Math.max(80, Math.min(D.h, c.y - 14 - drag.y0)); atualizaPainel(); pedeRedesenho();
   } else if (drag.tipo === "foto") {
     var im = pegaImg(s.foto.url); if (!im) return;
-    var z = Math.max(1, (s.foto.zoom || 100) / 100);
-    var sc = Math.max(D.w / im.naturalWidth, D.h / im.naturalHeight) * z;
-    s.foto.x = Math.min(1, Math.max(0, drag.fx - (c.x - drag.x0) / (im.naturalWidth * sc)));
-    s.foto.y = Math.min(1, Math.max(0, drag.fy - (c.y - drag.y0) / (im.naturalHeight * sc)));
-    pedeRedesenho();
+    var f = s.foto, G = fotoGeom(im.naturalWidth || im.width, im.naturalHeight || im.height, f, D.w, D.h);
+    var cs = Math.cos(G.rot), sn = Math.sin(G.rot), dx = c.x - drag.x0, dy = c.y - drag.y0;
+    f.x = drag.fx - (dx * cs + dy * sn) / G.dw; f.y = drag.fy - (-dx * sn + dy * cs) / G.dh;
+    normalizaFoto(f, im, D.w, D.h); pedeRedesenho();
   }
 }
+function fimPonto(e) { delete pts[e.pointerId]; }
 function fimDrag(e) {
+  if (e) fimPonto(e);
   if (!drag) return;
+  if (drag.tipo === "pinca" && Object.keys(pts).length >= 1) { drag = null; atualizaPainel(); toqueProjeto(); return; }
   var d = drag; drag = null;
   atualizaPainel(); pedeRedesenho(); toqueProjeto();
 }
@@ -595,11 +665,30 @@ function escalaSel(f) {
 }
 function roda(e) {
   var s = lamina();
-  if (s && s.fundo === "foto" && s.foto && s.foto.url && !e.ctrlKey) {
+  if (s && s.fundo === "foto" && s.foto && s.foto.url) {
+    var im = pegaImg(s.foto.url); if (!im) return;
     e.preventDefault();
-    s.foto.zoom = Math.min(300, Math.max(100, (s.foto.zoom || 100) - e.deltaY * 0.15));
-    $("f-zoom").value = s.foto.zoom; pedeRedesenho(); toqueProjeto();
+    var D = DIM[atual().formato], f = s.foto, dy = e.deltaY || e.deltaX;
+    if (e.shiftKey || e.altKey) { f.rot = (f.rot || 0) - dy * 0.12; }
+    else f.zoom = (f.zoom || 100) * Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.002));
+    normalizaFoto(f, im, D.w, D.h); sincFotoUI(s); pedeRedesenho(); toqueProjeto();
   }
+}
+// espelha zoom, giro e bordas nos controles
+function sincFotoUI(s) {
+  var f = s && s.foto; if (!f) return;
+  var z = f.zoom || 100; ["q-zoom", "f-zoom"].forEach(function (id) { if (document.activeElement !== $(id)) $(id).value = z; });
+  if (document.activeElement !== $("q-rot")) $("q-rot").value = Math.round(f.rot || 0);
+  $("q-rot-val").textContent = Math.round(f.rot || 0) + "°";
+  $("q-livre").setAttribute("aria-pressed", f.livre ? "true" : "false");
+  $("seg-fill").style.display = f.livre ? "" : "none";
+  $("seg-fill").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", (f.fill || "desfoque") === b.dataset.fill ? "true" : "false"); });
+}
+function mudaFoto(fn) {
+  var s = lamina(); if (!s || !s.foto) return;
+  fn(s.foto); var im = pegaImg(s.foto.url), D = DIM[atual().formato];
+  if (im) normalizaFoto(s.foto, im, D.w, D.h);
+  sincFotoUI(s); pedeRedesenho(); toqueProjeto();
 }
 
 // ---------- tira de lâminas ----------
@@ -707,7 +796,7 @@ function ligaCampos() {
   ao("f-ass", function (s, el) { s.assinatura = el.checked; }, "change");
   ao("f-logo", function (s, el) { s.logo = el.checked; }, "change");
   ao("f-ltam", function (s, el) { s.lscale = Number(el.value) / 100; });
-  ao("f-zoom", function (s, el) { if (s.foto) s.foto.zoom = Number(el.value); });
+  ao("f-zoom", function (s, el) { if (s.foto) { s.foto.zoom = Number(el.value); var im = pegaImg(s.foto.url), D = DIM[atual().formato]; if (im) normalizaFoto(s.foto, im, D.w, D.h); sincFotoUI(s); } });
   $("b-negrito").addEventListener("click", function () {
     var t = $("f-titulo"), a = t.selectionStart, b = t.selectionEnd;
     if (a === b) { toast("Selecione a palavra no título primeiro."); return; }
@@ -900,35 +989,71 @@ var ajCache = {};
 function ajusteDe(f) { var a = (f && f.ajuste) || {}, o = {}; AJ_CAMPOS.forEach(function (c) { o[c[0]] = Math.max(-100, Math.min(100, Number(a[c[0]]) || 0)); }); return o; }
 function temAjuste(a) { return AJ_CAMPOS.some(function (c) { return a[c[0]]; }); }
 function chaveAj(a) { return AJ_CAMPOS.map(function (c) { return a[c[0]]; }).join(","); }
-function processa(im, a, maxLado) {
+// Tratamentos automáticos (aproximação no navegador do tratamento de cor da identidade:
+// fundo/ambiente puxados para cinza neutro e frio; pele e lábios preservados).
+var TRAT = {
+  original: { nome: "Original", desc: "Sem tratamento." },
+  base: { nome: "Base", desc: "Leve. Esfria o ambiente e doma cores vivas.", des: 0.34, tom: 1, con: 0.03, pele: 0 },
+  mediano: { nome: "Mediano", desc: "Cinzas da paleta mais marcantes no ambiente.", des: 0.62, tom: 1.8, con: 0.07, pele: 0.08 }
+};
+function versaoDe(f) { var v = f && f.versao; return TRAT[v] ? v : "original"; }
+function temProc(f) { return versaoDe(f) !== "original" || temAjuste(ajusteDe(f)); }
+function aplicaTrat(d, T) {
+  for (var p = 0; p < d.length; p += 4) {
+    var r = d[p], g = d[p + 1], b = d[p + 2];
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), df = mx - mn, l = (mx + mn) / 510;
+    var sat = df === 0 ? 0 : df / (255 - Math.abs(mx + mn - 255) || 1), h = 0;
+    if (df) { if (mx === r) h = 60 * (((g - b) / df) % 6); else if (mx === g) h = 60 * ((b - r) / df + 2); else h = 60 * ((r - g) / df + 4); if (h < 0) h += 360; }
+    var hw = (h >= 340) ? 1 : (h <= 35 ? 1 : (h <= 52 ? (52 - h) / 17 : 0));
+    var sw = sat < 0.08 ? 0 : sat < 0.15 ? (sat - 0.08) / 0.07 : sat <= 0.65 ? 1 : Math.max(0, (0.8 - sat) / 0.15);
+    var lw = l < 0.1 ? l / 0.1 : l > 0.9 ? (1 - l) / 0.1 : 1;
+    var pele = hw * sw * lw;
+    var k = T.des * (1 - pele) + T.pele * pele;
+    if (!pele && sat > 0.55) k = Math.min(0.95, k + (sat - 0.55) * 0.6);
+    var Y = 0.299 * r + 0.587 * g + 0.114 * b;
+    var tr = Y * (1 - 0.06 * T.tom), tg = Y, tb = Y * (1 + 0.07 * T.tom);
+    r += (tr - r) * k; g += (tg - g) * k; b += (tb - b) * k;
+    var sombra = (1 - l) * (1 - pele) * T.tom * 9;
+    r -= sombra * 0.6; b += sombra;
+    var c = 1 + T.con; r = 128 + (r - 128) * c; g = 128 + (g - 128) * c; b = 128 + (b - 128) * c;
+    d[p] = r; d[p + 1] = g; d[p + 2] = b;
+  }
+}
+function processa(im, a, maxLado, versao) {
+  var T = TRAT[versao] && TRAT[versao].des ? TRAT[versao] : null;
   var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, k = Math.min(1, (maxLado || 2400) / Math.max(w, h));
   var cv = document.createElement("canvas"); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
   var cx = cv.getContext("2d"); cx.drawImage(im, 0, 0, cv.width, cv.height);
-  if (!temAjuste(a)) return cv;
+  var man = temAjuste(a);
+  if (!man && !T) return cv;
   var id; try { id = cx.getImageData(0, 0, cv.width, cv.height); } catch (e) { return cv; }
-  var d = id.data, lut = new Uint8ClampedArray(256);
-  var g = Math.pow(2, -a.luz / 100), kc = 1 + a.contraste / 100 * 0.7, sh = a.sombras / 100, hl = a.realces / 100;
-  for (var i = 0; i < 256; i++) {
-    var v = Math.pow(i / 255, g);
-    v = v + sh * 2 * v * (1 - v) * (1 - v);
-    v = v + hl * 2 * v * v * (1 - v);
-    v = 0.5 + (v - 0.5) * kc;
-    lut[i] = Math.round(Math.max(0, Math.min(1, v)) * 255);
-  }
-  var t = a.temp / 100 * 18, s = 1 + a.sat / 100;
-  for (var p = 0; p < d.length; p += 4) {
-    var r = lut[d[p]] + t, gg = lut[d[p + 1]] + t * 0.2, b = lut[d[p + 2]] - t;
-    if (s !== 1) { var l = 0.299 * r + 0.587 * gg + 0.114 * b; r = l + (r - l) * s; gg = l + (gg - l) * s; b = l + (b - l) * s; }
-    d[p] = r; d[p + 1] = gg; d[p + 2] = b;
+  var d = id.data;
+  if (T) aplicaTrat(d, T);
+  if (man) {
+    var lut = new Uint8ClampedArray(256);
+    var g = Math.pow(2, -a.luz / 100), kc = 1 + a.contraste / 100 * 0.7, sh = a.sombras / 100, hl = a.realces / 100;
+    for (var i = 0; i < 256; i++) {
+      var v = Math.pow(i / 255, g);
+      v = v + sh * 2 * v * (1 - v) * (1 - v);
+      v = v + hl * 2 * v * v * (1 - v);
+      v = 0.5 + (v - 0.5) * kc;
+      lut[i] = Math.round(Math.max(0, Math.min(1, v)) * 255);
+    }
+    var t = a.temp / 100 * 18, s = 1 + a.sat / 100;
+    for (var p = 0; p < d.length; p += 4) {
+      var r = lut[d[p]] + t, gg = lut[d[p + 1]] + t * 0.2, b = lut[d[p + 2]] - t;
+      if (s !== 1) { var l = 0.299 * r + 0.587 * gg + 0.114 * b; r = l + (r - l) * s; gg = l + (gg - l) * s; b = l + (b - l) * s; }
+      d[p] = r; d[p + 1] = gg; d[p + 2] = b;
+    }
   }
   cx.putImageData(id, 0, 0);
   return cv;
 }
 function imgAjustada(im, sf) {
-  var f = fotoPorId(sf.id), a = ajusteDe(f);
-  if (!temAjuste(a)) return im;
-  var k = chaveAj(a), c = ajCache[sf.url];
-  if (!c || c.k !== k) { c = ajCache[sf.url] = { k: k, cv: processa(im, a, 2400) }; }
+  var f = fotoPorId(sf.id), a = ajusteDe(f), v = versaoDe(f);
+  if (!temProc(f)) return im;
+  var k = chaveAj(a) + "|" + v, c = ajCache[sf.url];
+  if (!c || c.k !== k) { c = ajCache[sf.url] = { k: k, cv: processa(im, a, 2400, v) }; }
   return c.cv;
 }
 function carregaImg(url) {
@@ -944,14 +1069,15 @@ function usosFoto(f) { var n = 0; S.projetos.forEach(function (p) { p.slides.for
 function estadoFoto(f) {
   if ((f.pedidos || []).some(function (p) { return p.status === "pendente"; })) return ["Ajuste pedido", "pedido"];
   if (f.tratada) return ["Tratada", "tratada"];
+  if (versaoDe(f) !== "original") return [TRAT[versaoDe(f)].nome + (temAjuste(ajusteDe(f)) ? " + ajustes" : ""), "ajustada"];
   if (temAjuste(ajusteDe(f))) return ["Ajustada", "ajustada"];
   return ["Original", "original"];
 }
 function thumbFoto(f, cls) {
   var a = ajusteDe(f);
-  if (!temAjuste(a)) { var im = document.createElement("img"); im.src = f.url; im.alt = f.nome || "foto"; if (cls) im.className = cls; return im; }
+  if (!temProc(f)) { var im = document.createElement("img"); im.src = f.url; im.alt = f.nome || "foto"; if (cls) im.className = cls; return im; }
   var cv = document.createElement("canvas"); cv.className = "thumb " + (cls || "");
-  carregaImg(f.url).then(function (img) { var p = processa(img, a, 420); cv.width = p.width; cv.height = p.height; cv.getContext("2d").drawImage(p, 0, 0); }).catch(function () {});
+  carregaImg(f.url).then(function (img) { var p = processa(img, a, 420, versaoDe(f)); cv.width = p.width; cv.height = p.height; cv.getContext("2d").drawImage(p, 0, 0); }).catch(function () {});
   return cv;
 }
 
@@ -1014,7 +1140,7 @@ function pintaEditorFoto(f) {
   var base = null, original = false, pend = 0;
   function desenha() {
     pend = 0; if (!base) return;
-    var src = original ? processa(base, ajusteDe({}), 1100) : processa(base, ajusteDe(f), 1100);
+    var src = original ? processa(base, ajusteDe({}), 1100, "original") : processa(base, ajusteDe(f), 1100, versaoDe(f));
     cv.width = src.width; cv.height = src.height; cv.getContext("2d").drawImage(src, 0, 0);
   }
   function agenda() { if (!pend) pend = requestAnimationFrame(desenha); }
@@ -1026,9 +1152,26 @@ function pintaEditorFoto(f) {
   // ---- painel ----
   var dir = document.createElement("div"); dir.className = "fe-painel"; grade.appendChild(dir);
   function bloco(tit, txt) { var s = document.createElement("section"); s.className = "fe-bloco"; var h = document.createElement("h3"); h.textContent = tit; s.appendChild(h); if (txt) { var p = document.createElement("p"); p.className = "ajuda"; p.textContent = txt; s.appendChild(p); } dir.appendChild(s); return s; }
-  function salvaAj() { f.ajuste = ajusteDe(f); delete ajCache[f.url]; agendaSalvar("foto", f); agenda(); pedeRedesenho(); atualizaSelo(); }
+  function salvaAj() { f.ajuste = ajusteDe(f); delete ajCache[f.url]; montaTira(); agendaSalvar("foto", f); agenda(); pedeRedesenho(); atualizaSelo(); }
   function atualizaSelo() { var e = estadoFoto(f); bd.className = "selo selo-" + e[1]; bd.textContent = e[0]; }
 
+  // tratamento automático: original | base | mediano
+  var bt = bloco("Tratamento da foto", "Aplicado automaticamente ao subir. Escolha qual versão usar nos cards; os ajustes manuais ficam por cima.");
+  var tiles = document.createElement("div"); tiles.className = "fe-versoes"; bt.appendChild(tiles);
+  var tileEl = {};
+  ["original", "base", "mediano"].forEach(function (id) {
+    var t = document.createElement("button"); t.type = "button"; t.className = "fe-versao"; t.setAttribute("aria-pressed", versaoDe(f) === id ? "true" : "false");
+    var c = document.createElement("canvas"); t.appendChild(c);
+    var n = document.createElement("b"); n.textContent = TRAT[id].nome; t.appendChild(n);
+    var d = document.createElement("small"); d.textContent = TRAT[id].desc; t.appendChild(d);
+    t.addEventListener("click", function () {
+      f.versao = id; delete ajCache[f.url]; agendaSalvar("foto", f); montaTira(); pedeRedesenho();
+      Object.keys(tileEl).forEach(function (k) { tileEl[k].setAttribute("aria-pressed", k === id ? "true" : "false"); });
+      atualizaSelo(); agenda();
+    });
+    tileEl[id] = t; tiles.appendChild(t);
+    carregaImg(f.url).then(function (img) { var p = processa(img, ajusteDe({}), 240, id); c.width = p.width; c.height = p.height; c.getContext("2d").drawImage(p, 0, 0); }).catch(function () {});
+  });
   // pedir ao Claude
   var bp = bloco("Pedir uma alteração", "Escreva ou dite o que quer mudar nesta foto.");
   var ped = document.createElement("textarea"); ped.rows = 3; ped.placeholder = "Ex.: o rosto está escuro, clareia sem estourar a pele"; ped.setAttribute("aria-label", "Pedido de alteração"); bp.appendChild(ped);
@@ -1131,7 +1274,7 @@ function pintaEditorFoto(f) {
 async function baixaFoto(f) {
   if (!cap.downloads) { toast("Download indisponível nesta visualização."); return; }
   try {
-    var im = await carregaImg(f.url), cv = processa(im, ajusteDe(f), 6000);
+    var im = await carregaImg(f.url), cv = processa(im, ajusteDe(f), 6000, versaoDe(f));
     var blob = await new Promise(function (res) { cv.toBlob(res, "image/jpeg", 0.93); });
     await cap.downloads.save({ filename: (f.nome || "foto").replace(/[^\w\-]+/g, "-") + ".jpg", data: blob });
     toast("Foto salva.");
@@ -1152,7 +1295,7 @@ async function substituiFoto(f, arq) {
     if (cap.assets) { var r = await cap.assets.upload(arq); url = r.url; aid = r.id; } else url = URL.createObjectURL(arq);
     if (!f.urlOriginal) { f.urlOriginal = f.url; f.assetOriginal = f.assetId; }
     else if (f.assetId && f.assetId !== f.assetOriginal && cap.assets) { try { await cap.assets.delete(f.assetId); } catch (e) { /* ignora */ } }
-    f.assetId = aid; trocaUrl(f, url); f.ajuste = {}; f.tratada = true;
+    f.assetId = aid; trocaUrl(f, url); f.ajuste = {}; f.tratada = true; f.versao = "original";
     (f.pedidos || []).forEach(function (p) { p.status = "feito"; });
     agendaSalvar("foto", f); toast("Versão tratada aplicada em todos os cards.");
   } catch (e) { toast("Não consegui enviar: " + ((e && e.message) || "erro")); }
@@ -1161,14 +1304,14 @@ async function substituiFoto(f, arq) {
 async function voltaOriginal(f) {
   if (!f.urlOriginal) return;
   if (cap.assets && f.assetId && f.assetId !== f.assetOriginal) { try { await cap.assets.delete(f.assetId); } catch (e) { /* ignora */ } }
-  f.assetId = f.assetOriginal || null; trocaUrl(f, f.urlOriginal); delete f.urlOriginal; delete f.assetOriginal; f.tratada = false;
+  f.assetId = f.assetOriginal || null; trocaUrl(f, f.urlOriginal); delete f.urlOriginal; delete f.assetOriginal; f.tratada = false; f.versao = "base";
   agendaSalvar("foto", f); toast("Voltou para a foto original."); pintaFotos(); pedeRedesenho();
 }
 async function subirFotos(arquivos, silencioso) {
   var novas = [];
   for (var i = 0; i < arquivos.length; i++) {
     var arq = arquivos[i];
-    var f = { id: uid("f"), nome: arq.name.replace(/\.[^.]+$/, ""), assetId: null, url: null, tratada: false, criado: Date.now() };
+    var f = { id: uid("f"), nome: arq.name.replace(/\.[^.]+$/, ""), assetId: null, url: null, tratada: false, versao: "base", criado: Date.now() };
     try {
       if (cap.assets) { var r = await cap.assets.upload(arq); f.assetId = r.id; f.url = r.url; }
       else f.url = URL.createObjectURL(arq);
@@ -1297,7 +1440,14 @@ function ligaSeletor() {
     var s = lamina(); s.foto = null; if (s.fundo === "foto") s.fundo = "escuro"; atualizaPainel(); pedeRedesenho(); toqueProjeto();
   });
   $("q-foto-enq").addEventListener("click", enquadrarComClaude);
-  $("q-zoom").addEventListener("input", function () { var s = lamina(); if (s.foto) { s.foto.zoom = Number(this.value); pedeRedesenho(); toqueProjeto(); } });
+  
+  $("q-zoom").addEventListener("input", function () { var v = Number(this.value); mudaFoto(function (f) { f.zoom = v; }); $("q-zoom").value = (lamina().foto || {}).zoom || v; });
+  $("q-rot").addEventListener("input", function () { var v = Number(this.value); mudaFoto(function (f) { f.rot = v; }); });
+  $("q-rot").addEventListener("dblclick", function () { mudaFoto(function (f) { f.rot = 0; }); });
+  $("q-rot-esq").addEventListener("click", function () { mudaFoto(function (f) { f.rot = Math.round((f.rot || 0) / 90) * 90 - 90; }); });
+  $("q-rot-dir").addEventListener("click", function () { mudaFoto(function (f) { f.rot = Math.round((f.rot || 0) / 90) * 90 + 90; }); });
+  $("q-livre").addEventListener("click", function () { mudaFoto(function (f) { f.livre = !f.livre; if (f.livre && !f.fill) f.fill = "desfoque"; if (f.livre && (f.zoom || 100) <= 100) f.zoom = 80; }); });
+  $("seg-fill").querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { mudaFoto(function (f) { f.fill = b.dataset.fill; f.livre = true; }); }); });
 }
 
 // ---------- criar conteúdo (brief -> Claude monta -> você edita) ----------
@@ -1684,7 +1834,7 @@ function ligaGeral() {
   });
   document.querySelectorAll(".lateral-abas button").forEach(function (b) { b.addEventListener("click", function () { abreLateral(b.dataset.lat); }); });
   tela.addEventListener("pointerdown", iniciaDrag); tela.addEventListener("pointermove", moveDrag);
-  tela.addEventListener("pointerup", fimDrag); tela.addEventListener("pointercancel", function () { drag = null; });
+  tela.addEventListener("pointerup", fimDrag); tela.addEventListener("pointercancel", function (e) { fimPonto(e); drag = null; });
   tela.addEventListener("wheel", roda, { passive: false }); tela.addEventListener("keydown", teclado);
   tela.addEventListener("dblclick", function () { var campo = CAMPO_DE[S.sel]; if (campo) { abreLateral("lamina"); setTimeout(function () { $(campo).focus(); }, 30); } });
   window.addEventListener("resize", function () { if ($("v-editor").classList.contains("ativa")) { dimensionaTela(); redesenha(); } });
@@ -1770,7 +1920,7 @@ function atualizaToolbar() {
     if (R && document.activeElement !== $("f-bw")) $("f-bw").value = Math.min(100, Math.round(R.w / D.w * 100));
     if (R && document.activeElement !== $("f-bh")) $("f-bh").value = Math.min(100, Math.round(R.h / D.h * 100));
   }
-  if (s.foto) $("q-zoom").value = s.foto.zoom || 100;
+  if (s.foto) sincFotoUI(s);
   hd = null;
 }
 function aplicaAlinha(v) {
