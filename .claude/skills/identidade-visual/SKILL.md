@@ -107,9 +107,16 @@ Observado nos prints do perfil. **Itens marcados (?) aguardam confirmação do u
 - **Exceções coloridas** (paródia Spotify "Retrospectiva 2026", cenários coloridos): fogem da identidade. **Nunca aplicar por conta própria: SEMPRE perguntar ao usuário antes** de usar qualquer cor fora da paleta ou estilo de tendência/meme.
 - **Formato do feed:** retrato 4:5 (1080×1350) e vídeos 9:16 (1080×1920) (?).
 
+## Tratamento de cor das fotos (DECIDIDO)
+
+- **Ambiente/fundo/objetos/roupas:** puxar para **cinza neutro e frio** (dessaturar bastante e inclinar levemente para o azul-acinzentado da paleta, ex. sombras em direção a `#454953`/`#1F2228`, luzes em direção a `#EDF0F0`).
+- **Pessoas e pele:** ajuste **mínimo**, só o suficiente para a pele ficar harmoniosa com o restante da imagem. Nunca deixar a pele cinza, azulada ou sem vida; preservar o tom natural.
+- Cuidar das transições (máscara suave entre pele e ambiente) para não parecer recorte nem criar halos.
+- Se uma foto tiver cores fortes difíceis de neutralizar sem estragar a pele (ex.: roupa laranja, cenário colorido), mostrar a prévia e perguntar.
+- Nudes (`#D9D0C1`, `#BFA893`) podem aparecer como tom de apoio de imagem (ex.: tom quente leve nas luzes), nunca em texto.
+
 ## Pendente de definir (perguntar ao usuário antes de assumir)
 
-- Tratamento de cor das fotos (puxar para cinza/neutro frio ou manter natural?)
 - Tom de voz (o texto sobre foto sugere 1ª pessoa, informal e provocativo; confirmar)
 - Cantos (por ora: retos) e grid
 - Escala de tamanhos por formato (slide, story, post, web)
