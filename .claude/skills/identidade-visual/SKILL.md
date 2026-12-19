@@ -104,7 +104,7 @@ Observado nos prints do perfil. **Itens marcados (?) aguardam confirmação do u
 - **Marca:** assinatura vertical branca pequena no canto inferior de fotos de antes/depois; `@moisespersin` (SEM acento, tudo minúsculo) minúsculo no topo/rodapé em peças de texto, em Manrope: "@moises" em peso leve/Regular e "persin" em SemiBold/Bold (`@moises<b>persin</b>`).
 - **Ilustração:** desenhos a grafite/carvão em escala de cinza (nuvens, outdoor, farol, mãos de dentista), recortados sobre fundo cinza claro ou off-white, com texto pequeno e centralizado (?).
 - **Peças claras:** fundo branco/off-white com muito respiro, texto pequeno e centralizado, linhas finas (ex.: agenda "Um dia normal sendo dentista no Brasil") (?).
-- **Exceções coloridas** (paródia Spotify "Retrospectiva 2026", cenários coloridos): tratadas como tendência/meme pontual, **fora da identidade**; só fazer quando o usuário pedir (?).
+- **Exceções coloridas** (paródia Spotify "Retrospectiva 2026", cenários coloridos): fogem da identidade. **Nunca aplicar por conta própria: SEMPRE perguntar ao usuário antes** de usar qualquer cor fora da paleta ou estilo de tendência/meme.
 - **Formato do feed:** retrato 4:5 (1080×1350) e vídeos 9:16 (1080×1920) (?).
 
 ## Pendente de definir (perguntar ao usuário antes de assumir)
