@@ -730,3 +730,24 @@ input[type=range]{accent-color:var(--g700)}
 .cartao .m.vinc{color:var(--g500)}
 .cr-info .btn{white-space:nowrap}
 @media (max-width:600px){.cr-tela{width:96px}.capa-reels{gap:10px}}
+/* stories: interface simples */
+body.simples .avanc{display:none!important}
+.so-story{display:none!important}
+body.eh-story .so-story{display:inline-flex!important}
+body.eh-story .grupo.so-story{display:block!important}
+#b-avancado{align-self:flex-start;margin-top:2px}
+/* sugestões de sequências de stories */
+.sug-stories{margin:4px 0 22px}
+.sug-stories h3,.tit-lista{font-size:17px;margin:0 0 4px}
+.sug-stories .linha{flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+.sug-stories select{width:auto;max-width:100%;min-width:0}
+.sug-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.sug-cartao{display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid var(--borda);border-radius:14px;padding:12px;min-width:0}
+.sug-cartao strong{font-size:14.5px}
+.sug-cartao .ajuda{margin:0}
+.sug-cartao .btn{align-self:flex-start;margin-top:auto}
+.sug-tira{display:flex;gap:6px;overflow:hidden}
+.sug-tira canvas{width:64px;height:auto;aspect-ratio:9/16;border-radius:6px;background:var(--g300);flex:none}
+.sug-lista{margin:0;padding-left:18px;font-size:12.5px;color:var(--g700);line-height:1.45}
+.sug-lista li{overflow-wrap:anywhere}
+#g-adesivo[hidden]{display:none}

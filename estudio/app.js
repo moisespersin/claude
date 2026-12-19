@@ -736,6 +736,7 @@ function desenhaLamina(ctx, s, p, opts) {
     var G2 = geoEsf(s, UE); ctx.save(); ctx.setLineDash([10, 8]); ctx.lineWidth = 2 / (ctx.getTransform().a || 1); ctx.strokeStyle = "rgba(237,240,240,.85)";
     ctx.beginPath(); ctx.ellipse(G2.cx, G2.cy, G2.rx, G2.ry, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
   }
+  if (!opts.exportar && s.adesivo && p.formato === "story") desenhaAdesivo(ctx, s, W, H);
   if (!opts.exportar && opts.selecao && ehCapaReels(p)) {
     var y0 = (H - W * 1.25) / 2; ctx.save(); ctx.fillStyle = "rgba(31,34,40,.35)"; ctx.fillRect(0, 0, W, y0); ctx.fillRect(0, H - y0, W, y0);
     ctx.setLineDash([12, 10]); ctx.strokeStyle = "rgba(237,240,240,.8)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, y0); ctx.lineTo(W, y0); ctx.moveTo(0, H - y0); ctx.lineTo(W, H - y0); ctx.stroke();
@@ -843,7 +844,7 @@ function desenhaRotulosAD(ctx, p, s, cp, slots) {
   slots.forEach(function (r) {
     var tx = limpaEmoji(rotuloTxt(p, s, r.n)).trim(); if (!tx) return;
     ctx.save();
-    if (cp === "a-lado" && !ehADc(p)) {
+    if (false) {
       var fs = p.formato === "story" ? 30 : 26; tx = tx.toUpperCase();
       ctx.font = "600 " + fs + "px Manrope, sans-serif"; if ("letterSpacing" in ctx) ctx.letterSpacing = (fs * 0.2) + "px";
       var tw = ctx.measureText(tx).width, px = 18, bh2 = fs * 1.9, bx2 = r.x + Math.min(E0.margem, 56), by2 = r.y + (r.y === 0 ? E0.topo : 48);
@@ -859,6 +860,7 @@ function desenhaRotulosAD(ctx, p, s, cp, slots) {
       tx = tx.toUpperCase(); ctx.font = "500 22px Manrope, sans-serif"; if ("letterSpacing" in ctx) ctx.letterSpacing = "7px";
       if (cp === "a-detalhe") { if (r.n === 1) { ctx.textAlign = "left"; x = 178; y = r.y + 375; } else { ctx.textAlign = "right"; x = W - 104; y = r.y + 265; } }
       else if (cp === "a-lado" && r.x === 0 && r.w < W) { ctx.textAlign = "left"; x = 60; y = r.y + 68; }
+      else if (p.formato === "story") { ctx.font = "500 26px Manrope, sans-serif"; if ("letterSpacing" in ctx) ctx.letterSpacing = "8px"; ctx.textAlign = "right"; x = W - 72; y = r.y + (r.y === 0 ? 250 : 80); }
       else { ctx.textAlign = "right"; x = W - 60; y = r.y + 68; }
     }
     ctx.fillText(tx, x, y); ctx.restore();
@@ -920,7 +922,7 @@ function conferir(p, i) {
   else if (ehStory(p)) { if (!(s.foto && s.foto.url)) av.push("Esta composição pede uma foto. Toque em Foto e escolha uma."); }
   else if (s.fundo === "foto" && !(s.foto && s.foto.url)) av.push("Fundo de foto sem foto escolhida.");
   if (ehRotina(p) && s.subtitulo && s.subtitulo.split("\n").length > 4) av.push("Tarjas demais. Use até 4 linhas curtas.");
-  if (ultima && p.slides.length > 1 && !ehADc(p) && s.titulo.indexOf("?") < 0 && (s.subtitulo || "").indexOf("?") < 0) av.push("Fechamento costuma terminar em uma pergunta suave.");
+  if (ultima && p.slides.length > 1 && !ehADc(p) && !s.adesivo && !ehDerivado(p) && s.titulo.indexOf("?") < 0 && (s.subtitulo || "").indexOf("?") < 0) av.push("Fechamento costuma terminar em uma pergunta suave.");
   var tmp = document.createElement("canvas").getContext("2d");
   var L = layout(tmp, s, p), fora = false;
   L.items.forEach(function (it) { var r = it.rect; if (r.x < 0 || r.x + r.w > L.D.w + 1 || r.y < L.E.topo - 4 || r.y + r.h > L.D.h - L.E.base + 4) { if (!fora) av.push("Um texto passou da margem ou da zona segura."); fora = true; } });
@@ -1298,7 +1300,7 @@ function atualizaPainel() {
     b.setAttribute("aria-pressed", b.dataset.pos === s.pos && b.dataset.lado === s.lado ? "true" : "false");
   });
   $("sel-estilo").value = p.estilo;
-  pintaModelo(p, s);
+  pintaModelo(p, s); pintaSimples(p);
   var st = ehComp(p);
   $("g-story").style.display = st ? "" : "none";
   document.querySelector('.seg[data-for="f-fundo"]').style.display = st ? "none" : "";
@@ -1322,6 +1324,15 @@ function atualizaPainel() {
   $("nome-projeto").value = document.activeElement === $("nome-projeto") ? $("nome-projeto").value : p.nome;
 }
 function tarjaModo(p, s) { return (s && s.tarja) || (ehRotina(p) ? "sub" : "nenhuma"); }
+function pintaSimples(p) {
+  var st = !!(p && p.formato === "story");
+  document.body.classList.toggle("eh-story", st);
+  document.body.classList.toggle("simples", st && !S.storyAvancado);
+  ["b-avancado", "b-avancado2"].forEach(function (id) { var b = $(id); if (b) b.textContent = S.storyAvancado ? "Menos opções" : "Mais opções"; });
+  var s = lamina(), g = $("g-adesivo"); if (!g) return;
+  g.hidden = !(st && s && s.adesivo);
+  if (s && s.adesivo) $("adesivo-tx").textContent = "Neste story vai " + (NOME_ADESIVO[s.adesivo.tipo] || s.adesivo.tipo) + ((s.adesivo.opcoes || []).length ? ": " + s.adesivo.opcoes.join(" / ") : "") + ". Coloque no Instagram, na área tracejada.";
+}
 function pintaModelo(p, s) {
   $("g-modelo").style.display = "";
   var seg = $("seg-modelo"); seg.style.display = ehDerivado(p) ? "none" : "";
@@ -1397,6 +1408,8 @@ function ligaCampos() {
   document.querySelectorAll("#seg-esf button").forEach(function (b) { b.addEventListener("click", function () { var el = $("f-esf-modo"); el.value = b.dataset.esf; el.dispatchEvent(new Event("change", { bubbles: true })); }); });
   ao("f-esf", function (s, el) { s.esf = Number(el.value) / 100; if (s.esfModo !== "manual") { s.esfModo = "manual"; $("f-esf-modo").value = "manual"; } $("o-esf").textContent = el.value + "%"; pintaEsf(s); mostraGuiaEsf(); });
   ["esfL", "esfA", "esfS", "esfX", "esfY"].forEach(function (k) { ao("f-" + k, function (s, el) { s[k] = Number(el.value); $("o-" + k).textContent = fmtEsf(k, s[k]); mostraGuiaEsf(); }); });
+  $("b-adesivo-tira").addEventListener("click", function () { var s = lamina(); if (!s) return; s.adesivo = null; toqueProjeto(); pintaSimples(atual()); pedeRedesenho(); });
+  ["b-avancado", "b-avancado2"].forEach(function (id) { $(id).addEventListener("click", function () { S.storyAvancado = !S.storyAvancado; pintaSimples(atual()); dimensionaTela(); pedeRedesenho(); }); });
   $("b-esf-pad").addEventListener("click", function () { var s = lamina(); if (!s) return; Object.keys(ESF_PAD).forEach(function (k) { delete s[k]; }); pintaEsf(s); mostraGuiaEsf(); pedeRedesenho(); toqueProjeto(); });
   $("q-esf-aj").addEventListener("click", function () { abreLateral("lamina"); var g = $("g-esf"); if (g) setTimeout(function () { g.scrollIntoView({ block: "center", behavior: "smooth" }); }, 60); mostraGuiaEsf(); });
   ao("f-ass", function (s, el) { s.assinatura = el.checked; }, "change");
@@ -1661,6 +1674,151 @@ function pintaVinculo() {
   bt(p.sync === false ? "Voltar a acompanhar" : "Parar de acompanhar", function () { p.sync = p.sync === false; if (p.sync) { if (p.peca === "stories") sincronizaStories(c, false); else sincronizaReels(c, false); montaTira(); pedeRedesenho(); } agendaSalvar("projeto", p); pintaVinculo(); toast(p.sync ? "Voltou a acompanhar o carrossel." : "Não acompanha mais o carrossel."); });
 }
 
+// ---------- sugestões de sequências de stories (adaptações do carrossel, não cópias) ----------
+// Cada sugestão usa o conteúdo e as fotos do carrossel, mas em formato nativo de story: enquete, conversa, caixinha, contagem.
+// Os adesivos (enquete, caixinha, contagem, link) são colocados no Instagram; no editor aparece só a área reservada.
+var NOME_ADESIVO = { enquete: "enquete", caixinha: "caixinha de perguntas", contagem: "contagem regressiva", link: "compartilhar o post", quiz: "quiz" };
+function materiaDe(c) {
+  var sl = c.slides, ad = ehAD(c), M = { c: c, ad: ad, capa: sl[0], fim: sl.length > 1 ? sl[sl.length - 1] : null, ideias: [], fotos: [], lado: null, fala: null, detalhe: null };
+  sl.forEach(function (s, i) {
+    ["foto", "foto2", "foto3"].forEach(function (k) { if (s[k] && s[k].url && !M.fotos.some(function (f) { return f.id === s[k].id; })) M.fotos.push(s[k]); });
+    if (i === 0 || i === sl.length - 1) return;
+    var k = conteudoLamina(s);
+    if (txtPlano(k.titulo) || txtPlano(k.sub)) M.ideias.push({ s: s, titulo: k.titulo, sub: k.sub });
+    if (!M.lado && s.foto && s.foto2 && (compDe(s) === "a-lado" || !s.comp)) M.lado = s;
+    if (!M.fala && s.nota && txtPlano(s.nota)) M.fala = s;
+    if (!M.detalhe && compDe(s) === "a-detalhe") M.detalhe = s;
+  });
+  if (!M.lado) M.lado = sl.filter(function (s) { return s.foto && s.foto2; })[0] || null;
+  M.tema = ad ? "esse caso" : cortaEm(txtPlano(conteudoLamina(M.capa).titulo).replace(/[?.!]+$/, ""), 34) || "harmonização";
+  return M;
+}
+function casoTx(M, t) { return M.ad ? maiusculas(String(t).replace(/^(\**\s*)([a-zà-ú])/, function (m, a, b) { return a + b.toUpperCase(); })) : t; }
+function storySug(M, o) {
+  var f = o.foto && o.foto.url ? fotoCopia(o.foto) : null;
+  return { tipo: o.tipo || "conteudo", titulo: casoTx(M, o.titulo || ""), subtitulo: o.sub ? casoTx(M, o.sub) : "", foto: f, foto2: o.foto2 ? fotoCopia(o.foto2) : null, duasFotos: !!o.foto2,
+    fundo: f ? "foto" : (o.fundo || "escuro"), assinatura: !!o.ass, pos: o.adesivo ? "topo" : (o.pos || "baixo"), bw: 900, tarja: o.tarja || "nenhuma", adesivo: o.adesivo || null };
+}
+function fotoN(M, n) { return M.fotos.length ? M.fotos[Math.min(n, M.fotos.length - 1)] : null; }
+function sugestoesStories(c) {
+  var M = materiaDe(c), out = [], cf = M.capa.foto, ff = M.fim && M.fim.foto;
+  var i1 = M.ideias[0], i2 = M.ideias[1] || M.ideias[0];
+  // 1. enquete antes da revelação
+  out.push({ id: "enquete", nome: "Enquete antes da revelação", objetivo: "Faz a pessoa votar antes de ver o resultado. Bom para alcance e respostas.",
+    stories: M.ad ? [
+      storySug(M, { titulo: "dá para ver\no que **mudou?**", ass: true, foto: M.lado ? M.lado.foto : cf, adesivo: { tipo: "enquete", opcoes: ["muita coisa", "quase nada"] } }),
+      storySug(M, { titulo: "**pouca coisa,**\nno lugar certo.", foto: M.lado ? M.lado.foto : cf, foto2: M.lado ? M.lado.foto2 : null }),
+      storySug(M, { tipo: "fechamento", titulo: "o caso completo\nestá no **feed.**", foto: ff || cf, ass: true, adesivo: { tipo: "link", opcoes: [] } })
+    ] : [
+      storySug(M, { titulo: "você já passou\npor **isso?**", ass: true, sub: txtPlano(conteudoLamina(M.capa).titulo), foto: cf, adesivo: { tipo: "enquete", opcoes: ["sim", "ainda não"] } }),
+      storySug(M, { titulo: i1 ? i1.titulo : "o que eu **penso**", sub: i1 ? primeiraFrase(i1.sub, 110) : "", foto: i1 && i1.s.foto, tarja: "sub" }),
+      storySug(M, { tipo: "fechamento", titulo: "o resto está\nno **carrossel.**", foto: ff || cf, ass: true, adesivo: { tipo: "link", opcoes: [] } })
+    ] });
+  // 2. bastidores da conversa
+  var pergunta = M.fala ? primeiraFrase(M.fala.nota, 130) : (i1 ? txtPlano(i1.titulo) : txtPlano(conteudoLamina(M.capa).titulo));
+  var resposta = !M.ad && i2 && (!M.fala || i2.s !== M.fala) ? primeiraFrase(i2.sub || i2.titulo, 130) : "";
+  out.push({ id: "conversa", nome: "Bastidores da conversa", objetivo: "Conta o caso como uma conversa de consultório, sem cara de anúncio.",
+    stories: [
+      storySug(M, { titulo: M.ad ? "uma conversa\nde **consultório**" : "uma dúvida\nque eu **sempre** escuto", ass: true, foto: M.fala ? M.fala.foto : cf }),
+      storySug(M, { titulo: M.ad ? "ela me perguntou:" : "a pergunta:", sub: pergunta, foto: M.fala ? M.fala.foto : fotoN(M, 1), tarja: "sub" }),
+      storySug(M, { titulo: "o que eu\n**respondi:**", sub: resposta || "[escreva a sua resposta em 1 ou 2 frases]", foto: fotoN(M, 2), tarja: "sub" }),
+      storySug(M, { titulo: "e você, o que\nme **perguntaria?**", foto: ff || cf, adesivo: { tipo: "caixinha", opcoes: ["me pergunta aqui"] } })
+    ] });
+  // 3. caixinha de perguntas
+  out.push({ id: "caixinha", nome: "Caixinha de perguntas", objetivo: "Abre espaço para dúvidas sobre o tema. As respostas viram os próximos stories.",
+    stories: [
+      storySug(M, { titulo: "me pergunta\n**tudo** sobre\n" + M.tema, ass: true, foto: ff || cf, adesivo: { tipo: "caixinha", opcoes: ["sua dúvida aqui"] } }),
+      storySug(M, { titulo: "pergunta\nque **chegou:**", sub: "[cole aqui uma pergunta que chegou]", fundo: "escuro", tarja: "sub" }),
+      storySug(M, { titulo: "minha\n**resposta:**", sub: "[responda em 1 ou 2 frases, sem prometer resultado]", foto: fotoN(M, 1) })
+    ] });
+  // 4. contagem para o post
+  out.push({ id: "contagem", nome: "Contagem para o post", objetivo: "Avisa antes de postar o carrossel e cria expectativa.",
+    stories: [
+      storySug(M, { titulo: M.ad ? "amanhã sai um caso\nque eu **amo** contar" : "amanhã sai um\nconteúdo **especial**", ass: true, foto: M.detalhe ? M.detalhe.foto : cf, adesivo: { tipo: "contagem", opcoes: ["novo post"] } }),
+      storySug(M, { titulo: "um **spoiler:**", sub: txtPlano(conteudoLamina(M.capa).titulo), foto: fotoN(M, 1), tarja: "sub" }),
+      storySug(M, { titulo: "ativa o lembrete\npara **não perder.**", foto: ff || cf, ass: true })
+    ] });
+  // 5. uma ideia por dia (só quando há bastante conteúdo)
+  if (!M.ad && M.ideias.length >= 3) out.push({ id: "serie", nome: "Uma ideia por dia", objetivo: "Divide o carrossel em 3 dias de stories, uma ideia em cada, com pergunta no fim.",
+    stories: M.ideias.slice(0, 3).map(function (k, i) {
+      return storySug(M, { titulo: k.titulo, sub: primeiraFrase(k.sub, 100), foto: k.s.foto, foto2: k.s.foto && k.s.foto2 && compDe(k.s) === "a-lado" ? k.s.foto2 : null, tarja: "sub", adesivo: i === 2 ? { tipo: "enquete", opcoes: ["faz sentido", "quero saber mais"] } : null });
+    }) });
+  return out;
+}
+function criaSequenciaSug(c, sg) {
+  var lams = sg.stories.map(function (sp) { var s = novaLamina({}); Object.keys(sp).forEach(function (k) { s[k] = sp[k] && typeof sp[k] === "object" ? JSON.parse(JSON.stringify(sp[k])) : sp[k]; }); return s; });
+  var p = novoProjeto("story", sg.nome + ": " + c.nome, lams); p.origem = c.id; p.peca = "sugestao";
+  S.projetos.unshift(p); S.atual = p.id; S.idx = 0; agendaSalvar("projeto", p); mostraSecao("stories", true);
+  toast("Sequência criada. Os adesivos você coloca no Instagram, na área marcada.");
+}
+function desenhaAdesivo(ctx, s, W, H) {
+  var a = s.adesivo; if (!a) return;
+  var x = 150, y = 1250, w = W - 300, h = 230;
+  ctx.save(); ctx.fillStyle = "rgba(237,240,240,.16)"; ctx.fillRect(x, y, w, h);
+  ctx.setLineDash([12, 10]); ctx.strokeStyle = "rgba(237,240,240,.9)"; ctx.lineWidth = 3; ctx.strokeRect(x, y, w, h); ctx.setLineDash([]);
+  ctx.fillStyle = "#EDF0F0"; ctx.textAlign = "center"; ctx.font = "700 36px Manrope, sans-serif";
+  ctx.fillText("adesivo: " + (NOME_ADESIVO[a.tipo] || a.tipo), W / 2, y + 92);
+  ctx.font = "500 32px Manrope, sans-serif";
+  var op = (a.opcoes || []).join("  ·  "); if (op) ctx.fillText(op, W / 2, y + 140);
+  ctx.font = "400 26px Manrope, sans-serif"; ctx.fillStyle = "rgba(237,240,240,.85)"; ctx.fillText("coloque no Instagram (não sai na imagem)", W / 2, y + 186);
+  ctx.restore();
+}
+async function maisSugestoesClaude(c, botao) {
+  if (!cap.sample) { toast("O Claude não está disponível nesta visualização."); return; }
+  botao.disabled = true; botao.textContent = "O Claude está pensando…";
+  try {
+    var M = materiaDe(c);
+    var resumo = c.slides.map(function (s, i) { var k = conteudoLamina(s); return (i + 1) + ". " + txtPlano(k.titulo) + (txtPlano(k.sub) ? " | " + txtPlano(k.sub) : ""); }).join("\n");
+    var r = await cap.sample.json(REGRAS_IDENTIDADE + "\n\nCrie 2 sequências de stories (3 ou 4 stories cada) ADAPTADAS deste carrossel. Não repita o carrossel: use formatos nativos de story (enquete, caixinha de perguntas, quiz, bastidores, contagem, conversa). Frases curtas, " + (M.ad ? "com inicial maiúscula" : "em minúsculas") + ", destaque com **palavra**, sem emoji, sem promessa de resultado.\nCarrossel:\n" + resumo +
+      "\n\nResponda só JSON: {\"sequencias\":[{\"nome\":\"\",\"objetivo\":\"\",\"stories\":[{\"titulo\":\"\",\"subtitulo\":\"\",\"foto\":0,\"adesivo\":{\"tipo\":\"enquete|caixinha|quiz|contagem|link|\",\"opcoes\":[\"\"]}}]}]}. foto = número da lâmina do carrossel de onde vem a foto (0 = sem foto).", { cache: false });
+    var extra = (r.sequencias || []).slice(0, 3).map(function (q, j) {
+      return { id: "ia" + Date.now() + j, nome: limpaEmoji(q.nome || "Ideia do Claude"), objetivo: limpaEmoji(q.objetivo || ""), ia: true,
+        stories: (q.stories || []).slice(0, 5).map(function (x) { var ls = c.slides[(Number(x.foto) || 0) - 1]; var ad0 = x.adesivo && x.adesivo.tipo ? { tipo: x.adesivo.tipo, opcoes: (x.adesivo.opcoes || []).map(limpaEmoji).filter(Boolean).slice(0, 4) } : null;
+          return storySug(M, { titulo: limpaEmoji(x.titulo || ""), sub: limpaEmoji(x.subtitulo || ""), foto: ls ? ls.foto : null, adesivo: ad0 }); }) };
+    }).filter(function (q) { return q.stories.length; });
+    S.sugIA = S.sugIA || {}; S.sugIA[c.id] = (S.sugIA[c.id] || []).concat(extra);
+    pintaProjetos();
+  } catch (e) { toast("Não consegui gerar agora."); botao.disabled = false; botao.textContent = "Mais ideias com o Claude"; }
+}
+function painelSugestoes(pg) {
+  var base = carrosseisBase(); if (!base.length) return;
+  var sec = document.createElement("section"); sec.className = "sug-stories";
+  var h = document.createElement("h3"); h.textContent = "Sugestões de sequências"; sec.appendChild(h);
+  var p0 = document.createElement("p"); p0.className = "ajuda"; p0.textContent = "Adaptações do carrossel para stories, em formatos próprios de story."; sec.appendChild(p0);
+  if (!S.sugBase || !base.some(function (c) { return c.id === S.sugBase; })) S.sugBase = base.slice().sort(function (a, b) { return (b.atualizado || 0) - (a.atualizado || 0); })[0].id;
+  var c = base.find(function (x) { return x.id === S.sugBase; });
+  var l = document.createElement("div"); l.className = "linha";
+  var sel = document.createElement("select"); sel.setAttribute("aria-label", "Carrossel de base");
+  base.forEach(function (x) { var o = document.createElement("option"); o.value = x.id; o.textContent = "Base: " + x.nome; sel.appendChild(o); }); sel.value = c.id;
+  sel.addEventListener("change", function () { S.sugBase = sel.value; pintaProjetos(); });
+  var bi = document.createElement("button"); bi.type = "button"; bi.className = "btn peq"; bi.textContent = "Mais ideias com o Claude"; bi.disabled = !cap.sample;
+  if (!cap.sample) bi.title = "Disponível quando o Claude estiver ligado ao estúdio";
+  bi.addEventListener("click", function () { maisSugestoesClaude(c, bi); });
+  l.appendChild(sel); l.appendChild(bi); sec.appendChild(l);
+  var gr = document.createElement("div"); gr.className = "sug-grade";
+  sugestoesStories(c).concat((S.sugIA && S.sugIA[c.id]) || []).forEach(function (sg) {
+    var cd = document.createElement("div"); cd.className = "sug-cartao";
+    var tr = document.createElement("div"); tr.className = "sug-tira";
+    var fake = novoProjeto("story", "", []);
+    sg.stories.slice(0, 4).forEach(function (sp) {
+      var cv = document.createElement("canvas"), esc = 64 / 1080; cv.width = Math.round(1080 * esc * 2); cv.height = Math.round(1920 * esc * 2); tr.appendChild(cv);
+      var s = novaLamina({}); Object.keys(sp).forEach(function (k) { s[k] = sp[k]; });
+      var dz = function () { if (cv.isConnected || !tr.isConnected) desenhaLamina(cv.getContext("2d"), s, fake, { escala: esc * 2, selecao: true }); };
+      dz(); setTimeout(dz, 700);
+    });
+    cd.appendChild(tr);
+    var t = document.createElement("strong"); t.textContent = sg.nome + (sg.ia ? " · Claude" : ""); cd.appendChild(t);
+    var o = document.createElement("p"); o.className = "ajuda"; o.textContent = sg.objetivo; cd.appendChild(o);
+    var ol = document.createElement("ol"); ol.className = "sug-lista";
+    sg.stories.forEach(function (sp) { var li = document.createElement("li"); li.textContent = cortaEm(txtPlano(sp.titulo), 60) + (sp.adesivo ? " (" + (NOME_ADESIVO[sp.adesivo.tipo] || sp.adesivo.tipo) + ")" : ""); ol.appendChild(li); });
+    cd.appendChild(ol);
+    var b = document.createElement("button"); b.type = "button"; b.className = "btn cheio peq"; b.textContent = "Criar sequência";
+    b.addEventListener("click", function () { criaSequenciaSug(c, sg); }); cd.appendChild(b);
+    gr.appendChild(cd);
+  });
+  sec.appendChild(gr); pg.appendChild(sec);
+}
+
 // ---------- seções ----------
 function mostraSecao(sec, editar) {
   S.secao = sec;
@@ -1705,9 +1863,11 @@ function pintaProjetos() {
     segN.appendChild(bt);
   });
   nb.addEventListener("click", function () { criaProjeto(story ? "story" : "feed", S.novoModelo || "padrao"); });
-  barra.appendChild(segN); barra.appendChild(nb); var esp = document.createElement("span"); barra.appendChild(esp); if (!st) pg.appendChild(barra);
-  var dm = document.createElement("p"); if (st) dm.hidden = true; dm.className = "ajuda"; dm.style.margin = "-6px 0 16px"; dm.textContent = MODELO_DESC[S.novoModelo || "padrao"]; pg.appendChild(dm);
+  if (!story) barra.appendChild(segN); barra.appendChild(nb); var esp = document.createElement("span"); barra.appendChild(esp); if (!st) pg.appendChild(barra);
+  var dm = document.createElement("p"); if (st || story) dm.hidden = true; dm.className = "ajuda"; dm.style.margin = "-6px 0 16px"; dm.textContent = MODELO_DESC[S.novoModelo || "padrao"]; pg.appendChild(dm);
+  if (story) painelSugestoes(pg);
   var lista = projetosDaSecao();
+  if (story && lista.length) { var h3 = document.createElement("h3"); h3.className = "tit-lista"; h3.textContent = "Suas sequências"; pg.appendChild(h3); }
   if (!lista.length) { var v = document.createElement("div"); v.className = "vazio"; v.textContent = "Nenhum projeto ainda. Crie um ou peça ao Claude."; pg.appendChild(v); return; }
   var gr = document.createElement("div"); gr.className = "cartoes";
   lista.forEach(function (p) {
