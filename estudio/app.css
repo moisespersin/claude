@@ -689,3 +689,8 @@ input[type=range]{accent-color:var(--g700)}
 #seg-modelo button{white-space:nowrap;flex:0 0 auto}
 @media (max-width:900px){#g-modelo{max-width:100%;min-width:0}#seg-modelo button{padding:6px 12px}}
 .toast-acao{margin-left:10px;background:var(--g100);color:var(--g900);border:0;border-radius:999px;padding:4px 12px;font-weight:700;font-size:13px;cursor:pointer}
+.hist{display:inline-flex;gap:4px}
+.ico-hist{display:inline-flex;align-items:center;justify-content:center;width:34px;height:30px;padding:0}
+.ico-hist:disabled{opacity:.35;cursor:default}
+.ico-hist svg{width:20px!important;height:20px!important;flex:none;display:block}
+@media (max-width:900px){.ico-hist{width:44px;height:40px}}

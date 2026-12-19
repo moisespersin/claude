@@ -65,7 +65,7 @@ var MODELO_DESC = {
   storytelling: "Storytelling (quem é): uma ideia por lâmina, cada uma com uma composição, Relationship liberada, granulação leve.",
   padrao: "O carrossel de sempre: título em Manrope, destaque em Bold, Relationship quando pedir.",
   rotina: "Rotina e bastidores: uma foto por momento, título curto e o texto de apoio em tarjas, uma por linha. Sem Relationship.",
-  "antes-depois": "Antes e depois (caso contado): capa com o gancho, fala em caixa, linha do tempo com prints, antes e depois empilhado, resultado, detalhe e fechamento autoral. Cada lâmina escolhe a sua composição."
+  "antes-depois": "Antes e depois (caso contado): capa com o gancho, fala em caixa, linha do tempo com prints, antes e depois empilhado, tela dividida, resultado, detalhe e fechamento autoral. Cada lâmina escolhe a sua composição."
 };
 function modeloDe(p) { return (p && p.modelo) || "padrao"; }
 function ehAD(p) { return modeloDe(p) === "antes-depois"; }
@@ -88,7 +88,7 @@ var COMP_AJUDA = {
   convite: "Fechamento: palavras grandes escalonadas, apoio ao lado, pergunta para comentar, foto pequena e assinatura."
 };
 var COMPS_PROC = [["p-capa", "Capa (passos numerados)"], ["p-texto", "Passo: texto puro com tarjas"], ["p-diagrama", "Passo: diagrama + como fazer"], ["p-fechamento", "Fechamento (em qual passo você está?)"]];
-var COMPS_AD = [["a-capa", "Capa (gancho da história)"], ["a-fala", "Fala (citação em caixa)"], ["a-prova", "Linha do tempo (foto + 2 prints)"], ["a-comparacao", "Antes e depois empilhado"], ["a-resultado", "Resultado (foto cheia + frase)"], ["a-detalhe", "Detalhe (close com rótulos)"], ["a-autor", "Fechamento autoral"], ["a-lado", "Antes e depois clássico (lado a lado)"]];
+var COMPS_AD = [["a-capa", "Capa (gancho da história)"], ["a-fala", "Fala (citação em caixa)"], ["a-prova", "Linha do tempo (foto + 2 prints)"], ["a-comparacao", "Antes e depois empilhado"], ["a-resultado", "Resultado (foto cheia + frase)"], ["a-detalhe", "Detalhe (close com rótulos)"], ["a-autor", "Fechamento autoral"], ["a-lado", "Tela dividida (lado a lado)"]];
 function compsDe(p) { return ehProc(p) ? COMPS_PROC : ehADc(p) ? COMPS_AD : COMPS; }
 COMP_AJUDA["a-capa"] = "Foto cheia da paciente. Assinatura pequena, gancho com palavras em Bold, complemento menor entre parênteses e a chamada em tarja escura.";
 COMP_AJUDA["a-fala"] = "Foto cheia da conversa. Frase pequena de abertura e a fala na Nota (caixa grafite), com aspas grandes no canto.";
@@ -97,7 +97,7 @@ COMP_AJUDA["a-comparacao"] = "Antes em cima, depois embaixo, sem borda. Rótulo 
 COMP_AJUDA["a-resultado"] = "Foto cheia do resultado e uma frase curta, alinhada à direita, numa área calma perto do rosto (nunca sobre ele).";
 COMP_AJUDA["a-detalhe"] = "Close do detalhe: antes em cima, depois embaixo, rótulos espaçados, título curto na metade de baixo e assinatura manuscrita.";
 COMP_AJUDA["a-autor"] = "Fechamento com a sua foto: título pequeno empilhado com a palavra em Relationship, texto de apoio à direita e assinatura.";
-COMP_AJUDA["a-lado"] = "O antes e depois clássico: duas fotos lado a lado ou empilhadas, rótulos em tarja e texto livre.";
+COMP_AJUDA["a-lado"] = "Tela dividida: antes à esquerda, depois à direita (ou empilhado), rótulos discretos e frase curta embaixo. Entra sempre no antes e depois.";
 COMP_AJUDA["p-capa"] = "Promessa no título, frase de apoio e a faixa de quadrados numerados (um por passo). Assinatura embaixo.";
 COMP_AJUDA["p-texto"] = "Passo em texto puro, centralizado: número dentro do título, frase de abertura, perguntas ou frases-chave em tarjas (uma por linha) e a frase final em Bold.";
 COMP_AJUDA["p-diagrama"] = "Passo com diagrama de linha fina (fluxo, linha do tempo ou comparação), frase-chave em Bold e os itens Como fazer / Erro comum.";
@@ -163,8 +163,8 @@ var PRESET_COMP = {
   "a-autor": { fundo: "foto", esfModo: "off", ass: true,
     el: { assinatura: pe(296, 150, 0.8, 400), titulo: pe(294, 196, 0.36, 400), rel: pe(286, 262, 0.42, 400), extra: pe(296, 378, 1, 400), subtitulo: pe(600, 905, 0.68, 260, "dir") },
     cor: { assinatura: "#EDF0F0", titulo: "#EDF0F0", rel: "#C7CDD3", extra: "#EDF0F0", subtitulo: "#EDF0F0" } },
-  "a-lado": { fundo: "foto", esfModo: "auto", ass: false,
-    el: { titulo: pe(86, 1040, 0.62, 900), subtitulo: pe(86, 1160, 1, 900) },
+  "a-lado": { fundo: "foto", esfModo: "auto", ass: false, div: "colunas",
+    el: { titulo: pe(0, 1130, 0.47, 1080, "centro") },
     cor: { titulo: "#EDF0F0", subtitulo: "#EDF0F0" } },
   convite: { fundo: "escuro", esfModo: "off", ass: true,
     el: { titulo: pe(140, 140, 2.24, 720), subtitulo: pe(660, 560, 0.97, 340), extra: pe(140, 870, 1.03, 400), assinatura: pe(140, 1228, 1, 400) },
@@ -175,6 +175,7 @@ function aplicaComp(s, cp) {
   s.comp = cp; s.fundo = P.fundo; s.esfModo = P.esfModo; s.assinatura = P.ass; s.logo = !!P.logo;
   if (P.logo) { s.lx = P.logo.x; s.ly = P.logo.y; s.lscale = P.logo.k; } else { s.lx = s.ly = null; s.lscale = 1; }
   if (/^a-/.test(cp)) { s.slot = 1; s.rotulos = true; }
+  if (P.div) s.divisao = P.div;
   s.el = {}; Object.keys(P.el).forEach(function (id) { var e = P.el[id]; s.el[id] = { x: e.x, y: e.y, k: e.k, w: e.w, al: e.al }; });
   s.cor = JSON.parse(JSON.stringify(P.cor));
   s.tp = { titulo: { tr: /^[pa]-/.test(cp) ? -0.03 : -0.04 } };
@@ -187,6 +188,7 @@ var TEXTO_COMP = {
   "a-fala": { extra: "E eu no meu dia\nmenos sincero:", nota: "Como é que você teve coragem de fazer o nariz comigo lá no comecinho e hoje, depois de um bocado, não quer mais?" },
   "a-prova": { titulo: "Novembro\n**2025** foi a\nprimeira\nvez.", rot2: "2025", rot3: "2025" },
   "a-comparacao": { titulo: "2026 o **novo** deu espaço." },
+  "a-lado": { titulo: "Mesmo rosto,\n**mais equilíbrio.**" },
   "a-resultado": { titulo: "Resultado\nque **encanta.**" },
   "a-detalhe": { titulo: "**Detalhes** do lábio" },
   "a-autor": { tipo: "fechamento", titulo: "Para quem\n**valoriza**", rel: "arte", extra: "em\n**faces.**", subtitulo: "Seu rosto não é feito de partes, ele é uma **obra de arte viva**. Objeto de uma harmonização facial com realismo, singularidade e elegância." },
@@ -209,7 +211,28 @@ function laminaStory(cp) {
   return s;
 }
 function seqProc(n) { var o = []; for (var i = 0; i < n; i++) o.push(i === 0 ? "p-capa" : i === n - 1 ? "p-fechamento" : (i % 2 ? "p-texto" : "p-diagrama")); return o; }
-function seqAD(n) { var meio = ["a-fala", "a-prova", "a-comparacao", "a-resultado", "a-detalhe"], o = []; for (var i = 0; i < n; i++) o.push(i === 0 ? "a-capa" : i === n - 1 ? "a-autor" : meio[(i - 1) % 5]); return o; }
+var ORDEM_AD = ["a-fala", "a-prova", "a-comparacao", "a-lado", "a-resultado", "a-detalhe"], PRIO_AD = ["a-lado", "a-comparacao", "a-fala", "a-resultado", "a-prova", "a-detalhe"];
+function seqAD(n) {
+  if (n <= 1) return ["a-lado"]; if (n === 2) return ["a-capa", "a-lado"];
+  var k = n - 2, meio;
+  if (k <= 6) { var esc = PRIO_AD.slice(0, k); meio = ORDEM_AD.filter(function (c) { return esc.indexOf(c) >= 0; }); }
+  else { meio = ORDEM_AD.slice(); for (var i = 6; i < k; i++) meio.push(ORDEM_AD[(i - 6) % 6] === "a-lado" ? "a-resultado" : ORDEM_AD[(i - 6) % 6]); }
+  return ["a-capa"].concat(meio, ["a-autor"]);
+}
+var IA_AD = {
+  "a-capa": "capa = gancho da história da paciente (ex.: 'Ela **não queria** mexer no nariz'), subtitulo = chamada curta que vira tarja (ex.: 'e eu tive que falar')",
+  "a-fala": "fala = titulo com a abertura curta (ex.: 'E eu no meu dia menos sincero:') e subtitulo com a fala entre conversa, 1 a 2 frases",
+  "a-prova": "linha do tempo = titulo com quando tudo começou (ex.: 'Novembro **2025** foi a primeira vez.')",
+  "a-comparacao": "antes e depois empilhado = titulo de uma linha (ex.: '2026 o **novo** deu espaço.')",
+  "a-lado": "tela dividida (antes e depois lado a lado) = titulo de 2 linhas curtas (ex.: 'Mesmo rosto, **mais equilíbrio.**'), subtitulo vazio",
+  "a-resultado": "resultado = titulo de 2 linhas curtíssimas (ex.: 'Resultado que **encanta.**')",
+  "a-detalhe": "detalhe = titulo curto (ex.: '**Detalhes** do lábio')",
+  "a-autor": "fechamento autoral = titulo curto em 2 linhas, rel com UMA palavra (ex.: 'arte') e subtitulo de 1 a 2 frases sobre o seu jeito de trabalhar"
+};
+function textoIA_AD(n) {
+  var sq = seqAD(n === "auto" ? 8 : Number(n) || 8);
+  return " ESTILO ANTES E DEPOIS (caso contado, exatamente " + sq.length + " lâminas nesta sequência, frases com inicial maiúscula): " + sq.map(function (c, i) { return (i + 1) + " " + IA_AD[c]; }).join("; ") + ". A lâmina de tela dividida é obrigatória. rel vazio fora do fechamento. Sem promessa de resultado, sem emoji.";
+}
 function seqComps(n) { var meio = ["cartao", "clara", "faixa", "quadro"], o = []; for (var i = 0; i < n; i++) o.push(i === 0 ? "capa" : i === n - 1 ? "convite" : meio[(i - 1) % 4]); return o; }
 function desenhaPassos(ctx, s, y, claro) {
   var n = Math.min(8, Math.max(2, Number(s.passos) || 4)), gap = 14, w = (888 - gap * (n - 1)) / n;
@@ -321,7 +344,33 @@ function projetoExemplo() {
 }
 function atual() { return S.projetos.find(function (p) { return p.id === S.atual; }) || null; }
 function lamina() { var p = atual(); return p ? p.slides[S.idx] : null; }
-function toqueProjeto() { var p = atual(); if (p) p.atualizado = Date.now(); agendaSalvar("projeto", p); }
+function toqueProjeto() { var p = atual(); if (p) p.atualizado = Date.now(); agendaSalvar("projeto", p); if (!HIST.aplicando) agendaHist(); }
+// desfazer / refazer: fotos do projeto (lâminas, estilo e nome) a cada mudança
+var HIST = { por: {}, timer: null, aplicando: false };
+function fotoHist(p) { return JSON.stringify({ slides: p.slides, modelo: p.modelo || null, estilo: p.estilo || null, nome: p.nome }); }
+function histDe(p) { if (!p) return null; var h = HIST.por[p.id]; if (!h) { h = HIST.por[p.id] = { pilha: [fotoHist(p)], pos: 0 }; } return h; }
+function gravaHist() {
+  clearTimeout(HIST.timer); HIST.timer = null;
+  var p = atual(), h = histDe(p); if (!h) return;
+  var f = fotoHist(p); if (f === h.pilha[h.pos]) { pintaHist(); return; }
+  h.pilha = h.pilha.slice(0, h.pos + 1); h.pilha.push(f);
+  if (h.pilha.length > 80) h.pilha.shift(); h.pos = h.pilha.length - 1; pintaHist();
+}
+function agendaHist() { clearTimeout(HIST.timer); HIST.timer = setTimeout(gravaHist, 450); pintaHist(); }
+function aplicaHist(d) {
+  if (HIST.timer) gravaHist();
+  var p = atual(), h = histDe(p); if (!h) return;
+  var j = h.pos + d; if (j < 0 || j >= h.pilha.length) { toast(d < 0 ? "Nada para desfazer." : "Nada para refazer."); return; }
+  h.pos = j; var o = JSON.parse(h.pilha[j]);
+  p.slides = o.slides; p.modelo = o.modelo || undefined; if (!o.modelo) delete p.modelo; p.estilo = o.estilo || p.estilo; p.nome = o.nome;
+  S.idx = Math.min(S.idx, p.slides.length - 1);
+  HIST.aplicando = true; toqueProjeto(); HIST.aplicando = false;
+  montaTira(); atualizaPainel(); dimensionaTela(); pedeRedesenho(); pintaHist();
+}
+function pintaHist() {
+  var p = atual(), h = p && HIST.por[p.id], a = $("b-desfazer"), b = $("b-refazer"); if (!a || !b) return;
+  a.disabled = !h || (h.pos <= 0 && !HIST.timer); b.disabled = !h || h.pos >= h.pilha.length - 1;
+}
 
 // ---------- persistência (db com reserva em localStorage) ----------
 function lsKey(c) { return "estudio:" + c; }
@@ -765,7 +814,7 @@ function desenhaRotulosAD(ctx, p, s, cp, slots) {
   slots.forEach(function (r) {
     var tx = limpaEmoji(rotuloTxt(p, s, r.n)).trim(); if (!tx) return;
     ctx.save();
-    if (cp === "a-lado") {
+    if (cp === "a-lado" && !ehADc(p)) {
       var fs = p.formato === "story" ? 30 : 26; tx = tx.toUpperCase();
       ctx.font = "600 " + fs + "px Manrope, sans-serif"; if ("letterSpacing" in ctx) ctx.letterSpacing = (fs * 0.2) + "px";
       var tw = ctx.measureText(tx).width, px = 18, bh2 = fs * 1.9, bx2 = r.x + Math.min(E0.margem, 56), by2 = r.y + (r.y === 0 ? E0.topo : 48);
@@ -780,6 +829,7 @@ function desenhaRotulosAD(ctx, p, s, cp, slots) {
     } else {
       tx = tx.toUpperCase(); ctx.font = "500 22px Manrope, sans-serif"; if ("letterSpacing" in ctx) ctx.letterSpacing = "7px";
       if (cp === "a-detalhe") { if (r.n === 1) { ctx.textAlign = "left"; x = 178; y = r.y + 375; } else { ctx.textAlign = "right"; x = W - 104; y = r.y + 265; } }
+      else if (cp === "a-lado" && r.x === 0 && r.w < W) { ctx.textAlign = "left"; x = 60; y = r.y + 68; }
       else { ctx.textAlign = "right"; x = W - 60; y = r.y + 68; }
     }
     ctx.fillText(tx, x, y); ctx.restore();
@@ -1297,6 +1347,14 @@ function pintaAlertas() {
   av.forEach(function (a) { var li = document.createElement("li"); li.textContent = a; ul.appendChild(li); });
 }
 function ligaCampos() {
+  $("b-desfazer").addEventListener("click", function () { aplicaHist(-1); });
+  $("b-refazer").addEventListener("click", function () { aplicaHist(1); });
+  document.addEventListener("keydown", function (e) {
+    if (!(e.ctrlKey || e.metaKey) || !$("v-editor").classList.contains("ativa")) return;
+    var tg = e.target && e.target.tagName; if (tg === "INPUT" || tg === "TEXTAREA" || tg === "SELECT") return;
+    var k = String(e.key).toLowerCase();
+    if (k === "z") { e.preventDefault(); aplicaHist(e.shiftKey ? 1 : -1); } else if (k === "y") { e.preventDefault(); aplicaHist(1); }
+  });
   function ao(id, fn, ev) {
     $(id).addEventListener(ev || "input", function () { var s = lamina(); if (!s) return; fn(s, this); pedeRedesenho(); toqueProjeto(); });
   }
@@ -1382,7 +1440,7 @@ function sementeModelo(modelo, formato) {
     novaLamina({ fundo: "escuro", titulo: "treinando", subtitulo: "nem só de atendimento\nvivemos por aqui.", pos: "topo", lado: "esq" }),
     novaLamina({ tipo: "fechamento", fundo: "escuro", titulo: "tempo de **qualidade**\ncom os meus", subtitulo: "e você, o que faz\nfora do consultório?", assinatura: true, pos: "baixo", lado: "esq" })
   ];
-  if (modelo === "antes-depois" && formato !== "story") return seqAD(7).map(laminaStory);
+  if (modelo === "antes-depois" && formato !== "story") return seqAD(8).map(laminaStory);
   if (modelo === "antes-depois") return [
     novaLamina({ tipo: "capa", fundo: "foto", titulo: "a **diferença**", subtitulo: "em 8 semanas.", assinatura: true, pos: "baixo", lado: "esq", slot: 1 }),
     novaLamina({ fundo: "foto", titulo: "natural,\nsem **exagero**", pos: "baixo", lado: "dir", slot: 1 }),
@@ -1413,7 +1471,7 @@ function mostraSecao(sec, editar) {
     var doTipo = projetosDaSecao();
     if (abrirEditor && atual() && secaoDe(atual()) === sec) {
       $("v-editor").classList.add("ativa");
-      preencheSelectProjeto(); montaTira(); atualizaPainel(); dimensionaTela(); redesenha();
+      preencheSelectProjeto(); montaTira(); atualizaPainel(); dimensionaTela(); redesenha(); histDe(atual()); pintaHist();
     } else { $("v-projetos").classList.add("ativa"); pintaProjetos(); }
   } else if (sec === "criar") { $("v-criar").classList.add("ativa"); pintaCriar(); }
   else if (sec === "legendas") { $("v-textos").classList.add("ativa"); pintaColecao("legendas"); }
@@ -2065,13 +2123,13 @@ async function gerarConteudo() {
   B.gerando = true; B.msg = "O Claude está escrevendo. Leva alguns segundos."; pintaCriar(); setStatus("Claude escrevendo");
   var story = B.tipo === "story";
   var prompt = REGRAS_IDENTIDADE + "\n\nCrie um " + (story ? "conjunto de stories (1080x1920)" : "carrossel de Instagram (4:5)") + " " +
-    (B.n === "auto" ? "com 5 a 7 lâminas" : "com exatamente " + B.n + " lâminas") + ".\nO texto abaixo é do Moisés e pode ser uma ideia curta ou um texto corrido. Use as palavras dele sempre que possível; organize, enxugue e divida em lâminas, e só complete se faltar. Texto:\n" + B.base.trim() +
+    (B.n === "auto" ? (B.modelo === "antes-depois" && !story ? "com exatamente 8 lâminas" : "com 5 a 7 lâminas") : "com exatamente " + B.n + " lâminas") + ".\nO texto abaixo é do Moisés e pode ser uma ideia curta ou um texto corrido. Use as palavras dele sempre que possível; organize, enxugue e divida em lâminas, e só complete se faltar. Texto:\n" + B.base.trim() +
     "\n\nCada lâmina tem: tipo (capa|conteudo|fechamento), fundo (escuro|claro, alternando nas de conteúdo), titulo (minúsculas, linhas curtas separadas por \\n, **palavra** para o destaque em negrito), subtitulo (opcional, 1 a 2 linhas), rel (palavra em Relationship; deixe vazio na maioria, use em no máximo uma lâmina), pos (topo|centro|baixo) e lado (esq|dir) variando entre lâminas. A capa tem assinatura true; o fechamento tem assinatura true, logo true e termina com uma pergunta suave. Nada de emoji." +
     (B.legenda ? " Escreva também a legenda do post (curta, no meu tom, sem emoji, com convite suave no fim)." : "") +
     (B.modelo === "rotina" ? " ESTILO ROTINA: cada lâmina é um momento do dia (ex.: estudando, treinando, família). titulo curtíssimo (1 a 3 palavras, ou uma frase curta), subtitulo com 2 a 4 linhas curtas separadas por \\n (cada linha vira uma tarja); rel sempre vazio; fundo alternando escuro e claro." : "") +
     (B.modelo === "processo" ? " ESTILO PROCESSO (passo a passo, ensinando): capa com a promessa (ex.: 'o processo da sua **harmonização** em 4 passos') e subtitulo curto; uma lâmina por passo com o número em negrito DENTRO do título (ex.: '**3.** o diagnóstico na **conversa**', nunca 'PASSO 3' acima); subtitulo com 2 a 3 linhas curtas (perguntas ou frases-chave, viram tarjas) ou com '**Como fazer:** ...\\n**Erro comum:** ...'; fechamento 'em qual passo você está **hoje?**' com convite para comentar o número. rel sempre vazio." : "") +
     (B.modelo === "storytelling" ? " ESTILO STORYTELLING (história pessoal, quem é): 6 lâminas em sequência: capa (rel = 'quem é', titulo = nome em duas linhas com o sobrenome em **negrito**), quem sou, de onde vim, o que me move, como trabalho, convite (titulo curtíssimo em 3 linhas, ex.: **se**\\n**você**\\n**quer**). titulo curto com palavras-chave em **negrito**; subtitulo de 1 a 3 frases curtas em primeira pessoa; rel só na capa e no máximo em mais uma lâmina (palavra ou expressão curta). Sem emoji." : "") +
-    (B.modelo === "antes-depois" ? (story ? " ESTILO ANTES E DEPOIS: as lâminas de conteúdo mostram duas fotos (antes e depois); titulo curto e subtitulo de uma linha no máximo; rel vazio; sem promessa de resultado." : " ESTILO ANTES E DEPOIS (caso contado, 7 lâminas em sequência, frases com inicial maiúscula): 1 capa = gancho da história da paciente (ex.: 'Ela **não queria** mexer no nariz'), subtitulo = chamada curta que vira tarja (ex.: 'e eu tive que falar'); 2 fala = titulo com a abertura curta (ex.: 'E eu no meu dia menos sincero:') e subtitulo com a fala entre conversa, 1 a 2 frases; 3 linha do tempo = titulo com quando tudo começou (ex.: 'Novembro **2025** foi a primeira vez.'); 4 antes e depois = titulo de uma linha (ex.: '2026 o **novo** deu espaço.'); 5 resultado = titulo de 2 linhas curtíssimas (ex.: 'Resultado que **encanta.**'); 6 detalhe = titulo curto (ex.: '**Detalhes** do lábio'); 7 fechamento autoral = titulo curto em 2 linhas, rel com UMA palavra (ex.: 'arte') e subtitulo de 1 a 2 frases sobre o seu jeito de trabalhar. rel vazio nas outras. Sem promessa de resultado, sem emoji.") : "") +
+    (B.modelo === "antes-depois" ? (story ? " ESTILO ANTES E DEPOIS: as lâminas de conteúdo mostram duas fotos (antes e depois); titulo curto e subtitulo de uma linha no máximo; rel vazio; sem promessa de resultado." : textoIA_AD(B.n)) : "") +
     "\nResponda apenas JSON: {\"nome\":\"nome curto do projeto\",\"laminas\":[{\"tipo\":\"capa\",\"fundo\":\"escuro\",\"titulo\":\"\",\"subtitulo\":\"\",\"rel\":\"\",\"pos\":\"baixo\",\"lado\":\"esq\",\"assinatura\":true,\"logo\":false}]" + (B.legenda ? ",\"legenda\":\"\"" : "") + "}";
   try {
     var r = await cap.sample.json(prompt, { cache: false });
