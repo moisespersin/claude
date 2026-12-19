@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>persin ads</title>
-<meta name="claude:search" content="Gerenciador de anúncios do Instagram e Facebook pensado para iniciantes, com visual de Instagram: stories com o que está no ar, anúncios como posts, botões grandes para pausar, ligar, repetir e mudar verba, decisões do dia com um toque e criação de públicos (parecidos, por região e interesse, lista de pacientes). Cores grafite e cinza claro.">
+<meta name="claude:search" content="Painel acolhedor para gerenciar anúncios do Instagram e Facebook, com tema claro e escuro, prévia do perfil e dos posts, ícones, botões grandes para pausar, ligar e mudar verba, decisões do dia e criação de públicos. Tons quentes de areia e grafite.">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -19,6 +19,7 @@
   <button data-t="resultados" aria-selected="false"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Resultados</button>
 </nav>
     <div class="est" id="estado" aria-live="polite">carregando…</div>
+    <button class="btn-r btn-tema" id="tema" aria-label="Trocar tema"></button>
     <button class="btn-r" id="atualizar" aria-label="Atualizar dados"><svg class="ic" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4.5V9h-4.5"/></svg></button>
   </div>
 </header>
@@ -36,9 +37,11 @@
       </div>
       <div class="kpis" id="kpis"></div>
     </div>
-    <h2 class="tit">No ar agora</h2>
+    <h2 class="tit"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M5.600 5.600a9 9 0 0 0 0 12.800M18.400 5.600a9 9 0 0 1 0 12.800"/></svg>No ar agora</h2>
     <div class="stories" id="stories" aria-label="Seus anúncios no ar"></div>
-    <h2 class="tit">O que fazer hoje</h2>
+    <h2 class="tit"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.500"/></svg>Seu Instagram</h2>
+    <div class="cartao" id="perfil" style="margin-bottom:28px"></div>
+    <h2 class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7"/></svg>O que fazer hoje</h2>
     <p class="tit-s">Um toque resolve. “Manter” esconde o aviso por 7 dias.</p>
     <div class="decs" id="decisoes"></div>
   </section>

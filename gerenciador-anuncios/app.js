@@ -20,6 +20,14 @@ const I = {
   check:'<path d="M5 12.5l4.5 4.5L19 7"/>', alert:'<path d="M12 8v5M12 16.500h.01M10.300 4l-8 14a2 2 0 0 0 1.700 3h16a2 2 0 0 0 1.700-3l-8-14a2 2 0 0 0-3.400 0z"/>',
   repeat:'<path d="M4 12a8 8 0 0 1 13.500-5.800L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.500 5.800L4 15M4 20v-5h5"/>',
   heart:'<path d="M12 20s-7-4.500-7-10a4.200 4.200 0 0 1 7-3 4.200 4.200 0 0 1 7 3c0 5.500-7 10-7 10z"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400"/>',
+  moon:'<path d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z"/>',
+  eye:'<path d="M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  chat:'<path d="M4 5h16v11H9l-5 4z"/>', wallet:'<path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l2-3h12M16 14h2"/>',
+  up:'<path d="M4 16l6-6 4 4 6-7M15 7h5v5"/>', link:'<path d="M14 5h5v5M19 5l-8 8M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4"/>',
+  pin:'<path d="M12 21s-6.500-6-6.500-11a6.500 6.500 0 0 1 13 0c0 5-6.500 11-6.500 11z"/><circle cx="12" cy="10" r="2.300"/>',
+  spark:'<path d="M12 3l1.800 5.200L19 10l-5.200 1.800L12 17l-1.800-5.200L5 10l5.200-1.800zM18 16l.8 2.200L21 19l-2.200.8L18 22l-.8-2.200L15 19l2.200-.8z"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.500-6.500 8-6.500s8 2.500 8 6.500"/>', grid:'<rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/>',
   list:'<path d="M5 7h14M5 12h14M5 17h9"/>', insta:'<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.500"/><circle cx="16.800" cy="7.200" r=".6"/>'
 };
 const ic = (n, g) => `<svg class="ic${g ? " g" : ""}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
@@ -33,12 +41,13 @@ const pct = v => ((v ?? 0) * 100).toLocaleString("pt-BR", {maximumFractionDigits
 const num = v => Number(v) || 0;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const limpa = s => String(s || "").replace(/^(Post do Instagram|Publicação do Instagram|Instagram post|Anúncio de Visitas ao perfil do Instagram):\s*/i, "").replace(/\s+/g, " ").trim() || "Post sem texto";
-const curto = (s, n) => s.length > n ? s.slice(0, n - 1).trim() + "…" : s;
+const curto = (s, n) => { const a = Array.from(s); return a.length > n ? a.slice(0, n - 1).join("").trim() + "…" : s; };
 
 let mcp = null, sample = null, server = null;
 let periodo = 30, tela = "inicio", filtro = "ligados", busca = "", limite = 12, subPub = "meus";
 let ADS = [], CAMPLIST = [], DEMO = [], AUDS = null, SNAP = null, CAMPS = [], media = {cpv:0, ctr:0, tot:{spend:0,visitas:0,msgs:0,imp:0,leads:0}};
-let DEC = [];
+let DEC = [], CRE = {};
+const CTA = {VIEW_INSTAGRAM_PROFILE:"abre o seu perfil do Instagram", WHATSAPP_MESSAGE:"abre uma conversa no WhatsApp", INSTAGRAM_MESSAGE:"abre o Direct do Instagram", MESSAGE_PAGE:"abre uma mensagem", LEARN_MORE:"abre o seu site", SIGN_UP:"abre o seu formulário"};
 const sel = {cidade:0, raio:15, idade:5, genero:"todos", interesses:[], incluir:[], salvo:null, base:""};
 let achados = [];
 
@@ -147,6 +156,10 @@ async function carregar(){
         lerDados(CAMP_FIELDS, 30, {options:{include_objects_without_insights:true}}),
         lerDados(DEMO_FIELDS, periodo)
       ]);
+      try {
+        const cr = await lerDados(["ad_id", "body", "call_to_action_type", "instagram_permalink_url", "thumbnail_url"], 30, {options:{include_objects_without_insights:true}});
+        CRE = {}; for (const r of cr) if (r.ad_id) CRE[r.ad_id] = {b:r.body || "", u:r.instagram_permalink_url || "", c:r.call_to_action_type || "", t:String(r.thumbnail_url || "").replace(/&amp;/g, "&")};
+      } catch { /* sem prévias: segue só com o nome */ }
       ADS = a; CAMPLIST = c; DEMO = d.map(r => ({...r, msgs: num(r.actions_onsite_conversion_messaging_conversation_started_7d)}));
       estado(`ao vivo · ${new Date().toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit"})}`);
       montar(); return;
@@ -154,6 +167,7 @@ async function carregar(){
   }
   const s = await carregarSnapshot();
   if (s) {
+    CRE = s.criativos || {};
     ADS = s.ads; DEMO = s.demo; CAMPLIST = Object.entries(s.campsExtra || {}).map(([id, [n, st, b]]) => ({campaign_id:id, campaign:n, campaign_effective_status:st, campaign_daily_budget:b}));
     const dt = s.gerado.split("-").reverse().join("/");
     estado(`foto de ${dt}`);
@@ -185,7 +199,7 @@ function montar(){
       conjuntos:new Map(), spend:0, imp:0, visitas:0, msgs:0, leads:0, freqMax:0});
     const c = camps.get(cid);
     if (!c.conjuntos.has(r.adset_id)) c.conjuntos.set(r.adset_id, {id:r.adset_id, nome:r.adset_name || c.nome, status:st(r.adset_effective_status), orc:r.adset_daily_budget, ads:[]});
-    const ad = {id:r.ad_id, nome:r.ad_name || c.nome, status:st(r.ad_effective_status), spend:num(r.spend), imp:num(r.impressions), visitas:num(r.link_clicks), msgs:num(r.actions_onsite_conversion_messaging_conversation_started_7d), leads:num(r.actions_lead), freq:num(r.frequency)};
+    const ad = {id:r.ad_id, nome:r.ad_name || c.nome, status:st(r.ad_effective_status), spend:num(r.spend), imp:num(r.impressions), visitas:num(r.link_clicks), msgs:num(r.actions_onsite_conversion_messaging_conversation_started_7d), leads:num(r.actions_lead), freq:num(r.frequency), cr:CRE[r.ad_id] || null};
     c.conjuntos.get(r.adset_id).ads.push(ad);
     c.spend += ad.spend; c.imp += ad.imp; c.visitas += ad.visitas; c.msgs += ad.msgs; c.leads += ad.leads; c.freqMax = Math.max(c.freqMax, ad.freq);
   }
@@ -202,6 +216,14 @@ function veredito(c){
   if (r <= .85) return {k:"ok", t:"Indo muito bem"};
   if (r <= 1.15) return {k:"meio", t:"Normal"};
   return {k:"ruim", t:"Caro"};
+}
+const cri = c => { for (const j of c.cjs) for (const a of j.ads) if (a.cr && (a.cr.b || a.cr.u)) return a.cr; return {b:"", u:"", c:"", t:""}; };
+const legenda = c => (cri(c).b || limpa(c.nome)).replace(/\s+/g, " ").trim();
+function breve(c){
+  const cr = cri(c), t = legenda(c).replace(/^[^\p{L}\p{N}]+/u, "");
+  const p = t.split(/(?<=[.!?])\s/)[0];
+  const quem = CTA[cr.c] ? `Quem toca ${CTA[cr.c]}.` : "Quem toca vai para o seu perfil.";
+  return {resumo: curto(p.length > 20 ? p : t, 110), quem};
 }
 const estadoTxt = c => c.arquivada ? "Arquivado" : c.noAr ? "No ar" : c.ligada ? "Ligado, mas parado" : "Pausado";
 const orcDe = c => c.orc ?? c.cjs.find(j => j.orc)?.orc ?? null;
@@ -226,12 +248,20 @@ function desenharInicio(){
   $("saude").innerHTML = `<div class="bola">${ic(s.i, 1)}</div><div><b>${esc(s.t)}</b><span>${esc(s.x)}</span></div>`;
   segPeriodo("seg-periodo-i");
   $("kpis").innerHTML = [
-    {r:"Você investiu", v:brl(t.spend), d:`nos últimos ${periodo} dias`},
-    {r:"Visitas ao perfil", v:int(t.visitas), d:`${pct(media.ctr)} de quem viu tocou`},
-    {r:"Cada visita custou", v:brl(media.cpv), d:"quanto menor, melhor", dest:1},
-    {r:"Conversas iniciadas", v:int(conv), d: conv ? `${brl(t.spend / conv)} por conversa` : "nenhuma no período"}
-  ].map(n => `<div class="kpi${n.dest ? " dest" : ""}"><div class="r">${esc(n.r)}</div><div class="v">${esc(n.v)}</div><div class="d">${esc(n.d)}</div></div>`).join("");
+    {i:"wallet", r:"Você investiu", v:brl(t.spend), d:`nos últimos ${periodo} dias`},
+    {i:"eye", r:"Visitas ao perfil", v:int(t.visitas), d:`${pct(media.ctr)} de quem viu tocou`},
+    {i:"coin", r:"Cada visita custou", v:brl(media.cpv), d:"quanto menor, melhor", dest:1},
+    {i:"chat", r:"Conversas iniciadas", v:int(conv), d: conv ? `${brl(t.spend / conv)} por conversa` : "nenhuma no período"}
+  ].map(n => `<div class="kpi${n.dest ? " dest" : ""}"><div class="r">${ic(n.i)}${esc(n.r)}</div><div class="v">${esc(n.v)}</div><div class="d">${esc(n.d)}</div></div>`).join("");
   gerarDecisoes();
+  desenharPerfil();
+}
+function desenharPerfil(){
+  const L = CAMPS.filter(c => !c.arquivada && (cri(c).b || cri(c).u)).sort((a, b) => (b.noAr - a.noAr) || (b.spend - a.spend)).slice(0, 9);
+  const t = media.tot;
+  $("perfil").innerHTML = `<div class="perfil"><div class="foto"><span>p</span></div><div><h2>Dr. Moisés Persin</h2><div class="u">@moisespersin · estética facial</div><div class="est"><div><b>${esc(int(CAMPS.filter(c => c.noAr).length))}</b>no ar</div><div><b>${esc(int(t.visitas))}</b>visitas</div><div><b>${esc(int(t.msgs + t.leads))}</b>conversas</div></div></div></div>
+    <div class="grade">${L.map(c => { const v = veredito(c), cr = cri(c), im = cr.t ? `<img src="${esc(cr.t)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""; return `<button data-a="mais" data-id="${esc(c.id)}" aria-label="${esc(curto(legenda(c), 60))}">${im}<span class="no ${v.k}"></span><span class="t">${esc(curto(legenda(c), 80))}</span></button>`; }).join("") || `<div class="vazio" style="grid-column:1/-1">Sem posts para mostrar.</div>`}</div>
+    <p class="dica" style="margin-top:8px">Os posts que você já turbinou. A bolinha mostra se está bom, normal ou caro. Toque para ver detalhes.</p>`;
 }
 
 /* decisões do dia */
@@ -254,7 +284,8 @@ function gerarDecisoes(){
   const prob = CAMPS.filter(c => c.problema).length;
   if (prob) L.push({id:"prob", k:"meio", t:`${prob} anúncio${prob > 1 ? "s" : ""} com problema no Meta`, x:"Quase sempre é post recusado por regra de saúde e estética, ou post apagado do Instagram.", b:[{l:"Ver lista", fn:() => irPara("anuncios", "problema")}]});
   DEC = L.filter(d => !(disp[d.id] && Date.now() - disp[d.id] < 7 * 864e5)).slice(0, 6);
-  $("decisoes").innerHTML = DEC.length ? DEC.map((d, i) => `<div class="dec ${d.k}"><div><div class="t">${esc(d.t)}</div><div class="x">${esc(d.x)}</div></div><div class="bt${d.b.length === 1 ? "" : " um"}">${
+  const dic = id => ({caro:"alert", bom:"up", fant:"pause", religa:"repeat", idade:"users", msg:"chat", prob:"alert"})[String(id).split(":")[0]] || "spark";
+  $("decisoes").innerHTML = DEC.length ? DEC.map((d, i) => `<div class="dec ${d.k}"><div class="ib">${ic(dic(d.id))}</div><div><div class="t">${esc(d.t)}</div><div class="x">${esc(d.x)}</div></div><div class="bt${d.b.length === 1 ? "" : " um"}">${
     d.b.map(b => b.href ? `<a class="btn cheio" href="${esc(b.href)}" target="_blank" rel="noopener">${esc(b.l)}</a>` : `<button class="btn cheio" data-a="dec" data-i="${i}">${esc(b.l)}</button>`).join("")
   }<button class="btn suave" data-a="manter" data-i="${i}">Manter</button></div></div>`).join("") : `<div class="vazio">Nada urgente hoje. Volte amanhã.</div>`;
 }
@@ -271,11 +302,12 @@ function desenharFeed(){
   $("feed").innerHTML = mostra.length ? mostra.map(cartao).join("") + (L.length > limite ? `<button class="btn suave larga" data-a="vermais">Ver mais ${Math.min(12, L.length - limite)} de ${L.length - limite}</button>` : "") : `<div class="vazio">Nenhum anúncio aqui.</div>`;
 }
 function cartao(c){
-  const v = veredito(c), txt = limpa(c.nome), o = orcDe(c);
-  const lig = c.noAr;
+  const v = veredito(c), o = orcDe(c), lig = c.noAr, cr = cri(c), br = breve(c);
+  const img = cr.t ? `<img src="${esc(cr.t)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
   return `<article class="post">
-    <div class="post-h"><div class="av ${v.k}">${esc(txt[0]?.toLowerCase() || "p")}</div><div><b>${esc(curto(txt, 34))}</b><small>Patrocinado · ${esc(estadoTxt(c))}</small></div><button class="ico" data-a="mais" data-id="${esc(c.id)}" aria-label="Mais opções">${ic("more")}</button></div>
-    <div class="tile${c.noAr ? "" : " off"}"><span class="pill">${c.cpv ? esc(brl(c.cpv)) + " por visita" : "sem visitas ainda"}</span><span class="sel ${v.k}">${esc(v.t)}</span><p>${esc(txt)}</p></div>
+    <div class="post-h"><div class="av ${v.k}">p</div><div><b>moisespersin</b><small>${ic("insta")} ${esc(estadoTxt(c))}</small></div><button class="ico" data-a="mais" data-id="${esc(c.id)}" aria-label="Mais opções">${ic("more")}</button></div>
+    <div class="pv${c.noAr ? "" : " off"}">${img}<span class="pill">${c.cpv ? esc(brl(c.cpv)) + " por visita" : "sem visitas ainda"}</span><span class="sel ${v.k}">${esc(v.t)}</span><div class="leg"><p>${esc(curto(legenda(c), 220))}</p></div>${cr.u ? `<a class="ig" href="${esc(cr.u)}" target="_blank" rel="noopener">${ic("insta")}Ver no Instagram</a>` : ""}</div>
+    <div class="desc"><b>${esc(br.resumo)}</b><br>${esc(br.quem)}</div>
     <div class="acoes">
       ${c.arquivada ? `<button disabled>${ic("pause")}Arquivado</button>` : `<button class="${lig ? "desl" : "liga"}" data-a="alternar" data-id="${esc(c.id)}">${ic(lig ? "pause" : "play")}${lig ? "Pausar" : "Ligar"}</button>`}
       <button data-a="verba" data-id="${esc(c.id)}" ${o && !c.arquivada ? "" : "disabled"}>${ic("coin")}${o ? esc(brl0(o / 100)) + "/dia" : "Verba"}</button>
@@ -364,7 +396,8 @@ async function mais(c){
   const v = veredito(c), o = orcDe(c);
   const lista = c.cjs.map(cj => `<div class="item"><div><b>${esc(curto(limpa(cj.nome), 60))}</b><small>Conjunto · ${esc(stAd(cj.status))}${cj.orc ? " · " + esc(brl0(cj.orc / 100)) + "/dia" : ""}</small></div>${cj.status === "ARCHIVED" ? "" : `<button class="btn peq" data-x="adset" data-id="${esc(cj.id)}" data-on="${cj.status === "ACTIVE" ? 0 : 1}">${cj.status === "ACTIVE" ? "Pausar" : "Ligar"}</button>`}</div>` +
     cj.ads.map(a => `<div class="item"><div><b>${esc(curto(limpa(a.nome), 60))}</b><small>Anúncio · ${esc(stAd(a.status))} · ${esc(brl(a.spend))} · ${esc(int(a.visitas))} visitas</small></div>${["ARCHIVED", "WITH_ISSUES", "DISAPPROVED"].includes(a.status) ? "" : `<button class="btn peq" data-x="ad" data-id="${esc(a.id)}" data-on="${a.status === "ACTIVE" ? 0 : 1}">${a.status === "ACTIVE" ? "Pausar" : "Ligar"}</button>`}</div>`).join("")).join("");
-  const corpo = `<p class="txt"><b style="color:var(--tinta)">${esc(v.t)}</b> · ${esc(estadoTxt(c))}${o ? ` · ${esc(brl0(o / 100))}/dia` : ""}\n${esc(brl(c.spend))} investidos, ${esc(int(c.visitas))} visitas${c.cpv ? ` (${esc(brl(c.cpv))} cada)` : ""}, ${esc(int(c.msgs + c.leads))} conversas.</p>
+  const cr0 = cri(c);
+  const corpo = (cr0.b ? `<div class="resumo" style="margin-bottom:12px"><span style="white-space:pre-wrap">${esc(curto(cr0.b, 400))}</span>${cr0.u ? `<a class="btn peq" style="margin-top:8px" href="${esc(cr0.u)}" target="_blank" rel="noopener">${ic("insta")}Ver post no Instagram</a>` : ""}</div>` : "") + `<p class="txt"><b style="color:var(--tinta)">${esc(v.t)}</b> · ${esc(estadoTxt(c))}${o ? ` · ${esc(brl0(o / 100))}/dia` : ""}\n${esc(brl(c.spend))} investidos, ${esc(int(c.visitas))} visitas${c.cpv ? ` (${esc(brl(c.cpv))} cada)` : ""}, ${esc(int(c.msgs + c.leads))} conversas.</p>
     <div style="margin-top:12px">
     ${c.arquivada ? "" : `<button class="op" data-x="alt"><span>${ic(c.noAr ? "pause" : "play", 1)}</span><div><b>${c.noAr ? "Pausar" : "Ligar"} este anúncio</b><span>${c.noAr ? "Para de gastar na hora." : "Volta a aparecer para as pessoas."}</span></div></button>
     ${o ? `<button class="op" data-x="verba"><span>${ic("coin", 1)}</span><div><b>Mudar verba por dia</b><span>Hoje: ${esc(brl0(o / 100))}. Com estimativa de visitas.</span></div></button>` : ""}
@@ -457,7 +490,20 @@ async function religar(){
 }
 
 /* ---------- PÚBLICOS ---------- */
-const SUBS = [["meus","Meus públicos"],["parecidos","Parecidos"],["montar","Montar e testar"],["pacientes","Meus pacientes"]];
+const SUBS = [["meus","Meus públicos","heart"],["parecidos","Parecidos","users"],["montar","Montar e testar","spark"],["pacientes","Meus pacientes","user"]];
+function descPub(a){
+  const t = a.targeting || {}, p = [];
+  if (a.description) p.push(String(a.description));
+  const g = t.geo_locations || {}, lugares = [...(g.cities || []).map(x => x.name), ...(g.regions || []).map(x => x.name), ...(g.countries || [])].filter(Boolean);
+  if ((g.custom_locations || []).length) p.push(`${g.custom_locations.length} área(s) no mapa`);
+  if (lugares.length) p.push(lugares.slice(0, 3).join(", "));
+  if (t.age_min || t.age_max) p.push(`${t.age_min || 18} a ${t.age_max || "65+"} anos`);
+  if (t.genders?.length === 1) p.push(t.genders[0] === 1 ? "só homens" : "só mulheres");
+  const ints = (t.flexible_spec || []).flatMap(f => Object.values(f).flat()).map(x => x.name).filter(Boolean);
+  if (ints.length) p.push("interesse: " + ints.slice(0, 3).join(", "));
+  if (!p.length) p.push(a.type === "custom" ? "Pessoas que já interagiram com você" : a.type === "lookalike" ? "Pessoas parecidas com quem já te conhece" : "");
+  return p.filter(Boolean).join(" · ");
+}
 function tempPub(a){ if (a.type === "lookalike" || String(a.subtype).toUpperCase() === "LOOKALIKE") return "morno"; return a.type === "custom" ? "quente" : "frio"; }
 function avaliar(a){
   const lo = a.approximate_count_lower_bound, hi = a.approximate_count_upper_bound, ds = a.delivery_status?.code, os = a.operation_status?.code, t = tempPub(a);
@@ -480,7 +526,7 @@ async function carregarPublicos(){
   desenharPublicos();
 }
 function desenharPublicos(){
-  $("sub-pub").innerHTML = SUBS.map(([k, n]) => `<button data-a="sub" data-k="${k}" aria-pressed="${subPub === k}">${n}</button>`).join("");
+  $("sub-pub").innerHTML = SUBS.map(([k, n, i]) => `<button data-a="sub" data-k="${k}" aria-pressed="${subPub === k}">${ic(i)}${n}</button>`).join("");
   const b = $("pub-corpo");
   if (AUDS === null) { b.innerHTML = `<p class="carregando">Buscando seus públicos no Meta…</p>`; carregarPublicos(); return; }
   b.innerHTML = subPub === "meus" ? htmlMeus() : subPub === "parecidos" ? htmlParecidos() : subPub === "montar" ? htmlMontar() : htmlPacientes();
@@ -491,7 +537,7 @@ function htmlMeus(){
   const G = {quente:[], morno:[], frio:[]}; for (const a of AUDS) G[tempPub(a)].push(a);
   const cfg = {quente:["Quentes", "já te conhecem (visitaram seu perfil, interagiram)"], morno:["Parecidos", "pessoas semelhantes a quem te conhece"], frio:["Por região e interesse", "escolhidos por cidade, idade e gostos"]};
   return `<div class="aviso">O Meta não deixa criar por aqui o público novo de “quem visitou meu perfil”. Os seus já existem. Quando ficam “parados”, é só usar num teste que voltam a atualizar.</div>` +
-    Object.entries(G).map(([k, L]) => `<div class="cartao"><h3>${cfg[k][0]} (${L.length})</h3><p class="mini">${cfg[k][1]}</p>${L.length ? L.slice(0, k === "frio" ? 8 : 20).map(a => { const v = avaliar(a); return `<div class="pub"><span class="bola ${v.k}"></span><div><b>${esc(a.name)}</b><div class="m"><span class="nota ${v.k}">${esc(v.s)}</span> ${esc(v.tam)}${a.retention_days ? " · " + esc(a.retention_days) + " dias" : ""}</div><div class="m">${esc(v.o)}</div>
+    Object.entries(G).map(([k, L]) => `<div class="cartao"><h3>${cfg[k][0]} (${L.length})</h3><p class="mini">${cfg[k][1]}</p>${L.length ? L.slice(0, k === "frio" ? 8 : 20).map(a => { const v = avaliar(a); return `<div class="pub"><span class="bola ${v.k}"></span><div><b>${esc(a.name)}</b><div class="m"><span class="nota ${v.k}">${esc(v.s)}</span> ${esc(v.tam)}${a.retention_days ? " · " + esc(a.retention_days) + " dias" : ""}</div><div class="m d">${esc(descPub(a))}</div><div class="m">${esc(v.o)}</div>
       <div class="bt">${k === "quente" ? `<button class="btn peq cheio" data-a="usar" data-id="${esc(a.id)}">Usar num teste</button><button class="btn peq" data-a="parecido-de" data-id="${esc(a.id)}">Criar parecido</button>` : k === "morno" ? `<button class="btn peq cheio" data-a="usar" data-id="${esc(a.id)}">Usar num teste</button>` : `<button class="btn peq cheio" data-a="salvo" data-id="${esc(a.id)}">Usar num teste</button>`}</div></div></div>`; }).join("") + (k === "frio" && L.length > 8 ? `<p class="dica" style="margin-top:8px">+ ${L.length - 8} públicos salvos antigos.</p>` : "") : `<div class="vazio">Nenhum ainda.</div>`}</div>`).join("");
 }
 function htmlParecidos(){
@@ -500,7 +546,7 @@ function htmlParecidos(){
     <div class="grupo"><span class="rot">1. Parecido com quem?</span><div class="chips" id="lk-bases">${bases.length ? bases.map(a => `<button class="chip" data-a="lk-base" data-id="${esc(a.id)}" aria-pressed="${sel.lkBase === a.id}">${esc(a.name)}</button>`).join("") : `<span class="dica">Nenhum público quente encontrado.</span>`}</div></div>
     <div class="grupo"><span class="rot">2. Quão parecido?</span><div class="chips">${[1, 2, 3, 5].map(n => `<button class="chip" data-a="lk-tam" data-n="${n}" aria-pressed="${(sel.lkTam || 1) === n}">${n}%${n === 1 ? " <small>(mais parecido)</small>" : ""}</button>`).join("")}</div><span class="aj">Para clínica local, 1% a 3% funcionam bem. Depois você limita pela cidade.</span></div>
     <button class="btn cheio larga" data-a="lk-criar">Criar público parecido</button><p class="res" id="lk-res"></p></div>
-    <div class="cartao"><h3>Os que você já tem (${existentes.length})</h3>${existentes.length ? existentes.map(a => { const v = avaliar(a); return `<div class="pub"><span class="bola ${v.k}"></span><div><b>${esc(a.name)}</b><div class="m"><span class="nota ${v.k}">${esc(v.s)}</span></div><div class="m">${esc(v.o)}</div></div></div>`; }).join("") : `<div class="vazio">Nenhum ainda.</div>`}</div>`;
+    <div class="cartao"><h3>Os que você já tem (${existentes.length})</h3>${existentes.length ? existentes.map(a => { const v = avaliar(a); return `<div class="pub"><span class="bola ${v.k}"></span><div><b>${esc(a.name)}</b><div class="m"><span class="nota ${v.k}">${esc(v.s)}</span></div><div class="m d">${esc(descPub(a))}</div><div class="m">${esc(v.o)}</div></div></div>`; }).join("") : `<div class="vazio">Nenhum ainda.</div>`}</div>`;
 }
 function htmlMontar(){
   const usaveis = AUDS.filter(a => a.type === "custom" || a.type === "lookalike"), salvos = AUDS.filter(a => a.type === "saved");
@@ -707,6 +753,14 @@ $("criar").addEventListener("click", criar);
 $("atualizar").addEventListener("click", () => { carregar(); if (AUDS !== null) { AUDS = null; if (tela === "publicos") desenharPublicos(); } });
 $("busca").addEventListener("input", e => { busca = e.target.value.trim().toLowerCase(); limite = 12; desenharFeed(); });
 
+function tema(m){
+  const r = document.documentElement; if (m === "auto") r.removeAttribute("data-theme"); else r.setAttribute("data-theme", m);
+  const escuro = m === "dark" || (m === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  $("tema").innerHTML = ic(escuro ? "sun" : "moon"); $("tema").setAttribute("aria-label", escuro ? "Usar tema claro" : "Usar tema escuro");
+  try { localStorage.setItem("pa-tema", m); } catch {}
+}
+{ let m = "auto"; try { m = localStorage.getItem("pa-tema") || "auto"; } catch {} tema(m);
+  $("tema").addEventListener("click", () => { const r = document.documentElement.getAttribute("data-theme"), escuro = r === "dark" || (!r && matchMedia("(prefers-color-scheme: dark)").matches); tema(escuro ? "light" : "dark"); }); }
 const H = {
   periodo: b => { periodo = +b.dataset.d; carregar(); },
   filtro: b => { filtro = b.dataset.f; limite = 12; desenharFeed(); },
