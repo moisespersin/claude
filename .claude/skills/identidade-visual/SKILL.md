@@ -163,9 +163,27 @@ Harmonizador facial de Mossoró, Natal e Assú. Vale para legendas, textos sobre
 - **Emoji:** um por texto, preferindo 🩶 e 🫰🏾. Quase nenhuma hashtag.
 - **Final:** pergunta de conversa ou convite suave ("me contem", "me chama e vamos conversar"). NUNCA urgência, escassez ou promessa de perfeição.
 
+## Cantos, grid e escala (DEFINIDO)
+
+- **Cantos: sempre retos** (cards, caixas, botões, fotos). Sem sombra. Nada arredondado.
+- **Grid/margens:** margens generosas e muito respiro, texto alinhado à esquerda, bastante espaço vazio. Margem lateral = 8% da largura (86 px em 1080).
+- **Ilustração a grafite:** posso criar no estilo (SVG), mas sempre mostrando a prévia e pedindo aprovação antes de usar. Nada de ilustração colorida.
+- **Formatos que ele usa:** feed 4:5 e stories/reels 9:16. Referência visual: `assets/referencia/escala-feed-stories.png`.
+
+| Elemento | Feed 4:5 (1080×1350) | Story/Reel 9:16 (1080×1920) |
+|---|---|---|
+| Margens | 86 px em todos os lados | 86 px nos lados; **zona segura** topo 250 px e base 340 px (interface do app, não colocar texto) |
+| Rótulo (caps, SemiBold, tracking 0.2em, `#9198A0`) | 22 px | 24 px |
+| Detalhe Relationship | 84 px | 100 px |
+| Título (ExtraLight 200 + ExtraBold 800 na palavra-chave, lh 1.0, tracking -0.025em) | 112 px | 128 px |
+| Linha fina | 120×2 px `#9198A0` | 120×2 px `#9198A0` |
+| Corpo (Regular 400, lh 1.5, `#C7CDD3` no escuro) | 34 px | 38 px |
+| Assinatura `@moisespersin` (@ Light, nome Bold) | 26 px, canto inferior esquerdo | 28 px, acima da zona segura de base |
+
+Regra de ouro: uma ideia por peça, no máximo título + corpo curto + assinatura. Se o texto não cabe com respiro, dividir em outra lâmina do carrossel.
+
 ## Pendente de definir (perguntar ao usuário antes de assumir)
 
-- Cantos (por ora: retos) e grid
-- Escala de tamanhos por formato (slide, story, post, web)
+- Escala para slides 16:9 e página web/PDF A4 (ainda não definidos; o usuário usa mais feed e stories)
 
 Quando o usuário definir cada item, registrar aqui neste arquivo.
