@@ -36,7 +36,7 @@ def recortar_pessoas(im, caixas, escala=900):
     return cv2.resize(total, (W, H), interpolation=cv2.INTER_LINEAR)
 
 
-def recolor(im, sementes, proteger=(), pessoas=(), croma_fundo=0.30, tol_matiz=22, raio=0.012):
+def recolor(im, sementes, proteger=(), pessoas=(), croma_fundo=0.30, tol_matiz=22, raio=0.012, harmonizar=0.0):
     im = im.convert("RGB")
     W, H = im.size
     full = np.asarray(im).astype(np.float32) / 255
@@ -91,4 +91,14 @@ def recolor(im, sementes, proteger=(), pessoas=(), croma_fundo=0.30, tol_matiz=2
     gm = np.stack([np.interp(lum, POS, PALETA[:, c]) for c in range(3)], -1)
     rec = rec * 0.85 + gm * 0.15
     out = full * (1 - M) + rec * M
+    if harmonizar > 0:
+        # transição suave entre a área recolorida e o resto da imagem: tudo fora das pessoas recebe um leve
+        # esfriamento (reduz croma e inclina para a paleta) -> sem "corte" entre zonas tratadas e não tratadas
+        lab2 = cv2.cvtColor(out.astype(np.float32), cv2.COLOR_RGB2Lab)
+        k_ = 1 - harmonizar * 0.5
+        a_ = lab2[..., 1] * k_ + (-0.8) * harmonizar * 0.3
+        b_ = lab2[..., 2] * k_ + (-3.5) * harmonizar * 0.3
+        sua = cv2.cvtColor(np.stack([lab2[..., 0], a_, b_], -1).astype(np.float32), cv2.COLOR_Lab2RGB)
+        livre = (1 - prot)[..., None] * (1 - M)
+        out = out * (1 - livre * harmonizar) + sua * (livre * harmonizar)
     return Image.fromarray((out.clip(0, 1) * 255).astype("uint8")), Image.fromarray((M[..., 0] * 255).astype("uint8"))
