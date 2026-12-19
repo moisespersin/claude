@@ -3,15 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>persin anúncios</title>
+<title>persin ads</title>
 <meta name="claude:search" content="Gerenciador de anúncios do Instagram e Facebook pensado para iniciantes, com visual de Instagram: stories com o que está no ar, anúncios como posts, botões grandes para pausar, ligar, repetir e mudar verba, decisões do dia com um toque e criação de públicos (parecidos, por região e interesse, lista de pacientes). Cores grafite e cinza claro.">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 <header class="topo">
   <div class="topo-in">
-    <div class="eu" aria-hidden="true"><b>p</b></div>
-    <div class="quem"><b>persin anúncios</b><span>@moisespersin</span></div>
+    <div class="marca"><span class="eu" aria-hidden="true"><b>p</b></span><div class="quem"><b>persin <i>ads</i></b><span>@moisespersin</span></div></div>
+    <nav class="nav" aria-label="Seções">
+  <button data-t="inicio" aria-selected="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Início</button>
+  <button data-t="anuncios" aria-selected="false"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 14h16M9 14v6"/></svg>Anúncios</button>
+  <button class="mais" id="criar" aria-label="Criar"><span class="c"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="d">Criar</span></button>
+  <button data-t="publicos" aria-selected="false"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.5"/><path d="M3 20c0-3.5 3-6 6-6s6 2.5 6 6M16 5.5a3.5 3.5 0 0 1 0 7M18 14c2 .8 3 3 3 6"/></svg>Públicos</button>
+  <button data-t="resultados" aria-selected="false"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Resultados</button>
+</nav>
     <div class="est" id="estado" aria-live="polite">carregando…</div>
     <button class="btn-r" id="atualizar" aria-label="Atualizar dados"><svg class="ic" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4.5V9h-4.5"/></svg></button>
   </div>
@@ -22,20 +28,25 @@
 
   <!-- INÍCIO -->
   <section class="tela ativa" id="t-inicio" aria-label="Início">
-    <div class="ola"><h1>Oi, <i>Moisés</i></h1><p id="ola-sub">Vendo seus anúncios…</p></div>
+    <div class="hero">
+      <div class="hero-t">
+        <div class="ola"><h1>Oi, <i>Moisés</i></h1><p id="ola-sub">Vendo seus anúncios…</p></div>
+        <div class="saude meio" id="saude"></div>
+        <div class="seg" id="seg-periodo-i" role="group" aria-label="Período"></div>
+      </div>
+      <div class="kpis" id="kpis"></div>
+    </div>
+    <h2 class="tit">No ar agora</h2>
     <div class="stories" id="stories" aria-label="Seus anúncios no ar"></div>
-    <div class="saude meio" id="saude"></div>
-    <div class="seg" id="seg-periodo-i" role="group" aria-label="Período"></div>
-    <div class="kpis" id="kpis"></div>
     <h2 class="tit">O que fazer hoje</h2>
     <p class="tit-s">Um toque resolve. “Manter” esconde o aviso por 7 dias.</p>
-    <div id="decisoes"></div>
+    <div class="decs" id="decisoes"></div>
   </section>
 
   <!-- ANÚNCIOS -->
   <section class="tela" id="t-anuncios" aria-label="Anúncios">
-    <div class="seg" id="seg-filtro" role="group" aria-label="Filtro"></div>
-    <input class="busca" id="busca" type="search" placeholder="Buscar pelo texto do post" aria-label="Buscar anúncio">
+    <div class="filtros"><div class="seg" id="seg-filtro" role="group" aria-label="Filtro"></div>
+    <input class="busca" id="busca" type="search" placeholder="Buscar pelo texto do post" aria-label="Buscar anúncio"></div>
     <div id="feed"></div>
   </section>
 
@@ -68,13 +79,6 @@
   </section>
 </main>
 
-<nav class="nav" aria-label="Seções">
-  <button data-t="inicio" aria-selected="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Início</button>
-  <button data-t="anuncios" aria-selected="false"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 14h16M9 14v6"/></svg>Anúncios</button>
-  <button class="mais" id="criar" aria-label="Criar"><span class="c"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="d">Criar</span></button>
-  <button data-t="publicos" aria-selected="false"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.5"/><path d="M3 20c0-3.5 3-6 6-6s6 2.5 6 6M16 5.5a3.5 3.5 0 0 1 0 7M18 14c2 .8 3 3 3 6"/></svg>Públicos</button>
-  <button data-t="resultados" aria-selected="false"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Resultados</button>
-</nav>
 
 <dialog id="sheet"><div class="sh">
   <div class="sh-top"><h3 id="sh-t"></h3><button class="ico" id="sh-x" aria-label="Fechar"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
