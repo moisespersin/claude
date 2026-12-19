@@ -189,7 +189,7 @@ var TEXTO_COMP = {
   "p-diagrama": { titulo: "**4.** o plano feito\npara o **seu rosto**", fecho: "**Cada rosto pede um plano diferente.**", subtitulo: "**Como fazer:** aceite fazer em etapas e combine o prazo de cada uma.\n**Erro comum:** querer tudo no mesmo dia e perder a naturalidade.", diag: { tipo: "fluxo", itens: "avaliação|plano|aplicação", sub: "rosto inteiro|etapas e prazos|pouco por vez" } },
   "p-fechamento": { tipo: "fechamento", titulo: "em qual passo\nvocê está **hoje?**", subtitulo: "comenta aqui o número e eu te mando o **guia completo** dessa fase.", passos: 4 },
   capa: { tipo: "capa", rel: "quem é", titulo: "Moisés\n**Persin**", extra: "e como eu **cheguei até aqui**" },
-  cartao: { titulo: "sou **dentista** e faço\n**harmonização facial**\nem mossoró, natal\ne assú.", subtitulo: "tenho uma convicção que guia o meu trabalho:", nota: "beleza boa é a que respeita **quem você já é.**", extra: "no sorriso, no rosto e na autoestima.", rodape: "moisés persin · cirurgião-dentista · cro-rn 0000" },
+  cartao: { titulo: "sou **dentista** e faço\n**harmonização facial**\nem mossoró, natal\ne assú.", subtitulo: "tenho uma convicção que guia o meu trabalho:", nota: "beleza boa é a que respeita **quem você já é.**", extra: "no sorriso, no rosto e na autoestima.", rodape: "moisés persin · cirurgião-dentista · harmonização facial" },
   clara: { titulo: "**antes de cuidar**\n**de rostos, aprendi**\n**a cuidar de**\n**sorrisos.**", subtitulo: "a odontologia me deu **precisão, anatomia e paciência**, e explica o jeito que eu planejo cada rosto." },
   faixa: { extra: "entendi cedo que", titulo: "**constância**", rel: "vira resultado", subtitulo: "a mesma disciplina do treino é a que eu levo para cada **planejamento**: etapa por etapa, sem pular nenhuma." },
   quadro: { titulo: "**eu acompanho**\n**pessoas que**\n**querem:**", subtitulo: "se reconhecer no espelho\n\num resultado natural,\nsem exagero\n\ndecidir com calma\ne segurança." },
@@ -828,7 +828,6 @@ function conferir(p, i) {
   else if (ehProc(p)) { }
   else if (ehStory(p)) { if (!(s.foto && s.foto.url)) av.push("Esta composição pede uma foto. Toque em Foto e escolha uma."); }
   else if (s.fundo === "foto" && !(s.foto && s.foto.url)) av.push("Fundo de foto sem foto escolhida.");
-  if (ehComp(p) && s.rodape && /0000/.test(s.rodape)) av.push("Troque o CRO provisório (0000) pelo seu número. Ele é obrigatório na publicidade.");
   if (ehRotina(p) && s.subtitulo && s.subtitulo.split("\n").length > 4) av.push("Tarjas demais. Use até 4 linhas curtas.");
   if (ultima && p.slides.length > 1 && !ehADc(p) && s.titulo.indexOf("?") < 0 && (s.subtitulo || "").indexOf("?") < 0) av.push("Fechamento costuma terminar em uma pergunta suave.");
   var tmp = document.createElement("canvas").getContext("2d");
