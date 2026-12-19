@@ -135,13 +135,18 @@ function parseRuns(txt, estilo) {
   });
 }
 function fonte(b, size) { return (b ? 700 : 400) + " " + size + "px Manrope, sans-serif"; }
-function setTrack(ctx, size) { if ("letterSpacing" in ctx) ctx.letterSpacing = (-0.02 * size) + "px"; }
+var TP_PAD = { titulo: { lh: 0.95, tr: -0.02 }, subtitulo: { lh: 1.32, tr: -0.02 } };
+function tpDe(s, id) {
+  var o = (s && s.tp && s.tp[id]) || {}, d = TP_PAD[id] || TP_PAD.titulo;
+  return { lh: o.lh == null ? d.lh : o.lh, tr: o.tr == null ? d.tr : o.tr };
+}
+function setTrack(ctx, size, tr) { if ("letterSpacing" in ctx) ctx.letterSpacing = ((tr == null ? -0.02 : tr) * size) + "px"; }
 function resetTrack(ctx) { if ("letterSpacing" in ctx) ctx.letterSpacing = "0px"; }
 
 // quebra linhas respeitando largura máxima; devolve linhas de "palavras" {t,b,w}
-function quebra(ctx, linhasRuns, size, maxW) {
+function quebra(ctx, linhasRuns, size, maxW, tr) {
   var out = [], estouro = false;
-  setTrack(ctx, size);
+  setTrack(ctx, size, tr);
   linhasRuns.forEach(function (runs) {
     var palavras = [];
     runs.forEach(function (r) {
@@ -184,10 +189,11 @@ function medeParte(ctx, id, s, p, W) {
     var txt = id === "titulo" ? s.titulo : s.subtitulo;
     if (!txt || !txt.trim()) return null;
     var size = id === "titulo" ? tSize : E.corpo;
-    q = quebra(ctx, parseRuns(limpaEmoji(txt), id === "titulo" ? p.estilo : "regular-bold"), size, W);
-    lh = id === "titulo" ? size * 0.95 : size * 1.32; w = 0;
+    var tp = tpDe(s, id);
+    q = quebra(ctx, parseRuns(limpaEmoji(txt), id === "titulo" ? p.estilo : "regular-bold"), size, W, tp.tr);
+    lh = size * tp.lh; w = 0;
     q.linhas.forEach(function (l) { w = Math.max(w, l.w); });
-    return { id: id, w: w, h: q.linhas.length * lh, linhas: q.linhas, size: size, lh: lh, estouro: q.estouro };
+    return { id: id, w: w, h: q.linhas.length * lh, linhas: q.linhas, size: size, lh: lh, tr: tp.tr, estouro: q.estouro };
   }
   if (id === "assinatura") {
     if (!s.assinatura) return null;
@@ -378,9 +384,9 @@ function desenhaLamina(ctx, s, p, opts) {
       ctx.fillStyle = c.texto; ctx.font = "400 " + m.size + "px Relationship, cursive";
       ctx.fillText(m.texto, deslocaX(it, m.w), it.oy + m.size * 0.62);
     } else if (it.id === "titulo") {
-      desenhaLinhas(ctx, m.linhas, 0, it.oy, m.size, m.lh, c.texto, true, it);
+      desenhaLinhas(ctx, m.linhas, 0, it.oy, m.size, m.lh, c.texto, true, it, m.tr);
     } else if (it.id === "subtitulo") {
-      desenhaLinhas(ctx, m.linhas, 0, it.oy, m.size, m.lh, c.apoio, false, it);
+      desenhaLinhas(ctx, m.linhas, 0, it.oy, m.size, m.lh, c.apoio, false, it, m.tr);
     } else if (it.id === "assinatura") {
       var xx = deslocaX(it, m.w), base = it.oy + m.size;
       [["@", 700], ["moises", 400], ["persin", 700]].forEach(function (a) {
@@ -433,8 +439,8 @@ function deslocaX(L, w) {
   if (L.alinha === "dir") return L.boxW - w;
   return 0;
 }
-function desenhaLinhas(ctx, linhas, x, y, size, lh, cor, titulo, L) {
-  setTrack(ctx, size);
+function desenhaLinhas(ctx, linhas, x, y, size, lh, cor, titulo, L, tr) {
+  setTrack(ctx, size, tr);
   ctx.fillStyle = cor;
   linhas.forEach(function (ln, i) {
     var xx = x + (L ? deslocaX(L, ln.w) : 0), base = y + i * lh + size * (titulo ? 0.8 : 0.95);
@@ -751,6 +757,30 @@ function montaGradePos() {
     });
   });
 }
+
+// ---------- espaçamento do texto (entre linhas e entre letras) ----------
+function alvosTexto() { return S.sel === "titulo" ? ["titulo"] : S.sel === "subtitulo" ? ["subtitulo"] : S.sel === "bloco" ? ["titulo", "subtitulo"] : []; }
+function aplicaEsp(campo, v) {
+  var s = lamina(), al = alvosTexto(); if (!s || !al.length) return;
+  s.tp = s.tp || {};
+  al.forEach(function (id) { s.tp[id] = s.tp[id] || {}; s.tp[id][campo] = v; });
+  sincEsp(); pedeRedesenho(); toqueProjeto();
+}
+function sincEsp() {
+  var s = lamina(), al = alvosTexto(); if (!s) return;
+  var t = tpDe(s, al[0] || "titulo");
+  [["q-ent", "f-ent"], ["q-trk", "f-trk"]].forEach(function (par, i) {
+    var v = i === 0 ? Math.round(t.lh * 100) : Math.round(t.tr * 100);
+    par.forEach(function (id) { var el = $(id); if (el && document.activeElement !== el) el.value = v; });
+  });
+  ["q-ent-val", "f-ent-val"].forEach(function (id) { if ($(id)) $(id).textContent = Math.round(t.lh * 100) + "%"; });
+  ["q-trk-val", "f-trk-val"].forEach(function (id) { if ($(id)) $(id).textContent = (t.tr > 0 ? "+" : "") + (t.tr * 100).toFixed(0); });
+}
+function ligaEsp() {
+  ["q-ent", "f-ent"].forEach(function (id) { $(id).addEventListener("input", function () { aplicaEsp("lh", Number(this.value) / 100); }); $(id).addEventListener("dblclick", function () { aplicaEsp("lh", null); var s = lamina(); alvosTexto().forEach(function (a) { if (s.tp && s.tp[a]) delete s.tp[a].lh; }); sincEsp(); pedeRedesenho(); }); });
+  ["q-trk", "f-trk"].forEach(function (id) { $(id).addEventListener("input", function () { aplicaEsp("tr", Number(this.value) / 100); }); $(id).addEventListener("dblclick", function () { var s = lamina(); alvosTexto().forEach(function (a) { if (s.tp && s.tp[a]) delete s.tp[a].tr; }); sincEsp(); pedeRedesenho(); toqueProjeto(); }); });
+  ["b-esp-zera", "q-esp-zera"].forEach(function (id) { $(id).addEventListener("click", function () { var s = lamina(); alvosTexto().forEach(function (a) { if (s.tp) delete s.tp[a]; }); sincEsp(); pedeRedesenho(); toqueProjeto(); }); });
+}
 function atualizaPainel() {
   var s = lamina(), p = atual(); if (!s || !p) return;
   function set(id, v) { var el = $(id); if (document.activeElement !== el) el.value = v; }
@@ -993,33 +1023,129 @@ function chaveAj(a) { return AJ_CAMPOS.map(function (c) { return a[c[0]]; }).joi
 // fundo/ambiente puxados para cinza neutro e frio; pele e lábios preservados).
 var TRAT = {
   original: { nome: "Original", desc: "Sem tratamento." },
-  base: { nome: "Base", desc: "Leve. Esfria o ambiente e doma cores vivas.", des: 0.34, tom: 1, con: 0.03, pele: 0 },
-  mediano: { nome: "Mediano", desc: "Cinzas da paleta mais marcantes no ambiente.", des: 0.62, tom: 1.8, con: 0.07, pele: 0.08 }
+  base: { nome: "Base", desc: "Leve. Esfria o ambiente e doma cores vivas. Pele e lábios intactos.", des: 0.34, pal: 0.12 },
+  mediano: { nome: "Mediano", desc: "Fundo quente vira cinza frio da paleta. Pele e lábios intactos.", des: 0.34, pal: 0.30, regiao: true }
 };
 function versaoDe(f) { var v = f && f.versao; return TRAT[v] ? v : "original"; }
 function temProc(f) { return versaoDe(f) !== "original" || temAjuste(ajusteDe(f)); }
-function aplicaTrat(d, T) {
-  for (var p = 0; p < d.length; p += 4) {
-    var r = d[p], g = d[p + 1], b = d[p + 2];
-    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), df = mx - mn, l = (mx + mn) / 510;
-    var sat = df === 0 ? 0 : df / (255 - Math.abs(mx + mn - 255) || 1), h = 0;
-    if (df) { if (mx === r) h = 60 * (((g - b) / df) % 6); else if (mx === g) h = 60 * ((b - r) / df + 2); else h = 60 * ((r - g) / df + 4); if (h < 0) h += 360; }
-    var hw = (h >= 340) ? 1 : (h <= 35 ? 1 : (h <= 52 ? (52 - h) / 17 : 0));
-    var sw = sat < 0.08 ? 0 : sat < 0.15 ? (sat - 0.08) / 0.07 : sat <= 0.65 ? 1 : Math.max(0, (0.8 - sat) / 0.15);
-    var lw = l < 0.1 ? l / 0.1 : l > 0.9 ? (1 - l) / 0.1 : 1;
-    var pele = hw * sw * lw;
-    var k = T.des * (1 - pele) + T.pele * pele;
-    if (!pele && sat > 0.55) k = Math.min(0.95, k + (sat - 0.55) * 0.6);
-    var Y = 0.299 * r + 0.587 * g + 0.114 * b;
-    var tr = Y * (1 - 0.06 * T.tom), tg = Y, tb = Y * (1 + 0.07 * T.tom);
-    r += (tr - r) * k; g += (tg - g) * k; b += (tb - b) * k;
-    var sombra = (1 - l) * (1 - pele) * T.tom * 9;
-    r -= sombra * 0.6; b += sombra;
-    var c = 1 + T.con; r = 128 + (r - 128) * c; g = 128 + (g - 128) * c; b = 128 + (b - 128) * c;
+// cinzas frios da paleta (grafite -> cinza claro), indexados pela luminância
+var PAL_Y = [0, 34, 73, 151, 203, 240, 255], PAL_C = [[16, 18, 20], [31, 34, 40], [69, 73, 83], [145, 152, 160], [199, 205, 211], [237, 240, 240], [244, 246, 246]];
+function tomPaleta(Y, o) {
+  var i = 1; while (i < PAL_Y.length - 1 && Y > PAL_Y[i]) i++;
+  var t = (Y - PAL_Y[i - 1]) / (PAL_Y[i] - PAL_Y[i - 1]), a = PAL_C[i - 1], b = PAL_C[i];
+  var r = a[0] + (b[0] - a[0]) * t, g = a[1] + (b[1] - a[1]) * t, bl = a[2] + (b[2] - a[2]) * t;
+  var y2 = 0.299 * r + 0.587 * g + 0.114 * bl || 1, k = Y / y2;
+  o[0] = r * k; o[1] = g * k; o[2] = bl * k;
+}
+function sstep(a, b, x) { var t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+function matizSat(r, g, b, o) {
+  var mx = Math.max(r, g, b), mn = Math.min(r, g, b), df = mx - mn, h = 0;
+  if (df) { if (mx === r) h = 60 * (((g - b) / df) % 6); else if (mx === g) h = 60 * ((b - r) / df + 2); else h = 60 * ((r - g) / df + 4); if (h < 0) h += 360; }
+  o[0] = h; o[1] = mx ? df / mx : 0;
+}
+function pesoPele(h, s, Y) {
+  var hw = h <= 8 ? 0.6 + 0.4 * (h / 8) : h <= 40 ? 1 : h <= 58 ? (58 - h) / 18 : 0;
+  if (h >= 345) hw = Math.max(hw, 0.7);
+  var sw = s < 0.05 ? 0 : s < 0.14 ? (s - 0.05) / 0.09 : s <= 0.7 ? 1 : Math.max(0, (0.9 - s) / 0.2);
+  var yw = Y < 25 ? Y / 25 : 1;
+  return hw * sw * yw;
+}
+function pesoLabio(h, s) { return (h >= 335 || h <= 12) && s > 0.28 ? Math.min(1, (s - 0.28) / 0.15) : 0; }
+function desfoca(m, w, h, r) {
+  if (r < 1) return m;
+  var t = new Float32Array(m.length), x, y, i, acc, n = 2 * r + 1;
+  for (var pass = 0; pass < 2; pass++) {
+    for (y = 0; y < h; y++) { acc = 0; var o = y * w; for (i = -r; i <= r; i++) acc += m[o + Math.min(w - 1, Math.max(0, i))]; for (x = 0; x < w; x++) { t[o + x] = acc / n; acc += m[o + Math.min(w - 1, x + r + 1)] - m[o + Math.max(0, x - r)]; } }
+    for (x = 0; x < w; x++) { acc = 0; for (i = -r; i <= r; i++) acc += t[Math.min(h - 1, Math.max(0, i)) * w + x]; for (y = 0; y < h; y++) { m[y * w + x] = acc / n; acc += t[Math.min(h - 1, y + r + 1) * w + x] - t[Math.max(0, y - r) * w + x]; } }
+  }
+  return m;
+}
+// sementes: cores do fundo liso (parede, madeira, cortina), medidas dentro das caixas que o Claude indica na análise da foto
+function acharSementes(d, w, h, an) {
+  var out = [], hs = [0, 0];
+  var caixas = an && an.sementes && an.sementes.length ? an.sementes : null;
+  if (caixas) {
+    caixas.slice(0, 3).forEach(function (c) {
+      var x0 = Math.max(0, Math.floor(c.x * w)), y0 = Math.max(0, Math.floor(c.y * h)), x1 = Math.min(w, Math.ceil((c.x + c.w) * w)), y1 = Math.min(h, Math.ceil((c.y + c.h) * h));
+      var sx = 0, sy = 0, ss = 0, n = 0;
+      for (var y = y0; y < y1; y += 2) for (var x = x0; x < x1; x += 2) { var p = (y * w + x) * 4; matizSat(d[p], d[p + 1], d[p + 2], hs); sx += Math.cos(hs[0] * Math.PI / 180); sy += Math.sin(hs[0] * Math.PI / 180); ss += hs[1]; n++; }
+      if (n < 20) return;
+      var hm = Math.atan2(sy, sx) * 180 / Math.PI; if (hm < 0) hm += 360;
+      if (ss / n >= 0.1) out.push({ h: hm, s: ss / n });
+    });
+    return out;
+  }
+  return out; // sem a análise do Claude não há região: só a harmonização global (evita pintar pele por engano)
+}
+function aplicaTrat(d, w, h, T, an) {
+  var n = w * h, hs = [0, 0], tom = [0, 0, 0], p, i;
+  var sementes = T.regiao ? acharSementes(d, w, h, an) : [];
+  // máscara de pessoas: só aperta a tolerância ao redor delas, nunca decide sozinha (sem retângulo nem halo)
+  var pessoa = null;
+  if (sementes.length && an && an.pessoas && an.pessoas.length) {
+    pessoa = new Float32Array(n);
+    an.pessoas.slice(0, 6).forEach(function (q) {
+      var cx = (q.x + q.w / 2) * w, cy = (q.y + q.h / 2) * h, rx = Math.max(2, q.w * w / 2), ry = Math.max(2, q.h * h / 2);
+      var x0 = Math.max(0, Math.floor(cx - rx * 1.3)), x1 = Math.min(w, Math.ceil(cx + rx * 1.3)), y0 = Math.max(0, Math.floor(cy - ry * 1.3)), y1 = Math.min(h, Math.ceil(cy + ry * 1.3));
+      for (var y = y0; y < y1; y++) for (var x = x0; x < x1; x++) {
+        var e = Math.sqrt(((x - cx) / rx) * ((x - cx) / rx) + ((y - cy) / ry) * ((y - cy) / ry)), v = 1 - sstep(0.85, 1.25, e);
+        if (v > pessoa[y * w + x]) pessoa[y * w + x] = v;
+      }
+    });
+  }
+  var rosto = null;
+  if (sementes.length && an && an.rostos && an.rostos.length) {
+    rosto = new Float32Array(n);
+    an.rostos.slice(0, 6).forEach(function (q) {
+      var cx = (q.x + q.w / 2) * w, cy = (q.y + q.h / 2) * h, rx = Math.max(2, q.w * w / 2), ry = Math.max(2, q.h * h / 2);
+      var x0 = Math.max(0, Math.floor(cx - rx * 1.4)), x1 = Math.min(w, Math.ceil(cx + rx * 1.4)), y0 = Math.max(0, Math.floor(cy - ry * 1.4)), y1 = Math.min(h, Math.ceil(cy + ry * 1.4));
+      for (var y = y0; y < y1; y++) for (var x = x0; x < x1; x++) {
+        var e = Math.sqrt(((x - cx) / rx) * ((x - cx) / rx) + ((y - cy) / ry) * ((y - cy) / ry)), v = 1 - sstep(0.9, 1.3, e);
+        if (v > rosto[y * w + x]) rosto[y * w + x] = v;
+      }
+    });
+  }
+  // peso de fundo por distância de cor às sementes
+  var wbg = null;
+  if (sementes.length) {
+    wbg = new Float32Array(n);
+    for (i = 0; i < n; i++) {
+      p = i * 4; matizSat(d[p], d[p + 1], d[p + 2], hs);
+      var Y0 = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
+      if (hs[1] < 0.05 || Y0 < 12) continue;
+      var best = 0, tol = pessoa ? 1 - 0.3 * pessoa[i] : 1;
+      for (var k = 0; k < sementes.length; k++) {
+        var dh = Math.abs(hs[0] - sementes[k].h); if (dh > 180) dh = 360 - dh;
+        var dist = Math.sqrt((dh / (14 * tol)) * (dh / (14 * tol)) + ((hs[1] - sementes[k].s) / (0.18 * tol)) * ((hs[1] - sementes[k].s) / (0.18 * tol)));
+        var v = 1 - sstep(0.8, 1.4, dist); if (v > best) best = v;
+      }
+      wbg[i] = rosto ? best * (1 - rosto[i]) : best;
+    }
+    desfoca(wbg, w, h, Math.max(1, Math.round(Math.min(w, h) * 0.006)));
+  }
+  for (i = 0; i < n; i++) {
+    p = i * 4; var r = d[p], g = d[p + 1], b = d[p + 2];
+    matizSat(r, g, b, hs);
+    var Y = 0.299 * r + 0.587 * g + 0.114 * b, sat = hs[1];
+    var pele = pesoPele(hs[0], sat, Y), labio = pesoLabio(hs[0], sat), prot = Math.max(pele, labio);
+    tomPaleta(Y, tom);
+    // harmonização global: croma reduzido, mais nas cores muito vivas; pele e lábios quase intactos
+    var k1 = T.des * (1 - 0.92 * prot);
+    if (prot < 0.5 && sat > 0.55) k1 = Math.min(0.9, k1 + (sat - 0.55) * 0.9);
+    // cinzas da paleta nos pixels quase neutros
+    var neutro = 1 - sstep(0.04, 0.2, sat), kp = T.pal * neutro * (1 - prot);
+    var m = 1 - (1 - k1) * (1 - kp);
+    r += (tom[0] - r) * m; g += (tom[1] - g) * m; b += (tom[2] - b) * m;
+    // região de fundo (semente): vira o cinza frio da paleta, mantendo luz e sombra e ~25% do croma
+    if (wbg && wbg[i] > 0.002) {
+      var wv = wbg[i] * (1 - 0.85 * labio), r0 = d[p], g0 = d[p + 1], b0 = d[p + 2];
+      var kk = 0.88 * wv;
+      r += (tom[0] * 0.8 + r0 * 0.2 - r) * kk; g += (tom[1] * 0.8 + g0 * 0.2 - g) * kk; b += (tom[2] * 0.8 + b0 * 0.2 - b) * kk;
+    }
     d[p] = r; d[p + 1] = g; d[p + 2] = b;
   }
 }
-function processa(im, a, maxLado, versao) {
+function processa(im, a, maxLado, versao, an) {
   var T = TRAT[versao] && TRAT[versao].des ? TRAT[versao] : null;
   var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, k = Math.min(1, (maxLado || 2400) / Math.max(w, h));
   var cv = document.createElement("canvas"); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
@@ -1028,7 +1154,7 @@ function processa(im, a, maxLado, versao) {
   if (!man && !T) return cv;
   var id; try { id = cx.getImageData(0, 0, cv.width, cv.height); } catch (e) { return cv; }
   var d = id.data;
-  if (T) aplicaTrat(d, T);
+  if (T) aplicaTrat(d, cv.width, cv.height, T, an);
   if (man) {
     var lut = new Uint8ClampedArray(256);
     var g = Math.pow(2, -a.luz / 100), kc = 1 + a.contraste / 100 * 0.7, sh = a.sombras / 100, hl = a.realces / 100;
@@ -1052,8 +1178,8 @@ function processa(im, a, maxLado, versao) {
 function imgAjustada(im, sf) {
   var f = fotoPorId(sf.id), a = ajusteDe(f), v = versaoDe(f);
   if (!temProc(f)) return im;
-  var k = chaveAj(a) + "|" + v, c = ajCache[sf.url];
-  if (!c || c.k !== k) { c = ajCache[sf.url] = { k: k, cv: processa(im, a, 2400, v) }; }
+  var k = chaveAj(a) + "|" + v + "|" + (f.analise ? f.analise.v || 1 : 0), c = ajCache[sf.url];
+  if (!c || c.k !== k) { c = ajCache[sf.url] = { k: k, cv: processa(im, a, 2400, v, f.analise) }; }
   return c.cv;
 }
 function carregaImg(url) {
@@ -1077,7 +1203,7 @@ function thumbFoto(f, cls) {
   var a = ajusteDe(f);
   if (!temProc(f)) { var im = document.createElement("img"); im.src = f.url; im.alt = f.nome || "foto"; if (cls) im.className = cls; return im; }
   var cv = document.createElement("canvas"); cv.className = "thumb " + (cls || "");
-  carregaImg(f.url).then(function (img) { var p = processa(img, a, 420, versaoDe(f)); cv.width = p.width; cv.height = p.height; cv.getContext("2d").drawImage(p, 0, 0); }).catch(function () {});
+  carregaImg(f.url).then(function (img) { var p = processa(img, a, 420, versaoDe(f), f.analise); cv.width = p.width; cv.height = p.height; cv.getContext("2d").drawImage(p, 0, 0); }).catch(function () {});
   return cv;
 }
 
@@ -1140,7 +1266,7 @@ function pintaEditorFoto(f) {
   var base = null, original = false, pend = 0;
   function desenha() {
     pend = 0; if (!base) return;
-    var src = original ? processa(base, ajusteDe({}), 1100, "original") : processa(base, ajusteDe(f), 1100, versaoDe(f));
+    var src = original ? processa(base, ajusteDe({}), 1100, "original") : processa(base, ajusteDe(f), 1100, versaoDe(f), f.analise);
     cv.width = src.width; cv.height = src.height; cv.getContext("2d").drawImage(src, 0, 0);
   }
   function agenda() { if (!pend) pend = requestAnimationFrame(desenha); }
@@ -1158,7 +1284,7 @@ function pintaEditorFoto(f) {
   // tratamento automático: original | base | mediano
   var bt = bloco("Tratamento da foto", "Aplicado automaticamente ao subir. Escolha qual versão usar nos cards; os ajustes manuais ficam por cima.");
   var tiles = document.createElement("div"); tiles.className = "fe-versoes"; bt.appendChild(tiles);
-  var tileEl = {};
+  var tileEl = {}, tileCv = {};
   ["original", "base", "mediano"].forEach(function (id) {
     var t = document.createElement("button"); t.type = "button"; t.className = "fe-versao"; t.setAttribute("aria-pressed", versaoDe(f) === id ? "true" : "false");
     var c = document.createElement("canvas"); t.appendChild(c);
@@ -1169,9 +1295,23 @@ function pintaEditorFoto(f) {
       Object.keys(tileEl).forEach(function (k) { tileEl[k].setAttribute("aria-pressed", k === id ? "true" : "false"); });
       atualizaSelo(); agenda();
     });
-    tileEl[id] = t; tiles.appendChild(t);
-    carregaImg(f.url).then(function (img) { var p = processa(img, ajusteDe({}), 240, id); c.width = p.width; c.height = p.height; c.getContext("2d").drawImage(p, 0, 0); }).catch(function () {});
+    tileEl[id] = t; tileCv[id] = c; tiles.appendChild(t);
   });
+  function pintaTiles() {
+    carregaImg(f.url).then(function (img) { Object.keys(tileCv).forEach(function (id) { var c = tileCv[id], p = processa(img, ajusteDe({}), 240, id, f.analise); c.width = p.width; c.height = p.height; c.getContext("2d").drawImage(p, 0, 0); }); }).catch(function () {});
+  }
+  pintaTiles();
+  var la0 = document.createElement("div"); la0.className = "linha fe-acoes";
+  var msgA = document.createElement("span"); msgA.className = "ajuda"; msgA.style.flex = "1 1 160px";
+  var bAn = document.createElement("button"); bAn.type = "button"; bAn.className = "btn peq suave"; bAn.textContent = "Analisar de novo"; bAn.disabled = !cap.sample;
+  function textoAnalise() {
+    if (f.analisando) return "O Claude está analisando a foto (fundo e rostos)...";
+    if (f.analise) return "Análise feita: " + (f.analise.sementes.length ? "fundo " + (f.analise.sementes.length === 1 ? "identificado" : "em " + f.analise.sementes.length + " áreas") : "fundo já neutro") + ", " + f.analise.rostos.length + (f.analise.rostos.length === 1 ? " rosto protegido." : " rostos protegidos.");
+    return cap.sample ? "Ainda sem análise. O Mediano só esfria o ambiente em geral até o Claude analisar." : "Sem o Claude nesta visualização, o Mediano só esfria o ambiente em geral.";
+  }
+  msgA.textContent = textoAnalise();
+  bAn.addEventListener("click", async function () { f.analisando = true; msgA.textContent = textoAnalise(); await analisaFoto(f); msgA.textContent = textoAnalise(); pintaTiles(); agenda(); });
+  la0.appendChild(msgA); la0.appendChild(bAn); bt.appendChild(la0);
   // pedir ao Claude
   var bp = bloco("Pedir uma alteração", "Escreva ou dite o que quer mudar nesta foto.");
   var ped = document.createElement("textarea"); ped.rows = 3; ped.placeholder = "Ex.: o rosto está escuro, clareia sem estourar a pele"; ped.setAttribute("aria-label", "Pedido de alteração"); bp.appendChild(ped);
@@ -1274,7 +1414,7 @@ function pintaEditorFoto(f) {
 async function baixaFoto(f) {
   if (!cap.downloads) { toast("Download indisponível nesta visualização."); return; }
   try {
-    var im = await carregaImg(f.url), cv = processa(im, ajusteDe(f), 6000, versaoDe(f));
+    var im = await carregaImg(f.url), cv = processa(im, ajusteDe(f), 6000, versaoDe(f), f.analise);
     var blob = await new Promise(function (res) { cv.toBlob(res, "image/jpeg", 0.93); });
     await cap.downloads.save({ filename: (f.nome || "foto").replace(/[^\w\-]+/g, "-") + ".jpg", data: blob });
     toast("Foto salva.");
@@ -1307,6 +1447,28 @@ async function voltaOriginal(f) {
   f.assetId = f.assetOriginal || null; trocaUrl(f, f.urlOriginal); delete f.urlOriginal; delete f.assetOriginal; f.tratada = false; f.versao = "base";
   agendaSalvar("foto", f); toast("Voltou para a foto original."); pintaFotos(); pedeRedesenho();
 }
+
+// ---------- análise da foto pelo Claude (fundo, pessoas, rostos) para o tratamento por região ----------
+function caixasOk(arr, max) {
+  return (Array.isArray(arr) ? arr : []).slice(0, max).map(function (c) {
+    var x = Number(c && c.x), y = Number(c && c.y), w = Number(c && c.w), h = Number(c && c.h);
+    if (![x, y, w, h].every(isFinite) || w <= 0.01 || h <= 0.01) return null;
+    x = Math.min(1, Math.max(0, x)); y = Math.min(1, Math.max(0, y)); w = Math.min(1 - x, w); h = Math.min(1 - y, h);
+    return w > 0.01 && h > 0.01 ? { x: x, y: y, w: w, h: h } : null;
+  }).filter(Boolean);
+}
+async function analisaFoto(f) {
+  if (!cap.sample || !f || !f.url) return false;
+  f.analisando = true;
+  try {
+    var blob = await miniBlob(f);
+    var r = await cap.sample.json("Analise esta foto para um tratamento de cor (fundo e ambiente viram cinza frio; pele e lábios ficam naturais). Responda com caixas normalizadas {x,y,w,h}, valores de 0 a 1, origem no canto superior esquerdo.\n- sementes: até 3 retângulos PEQUENOS e seguros dentro de áreas LISAS do cenário predominante (parede, madeira, cortina, teto, porta) que tenham cor quente ou marcante. Nunca toque em pessoas, pele, cabelo, roupas ou objetos. Lista vazia se o cenário já for neutro ou não houver área lisa.\n- pessoas: uma caixa por pessoa (corpo visível).\n- rostos: uma caixa justa por rosto incluindo o pescoço; se mãos ou braços de pele aparecerem, uma caixa justa para cada.\nResponda apenas JSON: {\"sementes\":[],\"pessoas\":[],\"rostos\":[]}", { images: [blob], cache: false });
+    f.analise = { v: ((f.analise && f.analise.v) || 0) + 1, sementes: caixasOk(r.sementes, 3), pessoas: caixasOk(r.pessoas, 6), rostos: caixasOk(r.rostos, 8) };
+    delete ajCache[f.url]; f.analisando = false; agendaSalvar("foto", f);
+    montaTira(); pedeRedesenho();
+    return true;
+  } catch (e) { f.analisando = false; return false; }
+}
 async function subirFotos(arquivos, silencioso) {
   var novas = [];
   for (var i = 0; i < arquivos.length; i++) {
@@ -1320,6 +1482,7 @@ async function subirFotos(arquivos, silencioso) {
   }
   if (S.secao === "fotos") pintaFotos();
   if (novas.length && !silencioso) toast(novas.length === 1 ? "Foto adicionada ao banco." : novas.length + " fotos adicionadas ao banco.");
+  if (cap.sample) { (async function () { for (var q = 0; q < novas.length; q++) { await analisaFoto(novas[q]); if (S.secao === "fotos" && !S.fotoAberta) pintaFotos(); } })(); }
   return novas;
 }
 async function removeFoto(f) {
@@ -1921,6 +2084,7 @@ function atualizaToolbar() {
     if (R && document.activeElement !== $("f-bh")) $("f-bh").value = Math.min(100, Math.round(R.h / D.h * 100));
   }
   if (s.foto) sincFotoUI(s);
+  sincEsp();
   hd = null;
 }
 function aplicaAlinha(v) {
@@ -1991,7 +2155,7 @@ function carregaLogos() {
   ["branco", "preto"].forEach(function (k) { var im = new Image(); im.onload = function () { pedeRedesenho(); }; im.src = "img/logo-" + k + ".png"; logos[k] = im; });
 }
 async function main() {
-  ligaGeral(); carregaLogos(); montaDitado();
+  ligaEsp(); ligaGeral(); carregaLogos(); montaDitado();
   var bdc = botaoDitar($("entrada"), "peq so-icone"); $("enviar").parentNode.insertBefore(bdc, $("enviar"));
   addMsg("sis", "Oi, Moisés. Peça algo e eu monto no editor.");
   // fontes antes do primeiro desenho

@@ -597,3 +597,16 @@ textarea.com-mic,input.com-mic{padding-right:42px}
 .seg-mini button{border:0;background:none;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;color:var(--g700)}
 .seg-mini button[aria-pressed="true"]{background:var(--g900);color:#fff}
 .zoomlinha .chip{display:inline-flex;align-items:center;gap:5px}
+
+.so-esp .zoomlinha label{min-width:44px}
+.so-esp .zoomlinha input[type=range]{min-width:0}
+
+.esp2{display:grid;grid-template-columns:1fr 1fr auto;gap:6px 12px;align-items:center}
+.esp2 .zoomlinha{min-width:0}
+.esp2 .zoomlinha label{min-width:0}
+.esp2 .rotval{min-width:26px}
+input[type=range]{accent-color:var(--g700)}
+@media (max-height:820px) and (min-width:901px){
+  .rapidas{gap:6px}
+  .rapidas .tg{padding-top:4px;padding-bottom:4px}
+}
