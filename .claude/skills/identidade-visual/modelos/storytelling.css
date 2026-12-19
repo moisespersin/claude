@@ -1,0 +1,12 @@
+.peca{--m:96px}
+.st{position:absolute;margin:0}
+.rel{font-family:Relationship,serif;font-weight:400;line-height:.8;letter-spacing:0}
+.mz{font-weight:400;letter-spacing:-.035em;line-height:.92}
+.mz b{font-weight:700}
+.ap{font-size:40px;line-height:1.22;letter-spacing:-.02em;font-weight:400}
+.ap b{font-weight:700}
+.foto{position:absolute;background-size:cover}
+.nota{position:absolute;background:#C7CDD3;color:#1F2228;padding:34px 36px 38px;font-size:40px;line-height:1.18;letter-spacing:-.02em;text-align:center}
+.nota b{font-weight:700}
+.arq{position:absolute;left:96px;bottom:90px;font-size:26px}
+.arq b{font-weight:700}
