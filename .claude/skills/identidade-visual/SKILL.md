@@ -18,7 +18,7 @@ Referência visual: `assets/paleta.jpg`.
 |------------------|-----------|--------------|
 | Grafite profundo | `#1F2228` | Fundos escuros, texto principal em fundo claro, títulos |
 | Grafite          | `#454953` | Texto secundário, blocos escuros, ícones |
-| Cinza médio      | `#9198A0` | Detalhes, rótulos, ícones inativos (NÃO para texto corrido) |
+| Cinza médio      | `#9198A0` | Detalhes, ícones inativos (NÃO para texto corrido) |
 | Cinza azulado    | `#C7CDD3` | Superfícies, cartões, fundos claros de apoio |
 | Névoa            | `#EDF0F0` | Fundo claro principal, texto sobre fundo escuro |
 
@@ -65,7 +65,7 @@ Arquivos em `assets/fonts/` (CSS pronto: `assets/fonts/fonts.css`). Sempre embut
 O usuário **aprovou** o teste em `assets/referencia/teste-aprovado.html` (imagem: `teste-aprovado.png`). Em caso de dúvida de estilo, reproduzir o que aparece ali. O que foi aprovado:
 - (Teste inicial, hoje superado pela decisão de pesos Regular/Bold) Título grande em Manrope; o contraste ExtraLight 200 + ExtraBold 800 do teste NÃO é mais o padrão. Hoje: Regular 400 + Bold 700 (ou tudo Bold), tracking levemente negativo (-0.02em) e entrelinha justa (~0.95).
 - Corpo em Manrope Regular (400), entrelinha ~1.32, cor `#C7CDD3` sobre fundo escuro e `#454953` sobre claro.
-- Legendas/rótulos pequenos: Manrope SemiBold, caixa alta, espaçamento de letras amplo (~0.2em), cor `#9198A0`.
+- **SEM rótulo/nome acima do título principal** (decisão do usuário): nada de "CONSULTA", "[REVIEW]" etc. em caixa alta sobre o título. Só título + subtítulo (corpo), e o subtítulo apenas quando necessário. (Rótulos como ANTES/DEPOIS sobre fotos comparativas continuam permitidos: são identificação da imagem.)
 - Detalhe em Relationship (só em alguns casos, ver seção 2): tamanho grande, como destaque, em **branco/cinza claro (nunca nude)**.
 - **SEM linhas/filetes/divisórias** sob ou entre textos (o usuário não gosta: deixa o layout engessado). Separar blocos só com espaço em branco.
 - Cartões retos, sem sombra, só em tons de cinza; sem nude em texto.
@@ -160,12 +160,12 @@ Harmonizador facial de Mossoró, Natal e Assú. Vale para legendas, textos sobre
 - **Com profissionais:** colega opinativo. Fala do que já usou, dá notas, faz ressalva honesta e pede a opinião deles.
 - **Humor:** leve e autodepreciativo (haha, rs, juro, mundinho da hof). Fé e gratidão aparecem de forma natural, sem sermão.
 - **Colchetes são assinatura:** [review], [detalhes], re[conhecer].
-- **Emoji:** um por texto, preferindo 🩶 e 🫰🏾. Quase nenhuma hashtag.
+- **Emoji:** **NUNCA em carrosséis** (nem nos cards nem na legenda do carrossel), em hipótese alguma. Em outros formatos (stories, respostas a comentários) a regra do guia vale (um por texto, 🩶 ou 🫰🏾), mas na dúvida perguntar. Quase nenhuma hashtag.
 - **Final:** pergunta de conversa ou convite suave ("me contem", "me chama e vamos conversar"). NUNCA urgência, escassez ou promessa de perfeição.
 
 ## Cantos, grid e escala (DEFINIDO)
 
-- **TEXTO CONCENTRADO EM UM SÓ LUGAR (regra do usuário):** rótulo, título, corpo e assinatura formam UM bloco único, agrupado e alinhado à esquerda, ocupando uma região da peça. **A posição NÃO é sempre embaixo à esquerda:** pode ir ao topo, ao centro ou embaixo, à esquerda ou à direita, onde a foto pedir, e **deve variar de lâmina para lâmina** num carrossel para criar ritmo. NUNCA espalhar texto de um lado a outro do card (rótulo no topo, título no meio, assinatura no rodapé, linhas de uma margem à outra). Largura do bloco: no máximo ~70% do card; quebrar o título em linhas curtas. O resto da peça fica livre para foto/respiro, o que dá uma leitura mais fluida. Referência: `assets/referencia/escala-feed-stories.png`.
+- **TEXTO CONCENTRADO EM UM SÓ LUGAR (regra do usuário):** título, subtítulo (quando houver) e assinatura (quando houver) formam UM bloco único, agrupado e alinhado à esquerda, ocupando uma região da peça. **A posição NÃO é sempre embaixo à esquerda:** pode ir ao topo, ao centro ou embaixo, à esquerda ou à direita, onde a foto pedir, e **deve variar de lâmina para lâmina** num carrossel para criar ritmo. NUNCA espalhar texto de um lado a outro do card (rótulo no topo, título no meio, assinatura no rodapé, linhas de uma margem à outra). Largura do bloco: no máximo ~70% do card; quebrar o título em linhas curtas. O resto da peça fica livre para foto/respiro, o que dá uma leitura mais fluida. Referência: `assets/referencia/escala-feed-stories.png`.
 - **Cantos: sempre retos** (cards, caixas, botões, fotos). Sem sombra. Nada arredondado.
 - **Grid/margens:** margens generosas e muito respiro, texto alinhado à esquerda, bastante espaço vazio. Margem lateral = 8% da largura (86 px em 1080).
 - **Ilustração a grafite:** posso criar no estilo (SVG), mas sempre mostrando a prévia e pedindo aprovação antes de usar. Nada de ilustração colorida.
@@ -174,7 +174,6 @@ Harmonizador facial de Mossoró, Natal e Assú. Vale para legendas, textos sobre
 | Elemento | Feed 4:5 (1080×1350) | Story/Reel 9:16 (1080×1920) |
 |---|---|---|
 | Margens | 86 px em todos os lados | 86 px nos lados; **zona segura** topo 250 px e base 340 px (interface do app, não colocar texto) |
-| Rótulo (caps, SemiBold, tracking 0.2em, `#9198A0`) | 22 px | 24 px |
 | Relationship (só em alguns casos; quando entra, é o destaque) | ~290 px (palavra de destaque); título Manrope junto cai para ~64 px | ~330 px; título junto ~72 px |
 | Título (Regular 400 + palavra-chave Bold 700, ou tudo Bold; **lh 0.95**, tracking -0.02em) | 96 px | 110 px |
 | Corpo (Regular 400, **lh 1.32**, `#C7CDD3` no escuro) | 34 px | 38 px |
@@ -185,7 +184,7 @@ Regra de ouro: uma ideia por peça, no máximo título + corpo curto + assinatur
 ## MODELOS PRONTOS E ENQUADRAMENTO (usar SEMPRE como ponto de partida)
 
 **Peças com foto: `ferramentas/montar_peca.py`** (enquadra, posiciona o texto e decide o esfumado sozinho). Exemplo:
-`python3 ferramentas/montar_peca.py --foto foto_tratada.png --formato feed --rotulo 'consulta [detalhes]' --titulo 'rosto não é<br><b>carimbo.</b><br>é <b>tela.</b>' --saida peca.png`
+`python3 ferramentas/montar_peca.py --foto foto_tratada.png --formato feed --titulo 'rosto não é<br><b>carimbo.</b><br>é <b>tela.</b>' --saida peca.png`
 Opções: `--formato feed|story`, `--pos auto|topo|centro|baixo`, `--estilo regular-bold|bold`, `--rel 'calma.'` (Relationship como destaque, só em alguns casos), `--corpo`, `--lado auto|esq|dir`, `--foco x,y` (frações; para foto sem rosto detectado, como close de lábios), `--assinatura` (incluir @moisespersin; usar SÓ na capa e no fechamento). Sai o PNG no tamanho exato e um JSON com `avisos`: **ler os avisos e resolver antes de mostrar** (texto cobrindo rosto/corpo, foto clara demais, linha larga demais, foto de baixa resolução).
 
 **Enquadramento profissional (regras do usuário, já implementadas):**
@@ -210,9 +209,9 @@ Folha de referência: `assets/referencia/modelos-folha.png`.
 
 **Estrutura de carrossel (5 a 7 lâminas):** 1 capa (`montar_peca.py` com foto principal tratada, gancho curto) → 2–5 conteúdo (uma ideia por lâmina, alternando escuro/claro) → 1 fechamento (pergunta de conversa, sem urgência/escassez). Só a capa e, se houver, outra foto de destaque recebem o tratamento COMPLETO de cor; fotos de apoio, o leve.
 
-**Regras de composição (conferir sempre):** `@moisespersin` só na capa e no fechamento · texto limpo, sem sombra · texto num bloco único à esquerda/direita, nunca espalhado · sem linhas/filetes · cantos retos, sem sombras · nudes nunca em texto · degradê colorido proibido.
+**Regras de composição (conferir sempre):** sem rótulo acima do título · sem emoji em carrossel · `@moisespersin` só na capa e no fechamento · texto limpo, sem sombra · texto num bloco único à esquerda/direita, nunca espalhado · sem linhas/filetes · cantos retos, sem sombras · nudes nunca em texto · degradê colorido proibido.
 
-**Conferência final antes de mostrar (checklist):** paleta só da skill · Manrope (+ Relationship só se pedida/necessária) · assinatura `<b>@</b>moises<b>persin</b>` · tom de voz do guia (minúsculas, curto, 1 emoji, termina em convite) · enquadramento: rosto inteiro e bem emoldurado, texto longe do rosto · esfumado só se necessário e leve · zona segura nos stories · avisos do JSON resolvidos · imagem com descrição + prompt EN/PT quando precisar gerar.
+**Conferência final antes de mostrar (checklist):** paleta só da skill · Manrope (+ Relationship só se pedida/necessária) · assinatura `<b>@</b>moises<b>persin</b>` · tom de voz do guia (minúsculas, curto, termina em convite; SEM emoji em carrosséis) · enquadramento: rosto inteiro e bem emoldurado, texto longe do rosto · esfumado só se necessário e leve · zona segura nos stories · avisos do JSON resolvidos · imagem com descrição + prompt EN/PT quando precisar gerar.
 
 ## Pendente de definir (perguntar ao usuário antes de assumir)
 

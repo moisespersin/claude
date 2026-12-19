@@ -5,7 +5,7 @@
 2. Enquadra: recorte na proporção do formato, rosto na linha dos terços (olhos ~35% da altura), afastado do lado do texto.
 3. Escolhe o canto do bloco de texto (esq/dir x baixo/topo/centro) que NÃO toca rosto/cabelo, em área calma (pouca borda) e escura.
 4. Esfumado: preto, opacidade leve, só atrás do bloco e só se o contraste pedir (calculado). Nunca nas bordas.
-Uso: python3 montar_peca.py --foto f.png --formato feed --titulo 'rosto não é<br><b>carimbo.</b>' --rotulo 'consulta [detalhes]' --corpo '...' --saida out.png
+Uso: python3 montar_peca.py --foto f.png --formato feed --titulo 'rosto não é<br><b>carimbo.</b>' --corpo '...' --saida out.png
 """
 import argparse, json, os, subprocess, sys, itertools
 import numpy as np, cv2
@@ -90,7 +90,7 @@ def montar(a):
             ew, eh = (rect[2] - rect[0]) * 1.9, (rect[3] - rect[1]) * 2.1
             camada = f'<div class="esfumado" style="left:{cx-ew/2:.0f}px;top:{cy-eh/2:.0f}px;width:{ew:.0f}px;height:{eh:.0f}px;--esf:{esf:.2f}"></div>'
         rel = f'<div class="rel">{a.rel}</div>' if a.rel else ""
-        rot = f'<div class="rotulo">{a.rotulo}</div>' if a.rotulo else ""
+        rot = ""   # SEM rótulo/nome acima do título (decisão do usuário)
         cor = f'<div class="corpo">{a.corpo}</div>' if a.corpo else ""
         ass = '<div class="assinatura"><b>@</b>moises<b>persin</b></div>' if a.assinatura else ""
         largura = "width:fit-content;max-width:%dpx" % (860 if a.rel else a.largura)
@@ -144,7 +144,7 @@ def montar(a):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--foto", required=True); p.add_argument("--formato", choices=["feed", "story"], default="feed")
-    p.add_argument("--titulo", required=True); p.add_argument("--rotulo", default=""); p.add_argument("--corpo", default="")
+    p.add_argument("--titulo", required=True); p.add_argument("--corpo", default="")
     p.add_argument("--rel", default=""); p.add_argument("--saida", required=True)
     p.add_argument("--lado", choices=["auto", "esq", "dir"], default="auto"); p.add_argument("--foco", default="")
     p.add_argument("--pos", choices=["auto", "topo", "centro", "baixo"], default="auto", help="altura do bloco; auto = melhor lugar. Variar de lâmina para lâmina")

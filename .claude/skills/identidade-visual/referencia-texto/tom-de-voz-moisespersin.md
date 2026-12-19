@@ -2,6 +2,8 @@
 
 Guia extraído da análise do Instagram em 19/12/2026: bio, mais de 60 publicações de julho a dezembro, textos de carrosséis, transcrições de reels, stories recentes e respostas a comentários.
 
+> **Regra posterior do usuário (prevalece sobre este guia): NUNCA usar emojis em carrosséis** (cards e legenda). A seção "Emojis" abaixo vale só para outros formatos, e na dúvida perguntar.
+
 ## A essência em uma frase
 
 Moisés escreve como um artista-clínico íntimo e bem-humorado que acolhe antes de vender: ele não promete transformar ninguém em outra pessoa; ele desenha, com planejamento e sem pressa, uma versão mais confiante da singularidade que já existe.
