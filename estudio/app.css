@@ -21,7 +21,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 h1,h2,h3,p{margin:0}
 
-#app{display:grid;grid-template-rows:56px 1fr;height:100vh}
+#app{display:grid;grid-template-rows:56px 1fr;height:100vh;height:100dvh;padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box;background:var(--g900,#1F2228)}
 .topo{display:flex;align-items:center;gap:20px;padding:0 20px;background:var(--g900);color:var(--g100)}
 .marca{font-weight:400;font-size:15px;letter-spacing:-.01em;white-space:nowrap}
 .marca b{font-weight:700}

@@ -2602,6 +2602,7 @@ async function baixaTodas() {
     var arqs = [];
     for (var i = 0; i < p.slides.length; i++) { var b = await renderPng(p, p.slides[i]); arqs.push({ nome: nomeArq(p, i), dados: new Uint8Array(await b.arrayBuffer()) }); }
     var base = nomeArq(p, 0).replace(/-01\.png$/, "");
+    if (cap.downloads.saveMany) { await cap.downloads.saveMany(arqs.map(function (a) { return { filename: a.nome, data: new Blob([a.dados], { type: "image/png" }) }; })); toast("Carrossel pronto (" + arqs.length + " imagens)."); setStatus("salvo"); return; }
     await cap.downloads.save({ filename: base + ".zip", data: montaZip(arqs) });
     toast("Carrossel salvo (" + arqs.length + " imagens).");
   } catch (e) { if (!e || e.code !== "declined") toast("Não foi possível salvar: " + ((e && e.message) || "erro")); }

@@ -2,9 +2,16 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>persin studio</title>
 <meta name="claude:search" content="persin studio, o estúdio de conteúdos do Moisés Persin: editor de carrosséis e stories na identidade visual, textos e legendas no tom de voz, banco de fotos e chat com o Claude.">
+<meta name="theme-color" content="#1F2228">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="persin studio">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -233,6 +240,7 @@
   <div class="sel-rodape"><input type="file" id="sel-arquivo" accept="image/*" multiple hidden><button class="btn" id="sel-subir" type="button">Subir fotos</button><span style="flex:1"></span><button class="btn peq suave" id="sel-todas" type="button">Marcar todas</button><button class="btn cheio" id="sel-distribuir" type="button">Distribuir nos cards</button></div>
 </div></div>
 <div class="toast" id="toast" role="status"></div>
+<script src="pwa.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
