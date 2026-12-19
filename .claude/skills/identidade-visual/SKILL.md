@@ -113,6 +113,7 @@ Observado nos prints do perfil. **Itens marcados (?) aguardam confirmação do u
 - **Pessoas e pele:** ajuste **mínimo**, só o suficiente para a pele ficar harmoniosa com o restante da imagem. Nunca deixar a pele cinza, azulada ou sem vida; preservar o tom natural.
 - Cuidar das transições (máscara suave entre pele e ambiente) para não parecer recorte nem criar halos.
 - Se uma foto tiver cores fortes difíceis de neutralizar sem estragar a pele (ex.: roupa laranja, cenário colorido), mostrar a prévia e perguntar.
+- **Método aprovado:** suave nas pessoas, mais forte no ambiente/cenário. Script reutilizável em `ferramentas/tratamento_cor.py` (3º argumento = força no ambiente, 0–1). Exemplo: `assets/referencia/tratamento-cor-exemplo.png` (nota: o exemplo usa foto já tratada pelo usuário; em foto bruta o efeito será mais visível).
 - Nudes (`#D9D0C1`, `#BFA893`) podem aparecer como tom de apoio de imagem (ex.: tom quente leve nas luzes), nunca em texto.
 
 ## Prompts de imagem (o usuário gera em outra plataforma)
