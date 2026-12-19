@@ -48,7 +48,7 @@ Arquivos em `assets/fonts/` (CSS pronto: `assets/fonts/fonts.css`). Sempre embut
 - Arquivos: `manrope/*.ttf` (estáticos) e `manrope/Manrope-Variable.ttf` (variável, eixo wght). Licença OFL.
 
 ### 2. Relationship of Melodrame — fonte de DETALHE
-- **NÃO entra em toda peça.** Só aparece em alguns casos, quando pedido ou claramente necessário (uma palavra ou frase curta). Quando aparece, ela é o **DESTAQUE** da peça: tamanho grande, protagonista, nunca tímida nem escondida. Referência: `assets/referencia/escala-feed-stories.png`, peça do meio (~290 px, título Manrope reduzido para ~64 px). Quando NÃO entra, o título em Manrope (ExtraLight + ExtraBold) é o destaque. Nunca em texto extenso nem como fonte de corpo.
+- **NÃO entra em toda peça.** Só aparece em alguns casos, quando pedido ou claramente necessário (uma palavra ou frase curta). Quando aparece, ela é o **DESTAQUE** da peça: tamanho grande, protagonista, nunca tímida nem escondida. Referência de tamanho (pesos dessa imagem são antigos): `assets/referencia/escala-feed-stories.png`, peça do meio (~290 px, título Manrope reduzido para ~64 px). Quando NÃO entra, o título em Manrope (Regular + Bold, ou tudo Bold) é o destaque. Nunca em texto extenso nem como fonte de corpo.
 - Tem acentos e números. Arquivo: `relationship/RelationshipOfMelodrame.ttf`.
 
 ### 3. Biro Script — MANUSCRITO (a mais rara)
