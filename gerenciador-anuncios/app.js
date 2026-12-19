@@ -126,18 +126,45 @@ async function lerDados(fields, dias, extra = {}){
   throw new Error("O Windsor demorou demais. Tente atualizar em alguns minutos.");
 }
 /* executa uma ação no Meta. Se o Meta mostrar uma prévia (gasto), pede a confirmação antes. */
+let LOC = {};
+try { LOC = JSON.parse(localStorage.getItem("pa-loc") || "{}"); } catch {}
+function lembrar(action, p){
+  const m = {pause_campaign:["c", {s:"PAUSED"}], enable_campaign:["c", {s:"ACTIVE"}], archive_campaign:["c", {s:"ARCHIVED"}], pause_adset:["j", {s:"PAUSED"}], enable_adset:["j", {s:"ACTIVE"}], archive_adset:["j", {s:"ARCHIVED"}], pause_ad:["a", {s:"PAUSED"}], enable_ad:["a", {s:"ACTIVE"}], archive_ad:["a", {s:"ARCHIVED"}]}[action];
+  let k, id, v;
+  if (m) { k = m[0]; id = p[{c:"campaign_id", j:"adset_id", a:"ad_id"}[k]]; v = m[1]; }
+  else if (action === "set_campaign_budget") { k = "c"; id = p.campaign_id; v = {o:p.daily_budget}; }
+  else if (action === "set_adset_budget") { k = "j"; id = p.adset_id; v = {o:p.daily_budget}; }
+  if (!id) return;
+  LOC[k + id] = {...(LOC[k + id] || {}), ...v, t:Date.now()};
+  try { localStorage.setItem("pa-loc", JSON.stringify(LOC)); } catch {}
+}
+function aplicarLocal(){
+  const lim = Date.now() - 40 * 60 * 1000, L = (k, id) => { const x = LOC[k + id]; return x && x.t > lim ? x : null; };
+  for (const c of CAMPS) {
+    const lc = L("c", c.id); if (lc) { if (lc.s) c.status = lc.s; if (lc.o) c.orc = lc.o; }
+    for (const cj of c.cjs) {
+      const lj = L("j", cj.id); if (lj) { if (lj.s) cj.status = lj.s; if (lj.o) cj.orc = lj.o; }
+      for (const ad of cj.ads) { const la = L("a", ad.id); if (la && la.s) ad.status = la.s; }
+    }
+    recalc(c);
+  }
+}
 async function acao(action, params, rotulo){
   if (!mcp) { toast("Abra esta página dentro do Claude para mexer nos anúncios."); return null; }
   const base = {connector:"facebook", action, account:ACC, params};
   let p;
+  toast("Enviando ao Meta…");
   try { p = await chamar("execute_action", base); } catch (e) { await aviso(erroTxt(e)); return null; }
   const s = typeof p === "string" ? p : JSON.stringify(p);
+  if (p && typeof p === "object" && !p.confirmation_token && (p.error || p.success === false || p.status === "error")) { await aviso(erroTxt(new Error(typeof (p.error || p.message) === "string" ? (p.error || p.message) : JSON.stringify(p.error || p.message || p)))); return null; }
+  if (typeof p === "string" && /^\s*(error|erro|failed|falha)\b/i.test(p)) { await aviso(erroTxt(new Error(p))); return null; }
   const tok = (p && typeof p === "object" && p.confirmation_token) || (s.match(/confirmation_token\\?["']?\s*[:=]\s*\\?["']?([A-Za-z0-9._~\-]{8,})/) || [])[1];
   if (tok) {
     const ok = await sheet({titulo: rotulo || "Confirme no Meta", corpo:`<p class="txt">${esc(textoDaAcao(p))}</p>`, botoes:[{t:"Cancelar", v:null, c:"suave"}, {t:"Confirmar e aplicar", v:true, c:"cheio"}]});
     if (!ok) { toast("Nada foi alterado."); return null; }
     try { p = await chamar("execute_action", {...base, confirmation_token: tok}); } catch (e) { await aviso(erroTxt(e)); return null; }
   }
+  lembrar(action, params);
   return p ?? "ok";
 }
 
@@ -206,6 +233,7 @@ function montar(){
   }
   for (const ci of CAMPLIST) if (!camps.has(ci.campaign_id)) camps.set(ci.campaign_id, {id:ci.campaign_id, nome:ci.campaign || "Anúncio", status:st(ci.campaign_effective_status), objetivo:ci.campaign_objective, orc:ci.campaign_daily_budget, conjuntos:new Map(), spend:0, imp:0, visitas:0, msgs:0, leads:0, freqMax:0});
   CAMPS = [...camps.values()].map(c => { c.cjs = [...c.conjuntos.values()]; return recalc(c); });
+  aplicarLocal();
   const t = CAMPS.reduce((a, c) => ({spend:a.spend + c.spend, visitas:a.visitas + c.visitas, msgs:a.msgs + c.msgs, imp:a.imp + c.imp, leads:a.leads + c.leads}), {spend:0, visitas:0, msgs:0, imp:0, leads:0});
   media = {cpv: t.visitas ? t.spend / t.visitas : 0, ctr: t.imp ? t.visitas / t.imp : 0, tot:t};
   desenhar();
@@ -352,7 +380,7 @@ async function pausar(c){
 async function alternar(c){
   if (c.arquivada) return;
   const ok = c.noAr ? await pausar(c) : await ligarTudo(c);
-  if (ok) { toast(c.noAr ? "Anúncio ligado. O Meta pode levar alguns minutos para começar." : "Anúncio pausado. Não vai gastar mais."); setTimeout(carregar, 4000); }
+  if (ok) { toast(c.noAr ? "Anúncio ligado. O Meta pode levar alguns minutos para começar." : "Anúncio pausado. Não vai gastar mais."); }
 }
 
 /* verba */
@@ -361,7 +389,7 @@ async function definirVerba(c, centavos){
   const r = alvoCj ? await acao("set_adset_budget", {adset_id:alvoCj.id, daily_budget:centavos}, "Mudar a verba por dia") : await acao("set_campaign_budget", {campaign_id:c.id, daily_budget:centavos}, "Mudar a verba por dia");
   if (r === null) return false;
   if (alvoCj) alvoCj.orc = centavos; else c.orc = centavos;
-  desenhar(); toast(`Verba agora é ${brl0(centavos / 100)} por dia.`); setTimeout(carregar, 4000); return true;
+  desenhar(); toast(`Verba agora é ${brl0(centavos / 100)} por dia.`); return true;
 }
 async function escolherVerba(c, inicial){
   const atual = orcDe(c); if (!atual) { toast("Esse anúncio não tem verba por dia para mudar aqui."); return null; }
@@ -388,8 +416,8 @@ async function escolherVerba(c, inicial){
 async function mudarVerba(c){ const v = await escolherVerba(c); if (v && v !== orcDe(c)) await definirVerba(c, v); else if (v) toast("É o mesmo valor de hoje."); }
 async function ligarComVerba(c){
   const o = orcDe(c);
-  if (o) { const v = await escolherVerba(c); if (!v) return; if (!(await ligarTudo(c))) return; if (v !== o) await definirVerba(c, v); else { toast("Anúncio ligado."); setTimeout(carregar, 4000); } }
-  else if (await ligarTudo(c)) { toast("Anúncio ligado."); setTimeout(carregar, 4000); }
+  if (o) { const v = await escolherVerba(c); if (!v) return; if (!(await ligarTudo(c))) return; if (v !== o) await definirVerba(c, v); else { toast("Anúncio ligado."); } }
+  else if (await ligarTudo(c)) { toast("Anúncio ligado."); }
 }
 
 /* detalhes e mais opções */
@@ -816,6 +844,7 @@ aplicarCfg();
 $("tema").addEventListener("click", () => { const r = document.documentElement.getAttribute("data-theme"), escuro = r === "dark" || (!r && matchMedia("(prefers-color-scheme: dark)").matches); CFG.tema = escuro ? "light" : "dark"; aplicarCfg(); });
 $("ajuda").addEventListener("click", ajuda);
 $("ajustes").addEventListener("click", ajustes);
+addEventListener("unhandledrejection", e => { e.preventDefault?.(); toast("Algo deu errado: " + erroTxt(e.reason).slice(0, 140)); });
 const H = {
   atalho: b => { const k = b.dataset.k;
     if (k === "pausar") irPara("anuncios", "ligados");
