@@ -12,7 +12,8 @@
   <header class="topo">
     <div class="marca">persin <b>studio</b></div>
     <nav class="abas" role="tablist" aria-label="Seções">
-      <button class="aba" role="tab" data-sec="carrosseis" aria-selected="true">Carrosséis</button>
+      <button class="aba" role="tab" data-sec="criar" aria-selected="true">Criar conteúdo</button>
+      <button class="aba" role="tab" data-sec="carrosseis" aria-selected="false">Carrosséis</button>
       <button class="aba" role="tab" data-sec="stories" aria-selected="false">Stories e reels</button>
       <button class="aba" role="tab" data-sec="textos" aria-selected="false">Textos</button>
       <button class="aba" role="tab" data-sec="fotos" aria-selected="false">Fotos e ideias</button>
@@ -49,6 +50,7 @@
       </section>
 
       <!-- projetos (carrosséis / stories) -->
+      <section class="vista" id="v-criar"><div class="pagina" id="pg-criar"></div></section>
       <section class="vista" id="v-projetos"><div class="pagina" id="pg-projetos"></div></section>
       <section class="vista" id="v-textos"><div class="pagina" id="pg-textos"></div></section>
       <section class="vista" id="v-fotos"><div class="pagina" id="pg-fotos"></div></section>
@@ -85,6 +87,12 @@
           </div>
           <div class="faixa faixa-elem">
             <div class="quem"><span class="quem-rot">Selecionado</span><strong id="alvo-nome">Título</strong><small id="alvo-estado"></small></div>
+            <div class="tg tg-2 so-foto"><span class="tg-rot">Foto</span>
+              <div class="chips"><button class="chip" type="button" id="q-foto-banco"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 18l5-5 4 4 3-3 3.5 3.5"/></svg><span class="tx">Escolher do banco</span></button><button class="chip" type="button" id="q-foto-subir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19h14"/></svg><span class="tx">Subir</span></button><button class="chip" type="button" id="q-foto-remover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4.5h6V7M7 7l1 12h8l1-12"/></svg><span class="tx">Remover</span></button></div>
+              <div class="chips"><button class="chip" type="button" id="q-foto-enq"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.2 5.8 5.8 2.2-5.8 2.2L12 19.5l-2.2-5.8L4 11.5l5.8-2.2z"/></svg><span class="tx">Enquadrar com Claude</span></button><button class="chip" type="button" id="q-foto-todas"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span class="tx">Distribuir fotos</span></button></div>
+              <div class="zoomlinha"><label for="q-zoom">Zoom</label><input type="range" id="q-zoom" min="100" max="300" step="1" value="100"></div>
+              <input type="file" id="q-arquivo" accept="image/*" hidden>
+            </div>
             <div class="tg tg-2 so-texto"><span class="tg-rot">Alinhar</span>
               <div class="seg" data-for="f-align" role="group" aria-label="Alinhamento horizontal"><button type="button" data-v="esq" title="Alinhar à esquerda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg><span>Esq</span></button><button type="button" data-v="centro" title="Centro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg><span>Centro</span></button><button type="button" data-v="dir" title="Alinhar à direita"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg><span>Dir</span></button></div>
               <div class="seg" data-for="f-valign" role="group" aria-label="Alinhamento vertical"><button type="button" data-v="topo" title="Alinhar no topo da caixa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5h16"/><rect x="8" y="8" width="8" height="7" rx="1.5"/></svg><span>Topo</span></button><button type="button" data-v="meio" title="Alinhar ao meio da caixa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16" stroke-dasharray="2 3"/><rect x="8" y="8" width="8" height="8" rx="1.5"/></svg><span>Meio</span></button><button type="button" data-v="base" title="Alinhar na base da caixa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16"/><rect x="8" y="9" width="8" height="7" rx="1.5"/></svg><span>Base</span></button></div>
@@ -161,7 +169,11 @@
   </div>
 </div>
 
-<div class="sel-foto" id="sel-foto" role="dialog" aria-label="Escolher foto"><div class="caixa"><div class="linha" style="margin-bottom:12px"><strong>Fotos do banco</strong><button class="btn peq suave" id="fechar-sel" style="flex:0">Fechar</button></div><div class="grade-fotos" id="grade-sel"></div></div></div>
+<div class="sel-foto" id="sel-foto" role="dialog" aria-label="Escolher fotos"><div class="caixa">
+  <div class="sel-cab"><div><strong>Fotos do banco</strong><p class="ajuda" id="sel-ajuda">Clique em uma foto para usar neste card. Marque várias e use "Distribuir" para o Claude escolher o card de cada uma.</p></div><button class="btn peq suave" id="fechar-sel" type="button">Fechar</button></div>
+  <div class="grade-fotos" id="grade-sel"></div>
+  <div class="sel-rodape"><input type="file" id="sel-arquivo" accept="image/*" multiple hidden><button class="btn" id="sel-subir" type="button">Subir fotos</button><span style="flex:1"></span><button class="btn peq suave" id="sel-todas" type="button">Marcar todas</button><button class="btn cheio" id="sel-distribuir" type="button">Distribuir nos cards</button></div>
+</div></div>
 <div class="toast" id="toast" role="status"></div>
 <script src="app.js"></script>
 </body>

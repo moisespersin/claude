@@ -31,6 +31,8 @@ var S = {
   guias: false,
   campo: null,
   sel: "bloco",
+  brief: { tipo: "feed", tema: "medo de bico de pato", base: "", n: "auto", estilo: "regular-bold", legenda: true, fotos: true, gerando: false, msg: "" },
+  selFotos: {},
   chat: [],
   ocupado: false
 };
@@ -272,8 +274,9 @@ function desenhaFoto(ctx, im, f, W, H) {
 }
 function p95Luma(ctx, r) {
   try {
-    var x = Math.max(0, Math.round(r.x)), y = Math.max(0, Math.round(r.y));
-    var w = Math.max(1, Math.round(r.w)), h = Math.max(1, Math.round(r.h));
+    var m = ctx.getTransform(), sc = m.a || 1;
+    var x = Math.max(0, Math.round(r.x * sc)), y = Math.max(0, Math.round(r.y * sc));
+    var w = Math.max(1, Math.round(r.w * sc)), h = Math.max(1, Math.round(r.h * sc));
     var d = ctx.getImageData(x, y, Math.min(w, ctx.canvas.width - x), Math.min(h, ctx.canvas.height - y)).data;
     var vals = [];
     var passo = Math.max(4, Math.floor(d.length / 4 / 4000)) * 4;
@@ -620,6 +623,11 @@ function montaTira() {
     var b = document.createElement("button"); b.className = "mini"; b.type = "button"; b.setAttribute("aria-label", "Lâmina " + (i + 1));
     var cv = document.createElement("canvas"); var n = document.createElement("span"); n.className = "n"; n.textContent = String(i + 1);
     b.appendChild(cv); b.appendChild(n);
+    var cam = document.createElement("span"); cam.className = "cam"; cam.setAttribute("role", "button"); cam.title = "Foto deste card"; cam.tabIndex = 0;
+    cam.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 18l5-5 4 4 3-3 3.5 3.5"/></svg>';
+    function abreFoto(ev) { ev.stopPropagation(); S.idx = i; S.sel = "foto"; atualizaPainel(); pedeRedesenho(); abreSeletorFoto(); }
+    cam.addEventListener("click", abreFoto); cam.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") abreFoto(ev); });
+    b.appendChild(cam);
     b.addEventListener("click", function () { S.idx = i; atualizaPainel(); pedeRedesenho(); });
     tira.appendChild(b);
   });
@@ -747,7 +755,7 @@ function mostraSecao(sec, editar) {
   document.querySelectorAll(".aba").forEach(function (a) { a.setAttribute("aria-selected", a.dataset.sec === sec ? "true" : "false"); });
   var emPeca = sec === "carrosseis" || sec === "stories";
   var abrirEditor = emPeca && (editar || false);
-  ["v-editor", "v-projetos", "v-textos", "v-fotos"].forEach(function (id) { $(id).classList.remove("ativa"); });
+  ["v-editor", "v-projetos", "v-textos", "v-fotos", "v-criar"].forEach(function (id) { $(id).classList.remove("ativa"); });
   $("corpo").classList.toggle("sem-tira", !abrirEditor);
   $("tira").style.display = abrirEditor ? "" : "none";
   if (emPeca) {
@@ -756,7 +764,8 @@ function mostraSecao(sec, editar) {
       $("v-editor").classList.add("ativa");
       preencheSelectProjeto(); montaTira(); atualizaPainel(); dimensionaTela(); redesenha();
     } else { $("v-projetos").classList.add("ativa"); pintaProjetos(); }
-  } else if (sec === "textos") { $("v-textos").classList.add("ativa"); pintaTextos(); }
+  } else if (sec === "criar") { $("v-criar").classList.add("ativa"); pintaCriar(); }
+  else if (sec === "textos") { $("v-textos").classList.add("ativa"); pintaTextos(); }
   else { $("v-fotos").classList.add("ativa"); pintaFotos(); }
   $("lateral").style.display = ""; $("lateral").classList.toggle("sem-editor", !(emPeca && abrirEditor && atual() && ((sec === "stories") === (atual().formato === "story"))));
 }
@@ -886,7 +895,8 @@ function pintaFotos() {
   });
   pg.appendChild(gr);
 }
-async function subirFotos(arquivos) {
+async function subirFotos(arquivos, silencioso) {
+  var novas = [];
   for (var i = 0; i < arquivos.length; i++) {
     var arq = arquivos[i];
     var f = { id: uid("f"), nome: arq.name.replace(/\.[^.]+$/, ""), assetId: null, url: null, tratada: false, criado: Date.now() };
@@ -894,9 +904,11 @@ async function subirFotos(arquivos) {
       if (cap.assets) { var r = await cap.assets.upload(arq); f.assetId = r.id; f.url = r.url; }
       else f.url = URL.createObjectURL(arq);
     } catch (e) { toast("Não consegui enviar " + arq.name + (e && e.message ? ": " + e.message : "")); continue; }
-    S.fotos.unshift(f); if (f.assetId) agendaSalvar("foto", f);
+    S.fotos.unshift(f); novas.push(f); if (f.assetId) agendaSalvar("foto", f);
   }
-  pintaFotos(); toast("Foto adicionada ao banco.");
+  if (!silencioso && S.secao === "fotos") pintaFotos();
+  if (novas.length && !silencioso) toast(novas.length === 1 ? "Foto adicionada ao banco." : novas.length + " fotos adicionadas ao banco.");
+  return novas;
 }
 async function removeFoto(f) {
   S.fotos = S.fotos.filter(function (x) { return x.id !== f.id; });
@@ -906,22 +918,176 @@ async function removeFoto(f) {
 function usarFoto(f) {
   var p = atual(), s = lamina();
   if (!p || !s) { toast("Abra um carrossel ou story primeiro."); return; }
-  s.fundo = "foto"; s.foto = { id: f.id, url: f.url, zoom: 100, x: 0.5, y: 0.5 };
-  var e = S.secao; mostraSecao(p.formato === "story" ? "stories" : "carrosseis", true);
+  s.fundo = "foto"; s.foto = { id: f.id, url: f.url, zoom: 100, x: 0.5, y: 0.5 }; S.sel = "foto";
+  mostraSecao(p.formato === "story" ? "stories" : "carrosseis", true);
   toast("Foto aplicada. Arraste para enquadrar.");
   toqueProjeto();
 }
-function abreSeletorFoto() {
-  var g = $("grade-sel"); g.textContent = "";
-  if (!S.fotos.length) { var v = document.createElement("div"); v.className = "vazio"; v.textContent = "O banco está vazio. Suba fotos na seção Fotos e ideias."; g.appendChild(v); }
-  S.fotos.forEach(function (f) {
-    var b = document.createElement("button"); b.type = "button"; b.className = "foto"; b.style.textAlign = "left";
-    var im = document.createElement("img"); im.src = f.url; im.alt = f.nome; b.appendChild(im);
-    var t = document.createElement("div"); t.className = "t"; t.textContent = f.nome; b.appendChild(t);
-    b.addEventListener("click", function () { $("sel-foto").classList.remove("ativo"); usarFoto(f); });
-    g.appendChild(b);
-  });
+function abreSeletorFoto(modo) {
+  S.selFotos = {}; pintaSeletor();
   $("sel-foto").classList.add("ativo");
+}
+function pintaSeletor() {
+  var g = $("grade-sel"); g.textContent = "";
+  if (!S.fotos.length) { var v = document.createElement("div"); v.className = "vazio"; v.textContent = "O banco está vazio. Use \"Subir fotos\" abaixo."; g.appendChild(v); }
+  S.fotos.forEach(function (f) {
+    var c = document.createElement("div"); c.className = "foto" + (S.selFotos[f.id] ? " escolhida" : "");
+    var im = document.createElement("img"); im.src = f.url; im.alt = f.nome; im.title = "Usar neste card";
+    im.addEventListener("click", function () { $("sel-foto").classList.remove("ativo"); usarFoto(f); });
+    var t = document.createElement("div"); t.className = "t"; t.textContent = f.nome;
+    var lb = document.createElement("label"); lb.className = "marca-sel";
+    var ck = document.createElement("input"); ck.type = "checkbox"; ck.checked = !!S.selFotos[f.id]; ck.style.width = "auto";
+    ck.addEventListener("change", function () { if (ck.checked) S.selFotos[f.id] = true; else delete S.selFotos[f.id]; c.classList.toggle("escolhida", ck.checked); contaSel(); });
+    lb.appendChild(ck); lb.appendChild(document.createTextNode("incluir na distribuição"));
+    c.appendChild(im); c.appendChild(t); c.appendChild(lb); g.appendChild(c);
+  });
+  contaSel();
+}
+function contaSel() {
+  var n = Object.keys(S.selFotos).length, b = $("sel-distribuir");
+  b.textContent = n ? "Distribuir " + n + (n === 1 ? " foto" : " fotos") + " nos cards" : "Distribuir nos cards"; b.disabled = !n;
+}
+function fotoPorId(id) { return S.fotos.find(function (f) { return f.id === id; }); }
+function aplicaFotoLamina(s, f, enq) {
+  s.fundo = "foto"; s.foto = { id: f.id, url: f.url, zoom: 100, x: 0.5, y: 0.5 };
+  if (enq) {
+    if (typeof enq.cx === "number") s.foto.x = Math.min(1, Math.max(0, enq.cx));
+    if (typeof enq.cy === "number") s.foto.y = Math.min(1, Math.max(0, enq.cy + 0.08));
+    if (enq.lado === "esq" || enq.lado === "dir") s.lado = enq.lado;
+    if (POS.indexOf(enq.pos) >= 0) s.pos = enq.pos;
+    s.bx = null; s.by = null;
+  }
+}
+function distribuirEmOrdem(fotos) {
+  var p = atual(); if (!p) return;
+  fotos.slice(0, p.slides.length).forEach(function (f, i) { aplicaFotoLamina(p.slides[i], f, null); });
+  montaTira(); atualizaPainel(); pedeRedesenho(); toqueProjeto();
+}
+function miniBlob(f) {
+  return new Promise(function (res, rej) {
+    var im = new Image(); im.crossOrigin = "anonymous";
+    var t = setTimeout(function () { rej(new Error("tempo esgotado")); }, 9000);
+    im.onload = function () {
+      clearTimeout(t);
+      var k = 512 / Math.max(im.naturalWidth, im.naturalHeight), cv = document.createElement("canvas");
+      cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+      try { cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); cv.toBlob(function (b) { b ? res(b) : rej(new Error("falha")); }, "image/jpeg", 0.82); } catch (e) { rej(e); }
+    };
+    im.onerror = function () { clearTimeout(t); rej(new Error("não consegui abrir a foto")); };
+    im.src = f.url;
+  });
+}
+async function distribuirFotos(fotos) {
+  var p = atual(); if (!p || !fotos.length) return;
+  fotos = fotos.slice(0, 8);
+  if (!cap.sample) { distribuirEmOrdem(fotos); toast("Distribuí na ordem (o Claude não está disponível aqui)."); return; }
+  var lim; try { lim = await cap.sample.limits(); } catch (e) { lim = {}; }
+  if (!lim.images) { distribuirEmOrdem(fotos); toast("Distribuí na ordem (análise de imagem indisponível)."); return; }
+  setStatus("escolhendo fotos");
+  try {
+    var blobs = [];
+    for (var i = 0; i < fotos.length; i++) blobs.push(await miniBlob(fotos[i]));
+    var lams = p.slides.map(function (s, i) { return { n: i + 1, tipo: s.tipo, titulo: s.titulo, subtitulo: s.subtitulo }; });
+    var r = await cap.sample.json(
+      "Você ajuda a montar um carrossel de Instagram. As imagens anexadas são as fotos disponíveis, numeradas na ordem recebida a partir de 0 (" + fotos.length + " fotos). Lâminas do carrossel:\n" + JSON.stringify(lams) +
+      "\n\nEscolha que foto vai em qual lâmina, combinando o clima da foto com o texto. Regras: no máximo uma foto por lâmina; não repita foto; a capa deve receber a melhor foto de rosto; lâminas de conteúdo com texto longo podem ficar sem foto (fundo liso); use todas as fotos se couberem, sem forçar. Para cada atribuição, localize a cabeça da pessoa na foto e informe: cx, cy (centro da cabeça, fração 0 a 1 da largura e altura da foto), lado (\"esq\" ou \"dir\": onde colocar o texto, oposto à cabeça) e pos (\"topo\", \"centro\" ou \"baixo\": região mais calma, longe do rosto e do corpo).\nResponda apenas JSON: {\"atribuicoes\":[{\"lamina\":1,\"foto\":0,\"cx\":0.5,\"cy\":0.3,\"lado\":\"dir\",\"pos\":\"baixo\",\"motivo\":\"frase curta\"}]}",
+      { images: blobs, cache: false }
+    );
+    var usadas = {}, n = 0;
+    (r.atribuicoes || []).forEach(function (a) {
+      var s = p.slides[Math.round(a.lamina) - 1], f = fotos[Math.round(a.foto)];
+      if (!s || !f || usadas[f.id]) return;
+      usadas[f.id] = true; aplicaFotoLamina(s, f, a); n++;
+    });
+    if (!n) { distribuirEmOrdem(fotos); toast("Distribuí na ordem."); }
+    else toast(n + (n === 1 ? " foto distribuída" : " fotos distribuídas") + ". Ajuste clicando em cada card.");
+  } catch (e) { distribuirEmOrdem(fotos); toast("Não consegui analisar as fotos; distribuí na ordem. " + ((e && e.message) || "")); }
+  montaTira(); atualizaPainel(); pedeRedesenho(); toqueProjeto(); setStatus("salvo");
+}
+function ligaSeletor() {
+  $("fechar-sel").addEventListener("click", function () { $("sel-foto").classList.remove("ativo"); });
+  $("sel-subir").addEventListener("click", function () { $("sel-arquivo").click(); });
+  $("sel-arquivo").addEventListener("change", async function () {
+    var arqs = Array.prototype.slice.call(this.files); this.value = "";
+    var novas = await subirFotos(arqs); novas.forEach(function (f) { S.selFotos[f.id] = true; }); pintaSeletor();
+  });
+  $("sel-todas").addEventListener("click", function () { S.fotos.forEach(function (f) { S.selFotos[f.id] = true; }); pintaSeletor(); });
+  $("sel-distribuir").addEventListener("click", async function () {
+    var fs = S.fotos.filter(function (f) { return S.selFotos[f.id]; });
+    $("sel-foto").classList.remove("ativo"); await distribuirFotos(fs);
+  });
+  $("q-foto-banco").addEventListener("click", function () { abreSeletorFoto(); });
+  $("q-foto-todas").addEventListener("click", function () { abreSeletorFoto(); S.fotos.forEach(function (f) { S.selFotos[f.id] = true; }); pintaSeletor(); });
+  $("q-foto-subir").addEventListener("click", function () { $("q-arquivo").click(); });
+  $("q-arquivo").addEventListener("change", async function () {
+    var arqs = Array.prototype.slice.call(this.files); this.value = "";
+    var novas = await subirFotos(arqs, true); if (novas[0]) usarFoto(novas[0]);
+  });
+  $("q-foto-remover").addEventListener("click", function () {
+    var s = lamina(); s.foto = null; if (s.fundo === "foto") s.fundo = "escuro"; atualizaPainel(); pedeRedesenho(); toqueProjeto();
+  });
+  $("q-foto-enq").addEventListener("click", enquadrarComClaude);
+  $("q-zoom").addEventListener("input", function () { var s = lamina(); if (s.foto) { s.foto.zoom = Number(this.value); pedeRedesenho(); toqueProjeto(); } });
+}
+
+// ---------- criar conteúdo (brief -> Claude monta -> você edita) ----------
+function pintaCriar() {
+  var pg = $("pg-criar"); pg.textContent = ""; var B = S.brief;
+  var h = document.createElement("h2"); h.textContent = "Criar conteúdo"; pg.appendChild(h);
+  var sub = document.createElement("p"); sub.className = "sub"; sub.textContent = "Escreva a ideia ou cole um texto. O Claude monta as lâminas na sua identidade e no seu tom, e você só edita."; pg.appendChild(sub);
+  var box = document.createElement("div"); box.className = "criar"; pg.appendChild(box);
+  var passos = document.createElement("div"); passos.className = "passos";
+  [["1. Escreva", "o tema, a ideia ou um texto que já exista."], ["2. Gerar", "o Claude cria capa, lâminas e fechamento, e a legenda."], ["3. Edite", "clique nas lâminas, mova, troque fotos, baixe."]].forEach(function (p) {
+    var d = document.createElement("div"); d.className = "passo"; var b = document.createElement("b"); b.textContent = p[0]; d.appendChild(b); d.appendChild(document.createTextNode(p[1])); passos.appendChild(d);
+  });
+  box.appendChild(passos);
+  var f = document.createElement("div"); f.className = "cartao-form"; box.appendChild(f);
+  function campo(rot, el) { var w = document.createElement("div"); var l = document.createElement("label"); l.textContent = rot; w.appendChild(l); w.appendChild(el); return w; }
+  var tema = document.createElement("textarea"); tema.rows = 3; tema.value = B.tema; tema.placeholder = "Ex.: medo de bico de pato. Ou uma ideia solta, uma dúvida de paciente, um caso."; tema.addEventListener("input", function () { B.tema = tema.value; });
+  f.appendChild(campo("Tema ou ideia", tema));
+  var base = document.createElement("textarea"); base.rows = 6; base.value = B.base; base.placeholder = "Opcional. Cole aqui sua legenda, um roteiro ou anotações. O Claude usa as suas palavras e só organiza em lâminas."; base.addEventListener("input", function () { B.base = base.value; });
+  f.appendChild(campo("Texto-base (opcional)", base));
+  var dois = document.createElement("div"); dois.className = "dois"; f.appendChild(dois);
+  var sTipo = document.createElement("select"); [["feed", "Carrossel (1080 × 1350)"], ["story", "Story (1080 × 1920)"]].forEach(function (o) { var op = document.createElement("option"); op.value = o[0]; op.textContent = o[1]; sTipo.appendChild(op); }); sTipo.value = B.tipo; sTipo.addEventListener("change", function () { B.tipo = sTipo.value; });
+  var sN = document.createElement("select"); [["auto", "Deixar o Claude decidir"], ["4", "4 lâminas"], ["5", "5 lâminas"], ["6", "6 lâminas"], ["7", "7 lâminas"], ["8", "8 lâminas"]].forEach(function (o) { var op = document.createElement("option"); op.value = o[0]; op.textContent = o[1]; sN.appendChild(op); }); sN.value = B.n; sN.addEventListener("change", function () { B.n = sN.value; });
+  var sE = document.createElement("select"); [["regular-bold", "Regular com destaque em Bold"], ["bold", "Tudo Bold"]].forEach(function (o) { var op = document.createElement("option"); op.value = o[0]; op.textContent = o[1]; sE.appendChild(op); }); sE.value = B.estilo; sE.addEventListener("change", function () { B.estilo = sE.value; });
+  dois.appendChild(campo("Formato", sTipo)); dois.appendChild(campo("Quantidade", sN)); dois.appendChild(campo("Peso das letras", sE));
+  var op = document.createElement("div"); op.className = "opcoes"; f.appendChild(op);
+  function check(rot, chave) { var l = document.createElement("label"); var c = document.createElement("input"); c.type = "checkbox"; c.checked = !!B[chave]; c.addEventListener("change", function () { B[chave] = c.checked; }); l.appendChild(c); l.appendChild(document.createTextNode(rot)); op.appendChild(l); }
+  check("Escrever também a legenda (salva em Textos)", "legenda");
+  check("Distribuir as fotos do banco nos cards (se houver)", "fotos");
+  var rod = document.createElement("div"); rod.className = "rodape"; f.appendChild(rod);
+  var bt = document.createElement("button"); bt.className = "btn cheio"; bt.type = "button"; bt.textContent = B.gerando ? "Escrevendo..." : "Gerar conteúdo"; bt.disabled = B.gerando || !cap.sample; bt.addEventListener("click", gerarConteudo);
+  var es = document.createElement("span"); es.className = "estado"; es.id = "criar-estado"; es.textContent = !cap.sample ? "O Claude não está disponível nesta visualização." : (B.msg || "");
+  rod.appendChild(bt); rod.appendChild(es);
+}
+async function gerarConteudo() {
+  var B = S.brief;
+  if (!B.tema.trim() && !B.base.trim()) { toast("Escreva o tema ou cole um texto-base."); return; }
+  if (!cap.sample || B.gerando) return;
+  B.gerando = true; B.msg = "O Claude está escrevendo. Leva alguns segundos."; pintaCriar(); setStatus("Claude escrevendo");
+  var story = B.tipo === "story";
+  var prompt = REGRAS_IDENTIDADE + "\n\nCrie um " + (story ? "conjunto de stories (1080x1920)" : "carrossel de Instagram (4:5)") + " " +
+    (B.n === "auto" ? "com 5 a 7 lâminas" : "com exatamente " + B.n + " lâminas") + ".\nTema ou ideia: " + (B.tema.trim() || "(a partir do texto-base)") +
+    (B.base.trim() ? "\nTexto-base do Moisés (use as palavras dele sempre que possível, apenas organize e enxugue):\n" + B.base.trim() : "") +
+    "\n\nCada lâmina tem: tipo (capa|conteudo|fechamento), fundo (escuro|claro, alternando nas de conteúdo), titulo (minúsculas, linhas curtas separadas por \\n, **palavra** para o destaque em negrito), subtitulo (opcional, 1 a 2 linhas), rel (palavra em Relationship; deixe vazio na maioria, use em no máximo uma lâmina), pos (topo|centro|baixo) e lado (esq|dir) variando entre lâminas. A capa tem assinatura true; o fechamento tem assinatura true, logo true e termina com uma pergunta suave. Nada de emoji." +
+    (B.legenda ? " Escreva também a legenda do post (curta, no meu tom, sem emoji, com convite suave no fim)." : "") +
+    "\nResponda apenas JSON: {\"nome\":\"nome curto do projeto\",\"laminas\":[{\"tipo\":\"capa\",\"fundo\":\"escuro\",\"titulo\":\"\",\"subtitulo\":\"\",\"rel\":\"\",\"pos\":\"baixo\",\"lado\":\"esq\",\"assinatura\":true,\"logo\":false}]" + (B.legenda ? ",\"legenda\":\"\"" : "") + "}";
+  try {
+    var r = await cap.sample.json(prompt, { cache: false });
+    var p = criaProjetoIA({ nome: r.nome || B.tema.slice(0, 40), formato: B.tipo, estilo: B.estilo, laminas: r.laminas });
+    if (B.legenda && r.legenda) {
+      var t = { id: uid("t"), tipo: "legenda", titulo: "Legenda: " + p.nome, conteudo: limpaEmoji(r.legenda), criado: Date.now() };
+      S.textos.unshift(t); agendaSalvar("texto", t);
+    }
+    B.gerando = false; B.msg = "";
+    toast("Pronto. Agora é só editar.");
+    if (B.fotos && S.fotos.length) await distribuirFotos(S.fotos);
+  } catch (e) {
+    B.gerando = false; B.msg = e && e.code === "rate_limited" ? "Muitos pedidos seguidos. Espere um instante." : "Não consegui gerar agora. " + ((e && e.message) || "");
+    if (S.secao === "criar") pintaCriar();
+  }
+  setStatus("salvo");
 }
 
 // ---------- exportação ----------
@@ -1021,6 +1187,22 @@ function camposSeguros(c) {
   return o;
 }
 function aplicaProjetoVivo() { if (S.secao === "carrosseis" || S.secao === "stories") { montaTira(); atualizaPainel(); dimensionaTela(); redesenha(); } }
+function criaProjetoIA(inp) {
+  var lams = (inp.laminas || []).slice(0, 12).map(function (c, i, arr) {
+    var f = camposSeguros(c);
+    if (i === 0) { f.tipo = "capa"; f.assinatura = true; }
+    else if (i === arr.length - 1 && arr.length > 1) { f.tipo = "fechamento"; f.assinatura = true; }
+    else { f.assinatura = false; if (!f.tipo || f.tipo === "capa") f.tipo = "conteudo"; }
+    if (f.fundo == null || f.fundo === "foto") f.fundo = i % 2 === 0 ? "escuro" : "claro";
+    return novaLamina(f);
+  });
+  if (!lams.length) throw new Error("sem lâminas");
+  var p = novoProjeto(inp.formato === "story" ? "story" : "feed", limpaEmoji(inp.nome || "Novo projeto").slice(0, 80), lams);
+  if (inp.estilo === "bold") p.estilo = "bold";
+  S.projetos.unshift(p); S.atual = p.id; S.idx = 0; S.sel = "titulo"; agendaSalvar("projeto", p);
+  mostraSecao(p.formato === "story" ? "stories" : "carrosseis", true);
+  return p;
+}
 function ferramentasChat() {
   var campos = { type: "object", properties: {
     tipo: { type: "string", enum: ["capa", "conteudo", "fechamento"] }, fundo: { type: "string", enum: ["escuro", "claro", "foto"] },
@@ -1031,23 +1213,7 @@ function ferramentasChat() {
   return [
     { name: "criarCarrossel", description: "Cria um NOVO projeto (carrossel ou story) já preenchido e abre no editor.",
       inputSchema: { type: "object", properties: { nome: { type: "string" }, formato: { type: "string", enum: ["feed", "story"] }, estilo: { type: "string", enum: ["regular-bold", "bold"] }, laminas: { type: "array", items: campos } }, required: ["nome", "laminas"] },
-      execute: function (inp) {
-        var lams = (inp.laminas || []).slice(0, 12).map(function (c, i, arr) {
-          var f = camposSeguros(c);
-          if (i === 0) { f.tipo = "capa"; f.assinatura = true; }
-          else if (i === arr.length - 1 && arr.length > 1) { f.tipo = "fechamento"; f.assinatura = true; }
-          else { f.assinatura = false; if (!f.tipo || f.tipo === "capa") f.tipo = "conteudo"; }
-          if (f.fundo == null) f.fundo = i % 2 === 0 ? "escuro" : "claro";
-          if (f.fundo === "foto") f.fundo = i % 2 === 0 ? "escuro" : "claro";
-          return novaLamina(f);
-        });
-        if (!lams.length) throw new Error("sem lâminas");
-        var p = novoProjeto(inp.formato === "story" ? "story" : "feed", limpaEmoji(inp.nome).slice(0, 80), lams);
-        if (inp.estilo === "bold") p.estilo = "bold";
-        S.projetos.unshift(p); S.atual = p.id; S.idx = 0; agendaSalvar("projeto", p);
-        mostraSecao(p.formato === "story" ? "stories" : "carrosseis", true);
-        return { ok: true, lâminas: lams.length };
-      } },
+      execute: function (inp) { var p = criaProjetoIA(inp); return { ok: true, lâminas: p.slides.length }; } },
     { name: "definirLamina", description: "Altera campos de uma lâmina do projeto aberto (n começa em 1).",
       inputSchema: { type: "object", properties: { n: { type: "number" }, campos: campos }, required: ["n", "campos"] },
       execute: function (inp) {
@@ -1176,11 +1342,11 @@ function ligaGeral() {
     S.atual = (projetosDaSecao()[0] || S.projetos[0]).id; S.idx = 0; mostraSecao(S.secao, true);
   });
   $("exp-um").addEventListener("click", baixaUma); $("exp-todas").addEventListener("click", baixaTodas);
-  $("b-escolher-foto").addEventListener("click", abreSeletorFoto); $("fechar-sel").addEventListener("click", function () { $("sel-foto").classList.remove("ativo"); });
+  $("b-escolher-foto").addEventListener("click", function () { abreSeletorFoto(); });
   $("b-enquadrar").addEventListener("click", enquadrarComClaude);
   $("form-chat").addEventListener("submit", function (e) { e.preventDefault(); var v = $("entrada").value; $("entrada").value = ""; enviarChat(v); });
   $("entrada").addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("form-chat").requestSubmit(); } });
-  ligaCampos(); montaGradePos(); montaSugestoes(); ligaRapidas(); ligaAlvo();
+  ligaCampos(); montaGradePos(); montaSugestoes(); ligaRapidas(); ligaAlvo(); ligaSeletor();
 }
 function restauraAuto() {
   var s = lamina(); s.bx = null; s.by = null; s.bscale = 1; s.bw = null; s.bh = null; s.align = "esq"; s.valign = "topo"; s.lx = null; s.ly = null; s.lscale = 1; s.el = {};
@@ -1201,7 +1367,7 @@ function alvoDisponivel(s, id) {
   if (id === "subtitulo") return !!(s.subtitulo && s.subtitulo.trim());
   if (id === "assinatura") return !!s.assinatura;
   if (id === "logo") return !!s.logo;
-  if (id === "foto") return s.fundo === "foto";
+  if (id === "foto") return true;
   return false;
 }
 function atualizaToolbar() {
@@ -1239,6 +1405,7 @@ function atualizaToolbar() {
     if (R && document.activeElement !== $("f-bw")) $("f-bw").value = Math.min(100, Math.round(R.w / D.w * 100));
     if (R && document.activeElement !== $("f-bh")) $("f-bh").value = Math.min(100, Math.round(R.h / D.h * 100));
   }
+  if (s.foto) $("q-zoom").value = s.foto.zoom || 100;
   hd = null;
 }
 function aplicaAlinha(v) {
@@ -1312,7 +1479,7 @@ async function main() {
     await Promise.all([document.fonts.load("400 40px Manrope"), document.fonts.load("700 40px Manrope"), document.fonts.load("400 60px Relationship")]);
   } catch (e) { /* segue com a fonte reserva */ }
   mesclar({ projetos: lsLer("projetos"), textos: lsLer("textos"), fotos: lsLer("fotos") });
-  mostraSecao("carrosseis", true);
+  mostraSecao("criar", false);
   setStatus("salvo neste navegador");
   await iniciaCapacidades();
   if (!cap.assets) { /* esconde ações que dependem de envio permanente, mantém o banco temporário */ }
