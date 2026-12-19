@@ -115,6 +115,7 @@ Observado nos prints do perfil. **Itens marcados (?) aguardam confirmação do u
 - Cuidar das transições (máscara suave entre pele e ambiente) para não parecer recorte nem criar halos.
 - Se uma foto tiver cores fortes difíceis de neutralizar sem estragar a pele (ex.: roupa laranja, cenário colorido), mostrar a prévia e perguntar.
 - **Método aprovado:** suave nas pessoas, mais forte no ambiente/cenário. Script reutilizável em `ferramentas/tratamento_cor.py` (3º argumento = força no ambiente, 0–1). Exemplo: `assets/referencia/tratamento-cor-exemplo.png` (nota: o exemplo usa foto já tratada pelo usuário; em foto bruta o efeito será mais visível).
+- **Feedback da rodada de teste (10 fotos):** lábios e pele NÃO podem perder a cor (principal do trabalho do usuário); pele só com ajuste mínimo/suave; madeira e paredes quentes predominantes DEVEM esfriar (parâmetros `quente_amb`, `restringir_rosto` do script); fotos 3, 5, 6, 8 e 10 da rodada 2 foram as preferidas (referência de intensidade).
 - Nudes (`#D9D0C1`, `#BFA893`) podem aparecer como tom de apoio de imagem (ex.: tom quente leve nas luzes), nunca em texto.
 
 ## Prompts de imagem (o usuário gera em outra plataforma)
