@@ -408,3 +408,94 @@ body{background:var(--g100)}
 .mais-opcoes{border-top:1px solid var(--g300);padding-top:10px}
 .mais-opcoes summary{cursor:pointer;font-weight:700;color:var(--g700);margin-bottom:10px}
 .mais-opcoes .dois{margin-bottom:12px}
+
+.quem .editar-txt{margin-left:auto;align-self:center}
+.dica-mob{display:none}
+
+/* ===== celular e tablet em pé: tudo empilhado ===== */
+@media (max-width:900px){
+  html,body{height:auto}
+  body{overflow:auto;font-size:15px}
+  #app{display:block;height:auto}
+  input,select,textarea{font-size:16px}
+  .topo{position:sticky;top:0;z-index:4;margin:0;border-radius:0;padding:0 12px;height:52px;gap:10px}
+  .marca{font-size:16px;flex:none}
+  .abas{overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
+  .abas::-webkit-scrollbar{display:none}
+  .aba{flex:none;padding:7px 12px;font-size:13.5px}
+  .topo .espaco,.status{display:none}
+  .corpo,.corpo.sem-tira{display:flex;flex-direction:column;gap:10px;padding:10px;overflow:visible}
+  .tira{flex-direction:row;overflow-x:auto;padding:8px;gap:8px;border-radius:14px;order:1}
+  .mini{flex:0 0 64px}
+  .mini .cam{width:22px;height:22px;right:3px;bottom:3px}
+  .mini .cam svg{width:12px;height:12px}
+  .tira .mais{flex:0 0 64px;padding:0;font-size:12px}
+  main{order:2}
+  .lateral{order:3;min-height:0;border-radius:var(--r-g)}
+  .palco{border-radius:var(--r-g)}
+  .barra{padding:8px 10px;gap:6px}
+  .barra select#sel-projeto{flex:1;width:auto;max-width:none}
+  .barra input.nome{display:none}
+  .barra > span[style]{display:none}
+  .barra .campo-inline{font-size:0;gap:0}
+  .barra .campo-inline select{font-size:14px}
+  .barra .campo-inline input[type=checkbox]{margin-right:4px}
+  .barra .btn{padding:6px 12px;font-size:13px}
+  .editor-corpo{display:block}
+  .area{padding:10px;flex:none}
+  .dica{font-size:12.5px;padding:8px 12px}
+  .dica-mob{display:inline}.dica-desk{display:none}
+  .lat-topo{flex:none}
+  .lat-topo .lat-vista{overflow:visible}
+  .lateral-abas{position:sticky;top:52px;z-index:3}
+  .rapidas{padding:10px}
+  .tg{grid-template-columns:58px 1fr}
+  .rapidas .chip,.rapidas .seg button{padding:8px 10px;font-size:13px}
+  .tg-alvos{grid-template-columns:58px repeat(4,1fr)}
+  .tg-alvos .pill{padding:9px 0 7px}
+  .tg-alvos .pill span{display:inline}
+  .chat-mini{flex:none;height:360px;border-radius:0 0 var(--r-g) var(--r-g)}
+  .lateral.sem-editor .chat-mini{height:420px}
+  .chat-cab span{display:inline}
+  .pagina{padding:16px;height:auto;overflow:visible;border-radius:var(--r-g)}
+  .criar textarea.grande{min-height:260px}
+  .criar .rodape{gap:10px}
+  .grande-btn{flex:1}
+  .textos{grid-template-columns:1fr;height:auto !important}
+  .lista-textos{max-height:220px}
+  .grade-fotos{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+  .cartoes{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .sel-foto{align-items:flex-end}
+  .sel-foto .caixa{width:100vw;max-height:88vh;border-radius:18px 18px 0 0;padding:14px}
+  .sel-cab{flex-direction:column}
+  .sel-rodape{flex-wrap:wrap;position:sticky;bottom:-14px;background:var(--painel);padding-bottom:10px}
+  .toast{bottom:16px;max-width:92vw;text-align:center}
+}
+@media (max-width:900px) and (max-height:900px){
+  .pill span{display:inline}
+  .rapidas .tg{padding:8px 10px}
+}
+@media (max-width:900px){
+  .lateral{display:block;overflow:visible}
+  .lat-topo{display:block}
+  .lat-topo .lat-vista{display:none}
+  .lat-topo .lat-vista.ativa{display:block}
+  .lateral-abas{position:static;border-radius:var(--r-g) var(--r-g) 0 0;overflow:hidden}
+  .chat-mini{display:flex}
+  .lateral.sem-editor .chat-mini{border-radius:var(--r-g)}
+  .tg,.tg-alvos,.tg-chips{grid-template-columns:1fr}
+  .tg-alvos{grid-template-columns:repeat(4,1fr)}
+  .tg-rot,.tg.tg-2 .tg-rot,.tg-alvos .tg-rot{grid-column:1 / -1;grid-row:auto;background:none;text-align:left;padding:0 2px;font-size:10.5px}
+  .tg>*:not(.tg-rot){grid-column:1 / -1}
+  .tg-alvos>.pill{grid-column:auto}
+  .rapidas .seg button{min-width:0;padding:8px 4px}
+  .rapidas .seg button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .barra .campo-inline:has(#guias){display:none}
+  .lat-vista#lat-lamina{padding:14px}
+}
+@media (max-width:900px){
+  .rapidas{max-height:none;height:auto;overflow:visible;width:auto}
+  .lat-topo,.lat-topo .lat-vista.ativa{height:auto;max-height:none;flex:none}
+}
+.grade-fotos .vazio{grid-column:1 / -1}
+@media (max-width:900px){ .sel-cab .btn{align-self:flex-end} }

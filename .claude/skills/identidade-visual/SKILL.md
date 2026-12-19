@@ -233,3 +233,4 @@ Quando o usuário definir cada item, registrar aqui neste arquivo.
 - Studio: todos os comandos devem caber visíveis na coluna direita sem rolar (modo compacto automático em telas baixas).
 - Studio, conteúdo automático: aba "Roteiro" (primeira aba: um campo único de texto corrido → Claude gera lâminas, legenda e distribui fotos → usuário só edita). Fotos: botão de câmera em cada card, grupo "Foto" nos comandos (banco, subir, remover, enquadrar, zoom) e "Distribuir fotos" (Claude escolhe foto, enquadramento e lado do texto por card; sem Claude distribui na ordem).
 - Interface do studio usa vários tons da paleta de cinza (g100 a g900), coluna direita com 470px. Próxima etapa: reels.
+- Studio no celular (até 900px de largura): tudo empilhado (abas roláveis no topo, lâminas em faixa horizontal, lâmina na largura da tela, comandos abaixo em coluna única, chat no fim), alças maiores para o toque, botão "Editar texto", seletor de fotos como painel que sobe de baixo.

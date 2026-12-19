@@ -46,7 +46,7 @@
         <div class="editor-corpo">
         <div class="area" id="area"><div class="moldura" id="moldura"><canvas id="tela" tabindex="0" aria-label="Lâmina: arraste o texto para mover, use a alça para mudar o tamanho"></canvas></div></div>
         </div>
-        <div class="dica" id="dica">Clique para selecionar, duplo clique para editar o texto. Arraste para mover. A alça do canto muda o tamanho, a do lado direito muda a largura da caixa e a de baixo muda a altura (setas e + / - também funcionam). Fora do texto, arraste a foto para enquadrar e use a rolagem para ampliar.</div>
+        <div class="dica" id="dica"><span class="dica-mob">Toque para selecionar e arraste para mover. Puxe as bolinhas para mudar tamanho, largura e altura. Use "Editar texto" para escrever.</span><span class="dica-desk">Clique para selecionar, duplo clique para editar o texto. Arraste para mover. A alça do canto muda o tamanho, a do lado direito muda a largura da caixa e a de baixo muda a altura (setas e + / - também funcionam). Fora do texto, arraste a foto para enquadrar e use a rolagem para ampliar.</span></div>
       </section>
 
       <!-- projetos (carrosséis / stories) -->
@@ -86,7 +86,7 @@
             </div>
           </div>
           <div class="faixa faixa-elem">
-            <div class="quem"><span class="quem-rot">Selecionado</span><strong id="alvo-nome">Título</strong><small id="alvo-estado"></small></div>
+            <div class="quem"><span class="quem-rot">Selecionado</span><strong id="alvo-nome">Título</strong><small id="alvo-estado"></small><button class="chip editar-txt" type="button" id="q-editar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/></svg><span class="tx">Editar texto</span></button></div>
             <div class="tg tg-2 so-foto"><span class="tg-rot">Foto</span>
               <div class="chips"><button class="chip" type="button" id="q-foto-banco"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 18l5-5 4 4 3-3 3.5 3.5"/></svg><span class="tx">Escolher do banco</span></button><button class="chip" type="button" id="q-foto-subir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19h14"/></svg><span class="tx">Subir</span></button><button class="chip" type="button" id="q-foto-remover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4.5h6V7M7 7l1 12h8l1-12"/></svg><span class="tx">Remover</span></button></div>
               <div class="chips"><button class="chip" type="button" id="q-foto-enq"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.2 5.8 5.8 2.2-5.8 2.2L12 19.5l-2.2-5.8L4 11.5l5.8-2.2z"/></svg><span class="tx">Enquadrar com Claude</span></button><button class="chip" type="button" id="q-foto-todas"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span class="tx">Distribuir fotos</span></button></div>
