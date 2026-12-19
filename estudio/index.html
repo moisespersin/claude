@@ -37,7 +37,8 @@
           <button class="btn suave peq" id="dup-projeto">Duplicar</button>
           <button class="btn suave peq" id="del-projeto">Excluir</button>
           <span style="flex:1"></span>
-          <label class="campo-inline">Estilo
+          <div class="seg-simples" id="seg-modelo" role="group" aria-label="Estilo do carrossel"></div>
+          <label class="campo-inline">Letras
             <select id="sel-estilo"><option value="regular-bold">Regular + Bold</option><option value="bold">Tudo Bold</option></select>
           </label>
           <label class="campo-inline"><input type="checkbox" id="guias" style="width:auto"> Guias</label>
@@ -125,7 +126,13 @@
           <div class="linha" style="margin-top:6px"><button class="btn suave peq" id="b-negrito" type="button">Negrito na seleção</button><button class="btn suave peq" id="b-limpar-neg" type="button">Tirar negritos</button></div>
           <p class="ajuda">Use ** ao redor da palavra de destaque. Quebre linhas com Enter.</p></div>
         <div class="grupo"><label for="f-sub">Subtítulo / texto de apoio</label><textarea id="f-sub" rows="3"></textarea></div>
-        <div class="grupo"><label for="f-rel">Palavra em Relationship (opcional)</label><input type="text" id="f-rel" autocomplete="off">
+        <div class="grupo" id="g-modelo"><span class="rotulo">Estilo do carrossel</span><p class="ajuda" id="modelo-desc"></p></div>
+        <div class="grupo" id="g-ad"><span class="rotulo">Antes e depois</span>
+          <div class="linha"><button class="btn peq suave" id="b-slot1" type="button" aria-pressed="true">Foto antes</button><button class="btn peq suave" id="b-slot2" type="button" aria-pressed="false">Foto depois</button></div>
+          <div class="linha" style="margin-top:8px"><label for="f-div" style="margin:0">Divisão</label><select id="f-div"><option value="colunas">Lado a lado</option><option value="empilhado">Empilhado</option></select></div>
+          <label class="check-linha"><input type="checkbox" id="f-rot" checked> Rótulos ANTES e DEPOIS</label>
+          <p class="ajuda">A foto selecionada é a que o arrastar, o zoom e o girar mexem. Toque numa metade para escolher.</p></div>
+        <div class="grupo" id="g-rel"><label for="f-rel">Palavra em Relationship (opcional)</label><input type="text" id="f-rel" autocomplete="off">
           <p class="ajuda">Só em algumas peças. Quando entra, é o grande destaque.</p></div>
 
         <div class="grupo"><span class="rotulo">Cor do texto</span><div class="swatches" role="group" aria-label="Cor do texto"></div></div>

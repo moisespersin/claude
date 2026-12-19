@@ -37,3 +37,8 @@ body{background:#C7CDD3}
  background:radial-gradient(ellipse closest-side,rgba(0,0,0,var(--esf)) 0%,rgba(0,0,0,calc(var(--esf)*.82)) 28%,rgba(0,0,0,calc(var(--esf)*.45)) 60%,rgba(0,0,0,calc(var(--esf)*.12)) 85%,rgba(0,0,0,0) 100%)}
 /* sobre foto o rótulo usa cinza claro (o cinza médio some na imagem) */
 .foto ~ .bloco .rotulo{--rot:#C7CDD3}
+/* TARJA (formato Rotina): uma caixa por linha, cinza claro chapado, cantos retos, com respiro entre as linhas */
+.tarja{display:block;width:fit-content;background:#EDF0F0;color:#1F2228;padding:8px 20px 10px;line-height:1.2;margin-bottom:10px;font-size:40px}
+.tarja b{font-weight:700}
+.claro .tarja{background:#1F2228;color:#EDF0F0}
+.rotina .titulo{font-size:112px}

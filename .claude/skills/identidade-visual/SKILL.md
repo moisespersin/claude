@@ -242,3 +242,11 @@ Quando o usuário definir cada item, registrar aqui neste arquivo.
 
 - Texto: espaçamento entre linhas (70% a 200%, padrão título 95% e subtítulo 132%) e entre letras (-6 a +20 centésimos de em, padrão -2) ajustáveis por título/subtítulo/bloco, na barra de comandos e na aba Texto da lâmina; duplo clique na barra volta ao padrão.
 - Texto: entrelinha padrão do título 90% (decisão do usuário; subtítulo 132%). Cor do texto escolhida por elemento (título, subtítulo, destaque, assinatura ou bloco todo) só entre as cores da paleta de cinzas (#EDF0F0, #C7CDD3, #9198A0, #454953, #1F2228); "A" volta à cor automática do fundo. Nunca nude em texto. O studio avisa quando o contraste com o fundo fica baixo.
+
+## Formatos de carrossel (modelos do studio) — DECIDIDO
+O studio tem um seletor de estilo (Padrão | Rotina | Antes e depois), por projeto, na barra do editor e na criação. Referências analisadas: carrossel de curadoria (perfumes), vídeo com tipografia cinética e carrossel pessoal editorial (o escolhido como base da Rotina).
+- **Rotina e bastidores** (base: carrossel pessoal editorial): uma foto por momento (estudando, treinando, família), título curto Manrope Regular com palavra em Bold, subtítulo e texto de apoio em **TARJAS: uma caixa por linha** (nunca uma caixa única), cinza claro chapado (#EDF0F0) com texto grafite (invertido no fundo claro), cantos retos, ~10 px de respiro entre as linhas. **Sem Relationship neste formato** (decisão do usuário). `@moisespersin` só na capa e no fechamento. Colagem de 2 fotos empilhadas é permitida. Modelo: `modelos/feed-rotina.html`. No studio: `p.modelo="rotina"` (o subtítulo vira tarjas).
+- **Antes e depois**: duas fotos em fatias retas, sem borda (lado a lado no feed 4:5, empilhadas no story), rótulos pequenos em tarja "ANTES"/"DEPOIS" (Manrope 600, caixa alta, espaçamento .2em), texto de apoio curto num bloco só. Modelo: `modelos/feed-antes-depois.html`. No studio: `p.modelo="antes-depois"`, `s.foto` (antes), `s.foto2` (depois), `s.divisao`, `s.rotulos`; gestos de foto valem para a metade tocada.
+- **Reels**: a tarja (uma por linha) também vale no texto na tela.
+- Estilos ainda não prontos: curadoria em lista (item por lâmina) e educativo com cartão de dado.
+- Cores neon/amarelas da referência em vídeo ficam fora; destaque com cinza claro e peso Bold.

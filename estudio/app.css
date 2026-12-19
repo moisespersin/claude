@@ -675,3 +675,11 @@ input[type=range]{accent-color:var(--g700)}
 .fe-nome{max-width:320px}
 .fe-topo .btn.cheio{flex:0 0 auto}
 @media (max-width:900px){.fe-tela canvas{max-height:55vh}.fe-topo .btn.cheio{width:100%}}
+
+/* estilos de carrossel */
+#seg-modelo button{padding:6px 14px}
+#g-ad .linha{align-items:center}
+#g-ad button[aria-pressed="true"]{background:var(--g700);color:var(--g100)}
+.check-linha{display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:600;color:var(--g700)}
+.check-linha input{width:auto}
+@media (max-width:900px){#seg-modelo{order:9}}
