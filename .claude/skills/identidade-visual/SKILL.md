@@ -101,7 +101,7 @@ Observado nos prints do perfil. **Itens marcados (?) aguardam confirmação do u
 - **Palavra-chave em Relationship:** uma palavra grande em itálico serifado por peça (ex.: "lábios", "empodere", "exalte", "história", "papel", "mágica"), contrastando com o Manrope pequeno ao redor.
 - **Manuscrito (Biro):** comentário curto, pequeno, entre parênteses ou como "voz baixa" (ex.: "(isso é revolucionário)", "Prometa?").
 - **Etiquetas/realce:** faixa de fundo sólido atrás do texto (branca ou grafite) para frases de destaque, e rótulos minúsculos em caixa alta espaçada ("ANTES", "DEPOIS", "NARIZ", "LÁBIOS", "MANDÍBULA").
-- **Marca:** assinatura vertical branca pequena no canto inferior de fotos de antes/depois; `@moisésPersin` minúsculo no topo/rodapé em peças de texto.
+- **Marca:** assinatura vertical branca pequena no canto inferior de fotos de antes/depois; `@moisespersin` (SEM acento, tudo minúsculo) minúsculo no topo/rodapé em peças de texto, em Manrope: "@moises" em peso leve/Regular e "persin" em SemiBold/Bold (`@moises<b>persin</b>`).
 - **Ilustração:** desenhos a grafite/carvão em escala de cinza (nuvens, outdoor, farol, mãos de dentista), recortados sobre fundo cinza claro ou off-white, com texto pequeno e centralizado (?).
 - **Peças claras:** fundo branco/off-white com muito respiro, texto pequeno e centralizado, linhas finas (ex.: agenda "Um dia normal sendo dentista no Brasil") (?).
 - **Exceções coloridas** (paródia Spotify "Retrospectiva 2026", cenários coloridos): tratadas como tendência/meme pontual, **fora da identidade**; só fazer quando o usuário pedir (?).
