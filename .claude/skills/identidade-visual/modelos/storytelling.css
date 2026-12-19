@@ -1,12 +1,16 @@
-.peca{--m:96px}
+/* Storytelling ("quem é") — ver SKILL.md */
+.peca{height:1350px}
 .st{position:absolute;margin:0}
-.rel{font-family:Relationship,serif;font-weight:400;line-height:.8;letter-spacing:0}
-.mz{font-weight:400;letter-spacing:-.035em;line-height:.92}
-.mz b{font-weight:700}
-.ap{font-size:40px;line-height:1.22;letter-spacing:-.02em;font-weight:400}
-.ap b{font-weight:700}
-.foto{position:absolute;background-size:cover}
-.nota{position:absolute;background:#C7CDD3;color:#1F2228;padding:34px 36px 38px;font-size:40px;line-height:1.18;letter-spacing:-.02em;text-align:center}
-.nota b{font-weight:700}
-.arq{position:absolute;left:96px;bottom:90px;font-size:26px}
-.arq b{font-weight:700}
+.rel{font-family:Relationship,serif;font-weight:400;line-height:.78;letter-spacing:0;white-space:nowrap}
+.mz{letter-spacing:-.04em;line-height:.9;font-weight:400}
+.mz b,.ap b,.nota b{font-weight:700}
+.ap{font-size:38px;line-height:1.2;letter-spacing:-.025em;font-weight:400}
+.foto{position:absolute;background-repeat:no-repeat}
+.nota{position:absolute;background:#C7CDD3;color:#1F2228;padding:32px 34px 36px;font-size:38px;line-height:1.18;letter-spacing:-.025em;text-align:center}
+.assin{font-size:26px;letter-spacing:-.01em}
+.assin b{font-weight:700}
+.rodape{font-size:20px;letter-spacing:.1em;text-transform:uppercase;font-weight:500}
+.grao{position:absolute;inset:0;pointer-events:none;opacity:.22;mix-blend-mode:overlay;
+ background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .7 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.grao.foto-g{opacity:.12}
+.esf{position:absolute;pointer-events:none;background:radial-gradient(closest-side,rgba(0,0,0,var(--a,.3)),rgba(0,0,0,0))}
