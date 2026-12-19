@@ -186,7 +186,7 @@ Regra de ouro: uma ideia por peça, no máximo título + corpo curto + assinatur
 
 **Peças com foto: `ferramentas/montar_peca.py`** (enquadra, posiciona o texto e decide o esfumado sozinho). Exemplo:
 `python3 ferramentas/montar_peca.py --foto foto_tratada.png --formato feed --rotulo 'consulta [detalhes]' --titulo 'rosto não é<br><b>carimbo.</b><br>é <b>tela.</b>' --saida peca.png`
-Opções: `--formato feed|story`, `--pos auto|topo|centro|baixo`, `--estilo regular-bold|bold`, `--rel 'calma.'` (Relationship como destaque, só em alguns casos), `--corpo`, `--lado auto|esq|dir`, `--foco x,y` (frações; para foto sem rosto detectado, como close de lábios), `--sem-assinatura`. Sai o PNG no tamanho exato e um JSON com `avisos`: **ler os avisos e resolver antes de mostrar** (texto cobrindo rosto/corpo, foto clara demais, linha larga demais, foto de baixa resolução).
+Opções: `--formato feed|story`, `--pos auto|topo|centro|baixo`, `--estilo regular-bold|bold`, `--rel 'calma.'` (Relationship como destaque, só em alguns casos), `--corpo`, `--lado auto|esq|dir`, `--foco x,y` (frações; para foto sem rosto detectado, como close de lábios), `--assinatura` (incluir @moisespersin; usar SÓ na capa e no fechamento). Sai o PNG no tamanho exato e um JSON com `avisos`: **ler os avisos e resolver antes de mostrar** (texto cobrindo rosto/corpo, foto clara demais, linha larga demais, foto de baixa resolução).
 
 **Enquadramento profissional (regras do usuário, já implementadas):**
 1. Recorte na proporção do formato, no maior tamanho possível, **sem cortar o topo da cabeça**; cabeça na região dos terços (um pouco acima do centro) e **afastada do lado do texto** para equilibrar a composição.
@@ -194,19 +194,23 @@ Opções: `--formato feed|story`, `--pos auto|topo|centro|baixo`, `--estilo regu
 3. **Texto nunca cobre rosto, olhos ou lábios, e evita corpo/roupa quando há área livre.** O bloco escolhe o lugar (esq/dir × topo/centro/baixo, respeitando a zona segura dos stories) com menos conflito, área calma e escura, sem preferência fixa de canto; `--pos` força a altura quando eu quiser variar. Se nenhum canto serve, a ferramenta avisa: trocar de foto, encurtar o texto (bloco menor) ou enquadrar de outro jeito.
 4. Títulos em linhas curtas, quebradas com `<br>` (o bloco não passa de ~70% da largura).
 
-**ESFUMADO (decisão do usuário):** NADA de degradê nas bordas da imagem (parece vitrine/comercial). O esfumado é **personalizado: preto, opacidade leve, só atrás do bloco de texto e só quando o contraste exigir** (calculado: texto claro precisa de 4,5:1 sobre o pior trecho da foto atrás dele). Teto 40%; se não bastar, não escurecer mais: mudar o canto, a foto ou usar texto grafite. Sem esfumado quando a foto já tem contraste. (Exceção registrada: este esfumado usa preto `rgba(0,0,0,x)`, a única presença de preto permitida, sempre translúcido; nunca preto sólido.) Rótulo sobre foto usa `#C7CDD3`, não o cinza médio.
+**ASSINATURA `@moisespersin` (decisão do usuário): SÓ no PRIMEIRO e no ÚLTIMO card do carrossel.** As lâminas do meio NÃO levam o @. Em post/story de peça única, vale como primeiro e último (uma vez).
+
+**TEXTO LIMPO (decisão do usuário):** fonte sempre limpa: sem sombra (`text-shadow`), sem contorno, sem brilho, sem halo colado nas letras. O esfumado é uma coisa SEPARADA do texto.
+
+**ESFUMADO (decisão do usuário):** camada própria (`div.esfumado`) entre a foto e o texto, grande e bem suave (cerca de 2x o tamanho do bloco), nunca acompanhando o contorno das letras. NADA de degradê nas bordas da imagem (parece vitrine/comercial). O esfumado é **personalizado: preto, opacidade leve, só atrás do bloco de texto e só quando o contraste exigir** (calculado: texto claro precisa de 4,5:1 sobre o pior trecho da foto atrás dele). Teto 40%; se não bastar, não escurecer mais: mudar o canto, a foto ou usar texto grafite. Sem esfumado quando a foto já tem contraste. Ele aparece como uma área levemente mais escura na região do texto, não como sombra do texto. (Exceção registrada: este esfumado usa preto `rgba(0,0,0,x)`, a única presença de preto permitida, sempre translúcido; nunca preto sólido.) Rótulo sobre foto usa `#C7CDD3`, não o cinza médio.
 
 **Modelos sem foto** (`modelos/`, CSS em `base.css`, renderizar com `node ferramentas/renderizar.js modelos/X.html saida.png`):
 | Modelo | Uso |
 |---|---|
 | `feed-conteudo-escuro.html` | lâmina de conteúdo, fundo `#1F2228`, bloco centralizado verticalmente |
 | `feed-conteudo-claro.html` | lâmina de conteúdo, fundo `#EDF0F0` (alternar com a escura) |
-| `feed-fechamento.html` | última lâmina: assinatura vertical (logo) + pergunta de conversa + `@moisespersin` |
+| `feed-fechamento.html` | última lâmina: assinatura vertical (logo) + pergunta de conversa + `@moisespersin` (o @ só aqui e na capa) |
 Folha de referência: `assets/referencia/modelos-folha.png`.
 
 **Estrutura de carrossel (5 a 7 lâminas):** 1 capa (`montar_peca.py` com foto principal tratada, gancho curto) → 2–5 conteúdo (uma ideia por lâmina, alternando escuro/claro) → 1 fechamento (pergunta de conversa, sem urgência/escassez). Só a capa e, se houver, outra foto de destaque recebem o tratamento COMPLETO de cor; fotos de apoio, o leve.
 
-**Regras de composição (conferir sempre):** texto num bloco único à esquerda/direita, nunca espalhado · sem linhas/filetes · cantos retos, sem sombras · nudes nunca em texto · degradê colorido proibido.
+**Regras de composição (conferir sempre):** `@moisespersin` só na capa e no fechamento · texto limpo, sem sombra · texto num bloco único à esquerda/direita, nunca espalhado · sem linhas/filetes · cantos retos, sem sombras · nudes nunca em texto · degradê colorido proibido.
 
 **Conferência final antes de mostrar (checklist):** paleta só da skill · Manrope (+ Relationship só se pedida/necessária) · assinatura `<b>@</b>moises<b>persin</b>` · tom de voz do guia (minúsculas, curto, 1 emoji, termina em convite) · enquadramento: rosto inteiro e bem emoldurado, texto longe do rosto · esfumado só se necessário e leve · zona segura nos stories · avisos do JSON resolvidos · imagem com descrição + prompt EN/PT quando precisar gerar.
 

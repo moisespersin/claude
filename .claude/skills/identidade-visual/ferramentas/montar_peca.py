@@ -82,16 +82,21 @@ def montar(a):
     # HTML base + medida do bloco
     os.makedirs(os.path.dirname(os.path.abspath(a.saida)), exist_ok=True)
     base = os.path.splitext(os.path.abspath(a.saida))[0]
-    def html(foto, lado, pos, esf):
-        cls = f"bloco pos-{pos}" + (" dir" if lado == "dir" else "") + (" esf" if esf > 0 else "")
+    def html(foto, lado, pos, esf, rect=None):
+        cls = f"bloco pos-{pos}" + (" dir" if lado == "dir" else "")
+        camada = ""
+        if esf > 0 and rect:   # esfumado = camada separada, maior que o bloco, suave
+            cx, cy = (rect[0] + rect[2]) / 2, (rect[1] + rect[3]) / 2
+            ew, eh = (rect[2] - rect[0]) * 1.9, (rect[3] - rect[1]) * 2.1
+            camada = f'<div class="esfumado" style="left:{cx-ew/2:.0f}px;top:{cy-eh/2:.0f}px;width:{ew:.0f}px;height:{eh:.0f}px;--esf:{esf:.2f}"></div>'
         rel = f'<div class="rel">{a.rel}</div>' if a.rel else ""
         rot = f'<div class="rotulo">{a.rotulo}</div>' if a.rotulo else ""
         cor = f'<div class="corpo">{a.corpo}</div>' if a.corpo else ""
-        ass = '<div class="assinatura"><b>@</b>moises<b>persin</b></div>' if not a.sem_assinatura else ""
+        ass = '<div class="assinatura"><b>@</b>moises<b>persin</b></div>' if a.assinatura else ""
         largura = "width:fit-content;max-width:%dpx" % (860 if a.rel else a.largura)
         return f'''<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><link rel="stylesheet" href="file://{RAIZ}/modelos/base.css"></head><body>
-<div class="peca {a.formato} escuro{' com-rel' if a.rel else ''}{' tudo-bold' if a.estilo == 'bold' else ''}"><div class="foto" style="background-image:url(file://{foto})"></div>
-<div class="{cls}" style="{largura};--esf:{esf:.2f}">{rot}{rel}<div class="titulo">{a.titulo}</div>{cor}{ass}</div></div></body></html>'''
+<div class="peca {a.formato} escuro{' com-rel' if a.rel else ''}{' tudo-bold' if a.estilo == 'bold' else ''}"><div class="foto" style="background-image:url(file://{foto})"></div>{camada}
+<div class="{cls}" style="{largura}">{rot}{rel}<div class="titulo">{a.titulo}</div>{cor}{ass}</div></div></body></html>'''
     tmp = base + "_medida.html"; open(tmp, "w").write(html(os.path.abspath(a.foto), "esq", "baixo", 0))
     d = json.loads(subprocess.check_output(["node", f"{AQUI}/medir.js", tmp])); bw, bh = int(d["w"]), int(d["h"]); estouro = d.get("estouro", False)
     os.remove(tmp)
@@ -119,12 +124,12 @@ def montar(a):
             calma = float(borda[reg].mean()) / 100; p85 = float(np.percentile(Y[reg], 95))
             score = toca * 100 + corpo * 3.2 + calma + p85 * 1.3     # sem preferência de canto: o texto vai onde a foto pede
             if melhor is None or score < melhor[0]:
-                melhor = (score, lado, pos, (x0, y0, x1, y1), crop, toca, p85, corpo)
-    _, lado, pos, janela, crop, toca, p85, corpo = melhor
+                melhor = (score, lado, pos, (x0, y0, x1, y1), crop, toca, p85, corpo, r)
+    _, lado, pos, janela, crop, toca, p85, corpo, rect = melhor
     # esfumado leve: contraste alvo 4.5:1 do texto claro (L=0.87) sobre o pior caso (p85)
     esf = 0.0
     if p85 > 0.154:
-        esf = round(min(0.40, 1 - 0.154 / p85), 2)   # teto: esfumado sempre LEVE
+        esf = round(min(0.40, (1 - 0.154 / p85) * 1.15), 2)   # teto: esfumado sempre LEVE
     aviso = []
     if toca > 0.02: aviso.append("texto encosta no rosto: sem canto livre; use outra foto/enquadramento")
     if corpo > 0.25: aviso.append(f"texto cobre {int(corpo*100)}% de corpo/roupa da pessoa; avaliar outra foto ou enquadramento")
@@ -132,7 +137,7 @@ def montar(a):
     if estouro: aviso.append("uma linha do título é mais larga que o bloco: quebre com <br> em linhas curtas")
     if (janela[2] - janela[0]) < tw * 0.9: aviso.append("foto de baixa resolução para este formato (vai ficar mole)")
     fotoc = base + "_foto.jpg"; crop.save(fotoc, quality=93)
-    hf = base + ".html"; open(hf, "w").write(html(fotoc, lado, pos, esf))
+    hf = base + ".html"; open(hf, "w").write(html(fotoc, lado, pos, esf, rect))
     subprocess.check_call(["node", f"{AQUI}/renderizar.js", hf, os.path.abspath(a.saida)])
     print(json.dumps({"lado": lado, "posicao": pos, "esfumado": esf, "janela": janela, "rosto_detectado": bool(fs), "avisos": aviso}, ensure_ascii=False))
 
@@ -144,5 +149,5 @@ if __name__ == "__main__":
     p.add_argument("--lado", choices=["auto", "esq", "dir"], default="auto"); p.add_argument("--foco", default="")
     p.add_argument("--pos", choices=["auto", "topo", "centro", "baixo"], default="auto", help="altura do bloco; auto = melhor lugar. Variar de lâmina para lâmina")
     p.add_argument("--estilo", choices=["regular-bold", "bold"], default="regular-bold", help="regular-bold: Regular com palavra-chave Bold; bold: tudo Bold (alguns carrosséis)")
-    p.add_argument("--largura", type=int, default=700); p.add_argument("--sem-assinatura", action="store_true")
+    p.add_argument("--largura", type=int, default=700); p.add_argument("--assinatura", action="store_true", help="incluir @moisespersin (SÓ na capa e no fechamento do carrossel)")
     montar(p.parse_args())

@@ -27,10 +27,13 @@ body{background:#C7CDD3}
 .assinatura b{font-weight:700}
 .escuro .assinatura b,.escuro .titulo{color:#EDF0F0} .claro .assinatura b{color:#1F2228}
 .logo{display:block;width:260px;margin-bottom:40px}
-/* texto de tamanho livre dentro do bloco não deve passar de ~70% do card */
+/* texto sempre limpo: sem text-shadow */
+.peca *{text-shadow:none}
 /* REGRA: nunca colocar texto sobre rosto, olhos ou lábios; se a foto não deixar espaço, usar o modelo com foto no topo ou fundo liso */
-/* ESFUMADO PERSONALIZADO: preto, opacidade leve (--esf), só atrás do bloco de texto e só quando o contraste pede. Nunca nas bordas. */
-.bloco.esf::before{content:"";position:absolute;z-index:-1;left:-150px;right:-210px;top:-120px;bottom:-120px;
- background:radial-gradient(ellipse closest-side at 45% 50%,rgba(0,0,0,var(--esf)) 0%,rgba(0,0,0,calc(var(--esf)*.55)) 55%,rgba(0,0,0,0) 100%)}
+/* ESFUMADO: camada SEPARADA do texto (div.esfumado entre a foto e o bloco). Preto, opacidade leve (--esf), grande e bem suave,
+   posicionado só na região onde há texto sobre foto e só quando o contraste pede. NUNCA cola no contorno das letras,
+   NUNCA nas bordas da imagem. O texto em si é sempre limpo: sem text-shadow, sem contorno, sem brilho. */
+.esfumado{position:absolute;z-index:1;pointer-events:none;
+ background:radial-gradient(ellipse closest-side,rgba(0,0,0,var(--esf)) 0%,rgba(0,0,0,calc(var(--esf)*.82)) 28%,rgba(0,0,0,calc(var(--esf)*.45)) 60%,rgba(0,0,0,calc(var(--esf)*.12)) 85%,rgba(0,0,0,0) 100%)}
 /* sobre foto o rótulo usa cinza claro (o cinza médio some na imagem) */
 .foto ~ .bloco .rotulo{--rot:#C7CDD3}
