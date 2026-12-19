@@ -48,7 +48,7 @@ Arquivos em `assets/fonts/` (CSS pronto: `assets/fonts/fonts.css`). Sempre embut
 - Arquivos: `manrope/*.ttf` (estáticos) e `manrope/Manrope-Variable.ttf` (variável, eixo wght). Licença OFL.
 
 ### 2. Relationship of Melodrame — fonte de DETALHE
-- **NÃO entra em toda peça.** Só aparece em alguns casos, quando pedido ou claramente necessário (uma palavra ou frase curta). Quando aparece, ela é o **DESTAQUE** da peça: tamanho grande, protagonista, nunca tímida nem escondida. Referência: `assets/referencia/relationship-destaque.png` (feed com ~290 px, título Manrope reduzido para ~64 px). Quando NÃO entra, o título em Manrope (ExtraLight + ExtraBold) é o destaque. Nunca em texto extenso nem como fonte de corpo.
+- **NÃO entra em toda peça.** Só aparece em alguns casos, quando pedido ou claramente necessário (uma palavra ou frase curta). Quando aparece, ela é o **DESTAQUE** da peça: tamanho grande, protagonista, nunca tímida nem escondida. Referência: `assets/referencia/escala-feed-stories.png`, peça do meio (~290 px, título Manrope reduzido para ~64 px). Quando NÃO entra, o título em Manrope (ExtraLight + ExtraBold) é o destaque. Nunca em texto extenso nem como fonte de corpo.
 - Tem acentos e números. Arquivo: `relationship/RelationshipOfMelodrame.ttf`.
 
 ### 3. Biro Script — MANUSCRITO (a mais rara)
@@ -165,6 +165,7 @@ Harmonizador facial de Mossoró, Natal e Assú. Vale para legendas, textos sobre
 
 ## Cantos, grid e escala (DEFINIDO)
 
+- **TEXTO CONCENTRADO EM UM SÓ LUGAR (regra do usuário):** rótulo, título, corpo e assinatura formam UM bloco único, agrupado e alinhado à esquerda, ocupando uma região da peça (ex.: terço inferior esquerdo, ou o centro-esquerdo). NUNCA espalhar texto de um lado a outro do card (rótulo no topo, título no meio, assinatura no rodapé, linhas de uma margem à outra). Largura do bloco: no máximo ~70% do card; quebrar o título em linhas curtas. O resto da peça fica livre para foto/respiro, o que dá uma leitura mais fluida. Referência: `assets/referencia/escala-feed-stories.png`.
 - **Cantos: sempre retos** (cards, caixas, botões, fotos). Sem sombra. Nada arredondado.
 - **Grid/margens:** margens generosas e muito respiro, texto alinhado à esquerda, bastante espaço vazio. Margem lateral = 8% da largura (86 px em 1080).
 - **Ilustração a grafite:** posso criar no estilo (SVG), mas sempre mostrando a prévia e pedindo aprovação antes de usar. Nada de ilustração colorida.
