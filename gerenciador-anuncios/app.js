@@ -20,7 +20,8 @@ const I = {
   check:'<path d="M5 12.5l4.5 4.5L19 7"/>', alert:'<path d="M12 8v5M12 16.500h.01M10.300 4l-8 14a2 2 0 0 0 1.700 3h16a2 2 0 0 0 1.700-3l-8-14a2 2 0 0 0-3.400 0z"/>',
   repeat:'<path d="M4 12a8 8 0 0 1 13.500-5.800L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.500 5.800L4 15M4 20v-5h5"/>',
   heart:'<path d="M12 20s-7-4.500-7-10a4.200 4.200 0 0 1 7-3 4.200 4.200 0 0 1 7 3c0 5.500-7 10-7 10z"/>',
-  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400"/>',
+  help:'<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.400-1 .9-1 1.700M12 17h.01"/>', gear:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>', stop:'<rect x="6" y="6" width="12" height="12" rx="2"/>',
+  chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', sun:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400"/>',
   moon:'<path d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z"/>',
   eye:'<path d="M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   chat:'<path d="M4 5h16v11H9l-5 4z"/>', wallet:'<path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l2-3h12M16 14h2"/>',
@@ -227,7 +228,7 @@ function breve(c){
 }
 const estadoTxt = c => c.arquivada ? "Arquivado" : c.noAr ? "No ar" : c.ligada ? "Ligado, mas parado" : "Pausado";
 const orcDe = c => c.orc ?? c.cjs.find(j => j.orc)?.orc ?? null;
-function desenhar(){ desenharInicio(); desenharFeed(); desenharResultados(); if (tela === "publicos") desenharPublicos(); }
+function desenhar(){ const y = scrollY; desenharInicio(); desenharFeed(); desenharResultados(); desenharAtalhos(); if (tela === "publicos") desenharPublicos(); scrollTo({top:y, behavior:"instant"}); }
 
 /* ---------- INÍCIO ---------- */
 function segPeriodo(id){
@@ -757,11 +758,72 @@ function tema(m){
   const r = document.documentElement; if (m === "auto") r.removeAttribute("data-theme"); else r.setAttribute("data-theme", m);
   const escuro = m === "dark" || (m === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
   $("tema").innerHTML = ic(escuro ? "sun" : "moon"); $("tema").setAttribute("aria-label", escuro ? "Usar tema claro" : "Usar tema escuro");
-  try { localStorage.setItem("pa-tema", m); } catch {}
 }
-{ let m = "auto"; try { m = localStorage.getItem("pa-tema") || "auto"; } catch {} tema(m);
-  $("tema").addEventListener("click", () => { const r = document.documentElement.getAttribute("data-theme"), escuro = r === "dark" || (!r && matchMedia("(prefers-color-scheme: dark)").matches); tema(escuro ? "light" : "dark"); }); }
+
+/* ---------- atalhos, ajuda e ajustes ---------- */
+const ATALHOS = [
+  ["pausar", "pause", "Pausar ou ligar", "Veja seus anúncios e toque em Pausar ou Ligar."],
+  ["verba", "coin", "Mudar quanto gasto", "Escolha um anúncio e defina o valor por dia."],
+  ["religar", "repeat", "Ligar um que deu certo", "Volte com os seus posts de melhor resultado."],
+  ["publico", "users", "Criar um público", "Escolha cidade, idade e interesse. Sem complicar."],
+  ["resultados", "chart", "Ver o que funciona", "Quais posts estão bons e quais estão caros."],
+  ["ajuda", "help", "Preciso de ajuda", "Um passo a passo em palavras simples."]
+];
+function desenharAtalhos(){
+  const el = $("atalhos"); if (!el) return;
+  el.innerHTML = ATALHOS.map(([k, i, t, x]) => `<button class="atalho" data-a="atalho" data-k="${k}"><span class="ib">${ic(i)}</span><b>${esc(t)}</b><small>${esc(x)}</small></button>`).join("");
+}
+async function escolherAnuncio(titulo){
+  const L = CAMPS.filter(c => c.noAr && orcDe(c)).sort((a, b) => b.spend - a.spend);
+  if (!L.length) { toast("Nenhum anúncio no ar com verba para mudar."); return null; }
+  let id = null;
+  await sheet({titulo, corpo:`<p class="txt">Toque no anúncio que você quer mudar.</p><div style="margin-top:10px">${L.map(c => `<button class="op" data-x="${esc(c.id)}"><span>${ic("insta", 1)}</span><div><b>${esc(curto(limpa(c.nome), 60))}</b><span>${esc(brl0(orcDe(c) / 100))} por dia · ${esc(veredito(c).t)}</span></div></button>`).join("")}</div>`,
+    botoes:[{t:"Fechar", v:null, c:"suave"}], abrir:(b, fechar) => { b.onclick = e => { const x = e.target.closest("[data-x]"); if (x) { id = x.dataset.x; fechar(true); } }; }});
+  return id ? achaC(id) : null;
+}
+const AJUDAS = {
+  inicio: ["Como usar o Início", ["Os quatro números de cima são o resumo do período: quanto você gastou, quantas pessoas visitaram seu perfil, quanto custou cada visita e quantas conversas começaram.", "Em “O que você quer fazer?” estão os botões das tarefas mais comuns. É só tocar.", "Em “O que fazer hoje” estão sugestões prontas. Toque no botão escuro para aplicar ou em “Manter” para esconder por 7 dias.", "Antes de gastar mais, o Meta sempre mostra uma confirmação. Nada muda sem você aceitar."]],
+  anuncios: ["Como usar Anúncios", ["Cada quadro é um post seu que está sendo divulgado.", "Pausar para de gastar na hora. Ligar volta a divulgar.", "O botão com o valor muda quanto você gasta por dia.", "Público testa o mesmo post para outras pessoas. Detalhes tem mais opções, como parar quando gastar um valor.", "As abas de cima separam: ligados, pausados, com problema e arquivados."]],
+  publicos: ["Como usar Públicos", ["Público é quem vai ver o seu anúncio.", "Meus públicos: o que você já tem, com uma nota e uma explicação de cada um.", "Parecidos: o Meta acha pessoas semelhantes a quem já te conhece.", "Montar e testar: você escolhe cidade, idade e interesses e o app copia um anúncio seu para testar.", "Meus pacientes: suba uma lista de contatos para anunciar só para eles."]],
+  resultados: ["Como usar Resultados", ["Veja por idade quem mais visita e quem mais conversa.", "As listas mostram os posts com visita mais barata e os mais caros.", "O botão “Pedir análise” faz o Claude escrever um resumo com próximos passos."]]
+};
+function ajuda(){
+  const [t, L] = AJUDAS[tela] || AJUDAS.inicio;
+  return sheet({titulo:t, corpo:`<ol class="passos">${L.map(x => `<li>${esc(x)}</li>`).join("")}</ol><p class="dica" style="margin-top:12px">Dica: o botão de engrenagem, no topo, muda cores, tamanho do texto e formato dos botões.</p>`, botoes:[{t:"Entendi", v:true, c:"cheio"}]});
+}
+const CFG0 = {tema:"auto", cor:"grafite", texto:"normal", cantos:"redondo"};
+let CFG = {...CFG0};
+try { CFG = {...CFG0, ...JSON.parse(localStorage.getItem("pa-cfg") || "{}")}; } catch {}
+function aplicarCfg(){
+  const r = document.documentElement;
+  r.dataset.cor = CFG.cor; r.dataset.texto = CFG.texto; r.dataset.cantos = CFG.cantos;
+  tema(CFG.tema);
+  try { localStorage.setItem("pa-cfg", JSON.stringify(CFG)); } catch {}
+}
+function ajustes(){
+  const grupo = (k, t, L) => `<div class="grupo"><span class="rot">${t}</span><div class="chips">${L.map(([v, n, extra]) => `<button class="chip" data-k="${k}" data-v="${v}" aria-pressed="${CFG[k] === v}">${extra || ""}${n}</button>`).join("")}</div></div>`;
+  const cor = c => `<i class="amostra" style="background:${c}"></i>`;
+  return sheet({titulo:"Deixe do seu jeito", corpo:
+    grupo("tema", "Tema", [["light", "Claro", ic("sun")], ["dark", "Escuro", ic("moon")], ["auto", "Automático", ic("gear")]]) +
+    grupo("cor", "Cor dos botões", [["grafite", "Grafite", cor("#1F2228")], ["azul", "Azul", cor("#3B5A7A")], ["verde", "Verde", cor("#3F6A55")], ["vinho", "Vinho", cor("#7A3B4B")]]) +
+    grupo("texto", "Tamanho do texto", [["normal", "Normal"], ["grande", "Grande"], ["maior", "Bem grande"]]) +
+    grupo("cantos", "Formato dos quadros e botões", [["redondo", "Redondo"], ["suave", "Bem redondo"], ["reto", "Reto"]]),
+    botoes:[{t:"Voltar ao padrão", v:"reset", c:"suave"}, {t:"Pronto", v:true, c:"cheio"}],
+    abrir:(b) => { b.onclick = e => { const x = e.target.closest("[data-k]"); if (!x) return; CFG[x.dataset.k] = x.dataset.v; aplicarCfg(); b.querySelectorAll(`[data-k="${x.dataset.k}"]`).forEach(y => y.setAttribute("aria-pressed", y === x)); }; }
+  }).then(v => { if (v === "reset") { CFG = {...CFG0}; aplicarCfg(); toast("Voltou ao padrão."); } });
+}
+aplicarCfg();
+$("tema").addEventListener("click", () => { const r = document.documentElement.getAttribute("data-theme"), escuro = r === "dark" || (!r && matchMedia("(prefers-color-scheme: dark)").matches); CFG.tema = escuro ? "light" : "dark"; aplicarCfg(); });
+$("ajuda").addEventListener("click", ajuda);
+$("ajustes").addEventListener("click", ajustes);
 const H = {
+  atalho: b => { const k = b.dataset.k;
+    if (k === "pausar") irPara("anuncios", "ligados");
+    else if (k === "verba") escolherAnuncio("Qual anúncio?").then(c => c && mudarVerba(c));
+    else if (k === "religar") religar();
+    else if (k === "publico") irPara("publicos", "montar");
+    else if (k === "resultados") irPara("resultados");
+    else ajuda(); },
   periodo: b => { periodo = +b.dataset.d; carregar(); },
   filtro: b => { filtro = b.dataset.f; limite = 12; desenharFeed(); },
   vermais: () => { limite += 12; desenharFeed(); },
@@ -798,7 +860,7 @@ const H = {
   testar: () => testar(),
   "pc-criar": () => criarPacientes()
 };
-document.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (b && H[b.dataset.a]) H[b.dataset.a](b); });
+document.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (!b || !H[b.dataset.a]) return; const y = scrollY, a = b.dataset.a; H[a](b); if (!["sub", "usar", "salvo", "parecido-de", "atalho", "criar", "dec"].includes(a)) requestAnimationFrame(() => scrollTo({top:y, behavior:"instant"})); });
 document.addEventListener("change", e => {
   if (e.target.id === "mt-base") sel.base = e.target.value;
   if (e.target.id === "mt-salvo") { sel.salvo = AUDS.find(a => a.id === e.target.value) || null; atualizarResumo(); }

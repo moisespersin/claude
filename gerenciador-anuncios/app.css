@@ -510,3 +510,67 @@ dialog{border-radius:6px 6px 0 0}
 .st .in,.av,.perfil .foto span{font-family:var(--fonte);font-weight:700;font-size:20px}
 .perfil .foto span{font-size:38px;font-weight:600}
 .st .in{font-size:24px}
+
+/* ===== v6: cantos arredondados, ajustes e movimento suave ===== */
+:root{--r:18px;--rb:14px;--rp:999px}
+html[data-cantos=suave]{--r:26px;--rb:20px}
+html[data-cantos=reto]{--r:2px;--rb:2px;--rp:2px}
+html[data-cor=azul]{--cheio:light-dark(#3B5A7A,#9DBBDA);--cheio-t:light-dark(#FFFFFF,#0F1E2C)}
+html[data-cor=verde]{--cheio:light-dark(#3F6A55,#8CC1A6);--cheio-t:light-dark(#FFFFFF,#0F2219)}
+html[data-cor=vinho]{--cheio:light-dark(#7A3B4B,#DDA3B1);--cheio-t:light-dark(#FFFFFF,#2A1219)}
+html[data-texto=grande] body{zoom:1.1}
+html[data-texto=maior] body{zoom:1.22}
+html{scrollbar-gutter:stable;overflow-anchor:auto}
+body:has(dialog[open]){overflow:hidden}
+.cartao,.post,.dec,.kpis,.seg,.op,.resumo,.campo,.busca,.vazio,.aviso,.aviso-c,.grade,.atalho,.perfil .foto{border-radius:var(--r)}
+.grade{overflow:hidden}
+.btn,.btn.peq,.btn-r,.nav button,.nav .mais,.toast,.rk .pos,.dec .ib,.atalho .ib,.pv .pill,.pv .sel,.pv .ig,.nota,.item,.acoes button{border-radius:var(--rb)}
+.chip,.sub button,.seg button{border-radius:var(--rp)}
+.seg{padding:4px;gap:4px;border-radius:var(--rp)}
+html[data-cantos=reto] .seg{border-radius:2px}
+.seg button{min-height:40px}
+.kpi{border-radius:0}
+.kpis{overflow:hidden}
+.acoes{margin:12px 10px 0;border:0;gap:6px}
+.acoes button{border:1px solid var(--linha)}
+.pv{margin:0 10px;border-radius:calc(var(--r) - 4px)}
+.post{padding-bottom:0}
+.post-h{padding:12px 12px 10px}
+.desc{padding:12px 16px 0}
+.post-m{padding:12px 16px 16px}
+dialog{border-radius:calc(var(--r) + 6px) calc(var(--r) + 6px) 0 0}
+@media(min-width:700px){dialog{border-radius:calc(var(--r) + 6px)}}
+.sh-a .btn{min-height:50px}
+html[data-cantos=reto] dialog{border-radius:2px}
+
+/* atalhos */
+.atalhos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:30px}
+@media(min-width:720px){.atalhos{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1000px){.atalhos{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.atalho{background:var(--card);border:1px solid var(--linha);padding:16px 14px;text-align:left;display:grid;gap:6px;align-content:start;color:var(--tinta);transition:transform .15s,border-color .15s,background .15s}
+.atalho:hover{border-color:var(--cheio);transform:translateY(-2px)}
+.atalho:active{transform:scale(.98)}
+.atalho .ib{width:46px;height:46px;display:grid;place-items:center;background:var(--cheio);color:var(--cheio-t);margin-bottom:4px}
+.atalho .ic{width:24px;height:24px}
+.atalho b{font-size:15px;line-height:1.2}
+.atalho small{font-size:12.5px;color:var(--tinta-3);line-height:1.35}
+.passos{margin:0;padding-left:22px;display:grid;gap:10px;color:var(--tinta-2);font-size:15px}
+.amostra{width:16px;height:16px;border-radius:50%;display:inline-block;border:1px solid #fff6;vertical-align:-2px;margin-right:8px}
+.chip .ic{width:16px;height:16px;vertical-align:-3px;margin-right:6px}
+html[data-cor] .btn.cheio{background:var(--cheio);border-color:var(--cheio);color:var(--cheio-t)}
+
+/* movimento: transições curtas, sem saltos */
+.btn,.chip,.sub button,.seg button,.nav button,.acoes button,.op,.kpi,.dec,.post,.cartao{transition:background-color .15s,border-color .15s,color .15s,transform .15s,opacity .15s}
+.btn:active,.chip:active,.acoes button:active,.op:active{transform:scale(.98)}
+.tela.ativa{animation:entra .22s ease-out}
+@keyframes entra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+dialog[open]{animation:sobe .22s ease-out}
+dialog[open]::backdrop{animation:fundo .22s ease-out}
+@keyframes sobe{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+@keyframes fundo{from{opacity:0}to{opacity:1}}
+.stories{scroll-snap-type:none;overscroll-behavior-x:contain}
+.sub{overscroll-behavior-x:contain}
+.toast{animation:fundo .2s ease-out}
+#feed,#pub-corpo,#decisoes{min-height:60px}
+@media(max-width:700px){.topo .est{display:none}.topo-in{gap:8px}.btn-r{min-width:40px}.topo-in .marca{flex:1}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
