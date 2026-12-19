@@ -91,10 +91,25 @@ Escolha da versão:
 - Uma marca por peça, normalmente discreta (rodapé/canto) ou como fechamento; só ganha destaque grande em capas e encerramentos.
 - Observação: nos arquivos de logo branco o traço é fino e só aparece sobre fundo escuro.
 
+## Estilo editorial (observado no Instagram do usuário — referências em `assets/referencia/instagram-1..4.png`)
+
+Observado nos prints do perfil. **Itens marcados (?) aguardam confirmação do usuário.**
+
+- **Fotografia:** close-ups clínicos de perfil, lábios e nariz; antes/depois em colunas ou empilhados (2–3 imagens, fatias retas, sem borda); retratos do usuário em roupas cinza/preto/neutras; fundos cinza, off-white e consultório. Clima geral: neutro, levemente frio e dessaturado, pele natural (?).
+- **Texto sobre foto:** Manrope, branco (ou grafite sobre foto clara), pesos Regular/Medium, tracking justo e entrelinha apertada, alinhado à esquerda ou direita em um canto; frases curtas, geralmente em minúsculas e terminadas com ponto.
+- **Palavra-chave em Relationship:** uma palavra grande em itálico serifado por peça (ex.: "lábios", "empodere", "exalte", "história", "papel", "mágica"), contrastando com o Manrope pequeno ao redor.
+- **Manuscrito (Biro):** comentário curto, pequeno, entre parênteses ou como "voz baixa" (ex.: "(isso é revolucionário)", "Prometa?").
+- **Etiquetas/realce:** faixa de fundo sólido atrás do texto (branca ou grafite) para frases de destaque, e rótulos minúsculos em caixa alta espaçada ("ANTES", "DEPOIS", "NARIZ", "LÁBIOS", "MANDÍBULA").
+- **Marca:** assinatura vertical branca pequena no canto inferior de fotos de antes/depois; `@moisésPersin` minúsculo no topo/rodapé em peças de texto.
+- **Ilustração:** desenhos a grafite/carvão em escala de cinza (nuvens, outdoor, farol, mãos de dentista), recortados sobre fundo cinza claro ou off-white, com texto pequeno e centralizado (?).
+- **Peças claras:** fundo branco/off-white com muito respiro, texto pequeno e centralizado, linhas finas (ex.: agenda "Um dia normal sendo dentista no Brasil") (?).
+- **Exceções coloridas** (paródia Spotify "Retrospectiva 2026", cenários coloridos): tratadas como tendência/meme pontual, **fora da identidade**; só fazer quando o usuário pedir (?).
+- **Formato do feed:** retrato 4:5 (1080×1350) e vídeos 9:16 (1080×1920) (?).
+
 ## Pendente de definir (perguntar ao usuário antes de assumir)
 
-- Estilo de imagens/fotografia
-- Tom de voz
+- Tratamento de cor das fotos (puxar para cinza/neutro frio ou manter natural?)
+- Tom de voz (o texto sobre foto sugere 1ª pessoa, informal e provocativo; confirmar)
 - Cantos (por ora: retos) e grid
 - Escala de tamanhos por formato (slide, story, post, web)
 
