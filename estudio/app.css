@@ -499,3 +499,16 @@ body{background:var(--g100)}
 }
 .grade-fotos .vazio{grid-column:1 / -1}
 @media (max-width:900px){ .sel-cab .btn{align-self:flex-end} }
+
+.barra-colecao{align-items:center;gap:8px;margin-bottom:14px}
+.barra-colecao select{padding:6px 10px}
+.acoes-texto{flex-wrap:wrap;gap:8px}
+#pg-textos .textos,#pg-reels .textos{height:calc(100% - 150px);min-height:420px}
+.editor-texto textarea{font-size:15px;line-height:1.55}
+@media (max-width:900px){#pg-textos .textos,#pg-reels .textos{height:auto;min-height:0}.editor-texto textarea{min-height:300px}}
+@media (max-width:900px){
+  .topo{flex-wrap:wrap;height:auto;padding:10px 12px 8px;row-gap:6px}
+  .marca{width:100%}
+  .abas{flex:1 1 100%;justify-content:space-between}
+  .abas .aba{padding:7px 10px;font-size:13.5px;flex:none}
+}

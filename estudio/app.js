@@ -759,7 +759,7 @@ function mostraSecao(sec, editar) {
   document.querySelectorAll(".aba").forEach(function (a) { a.setAttribute("aria-selected", a.dataset.sec === sec ? "true" : "false"); });
   var emPeca = sec === "carrosseis" || sec === "stories";
   var abrirEditor = emPeca && (editar || false);
-  ["v-editor", "v-projetos", "v-textos", "v-fotos", "v-criar"].forEach(function (id) { $(id).classList.remove("ativa"); });
+  ["v-editor", "v-projetos", "v-textos", "v-fotos", "v-criar", "v-reels"].forEach(function (id) { $(id).classList.remove("ativa"); });
   $("corpo").classList.toggle("sem-tira", !abrirEditor);
   $("tira").style.display = abrirEditor ? "" : "none";
   if (emPeca) {
@@ -769,16 +769,17 @@ function mostraSecao(sec, editar) {
       preencheSelectProjeto(); montaTira(); atualizaPainel(); dimensionaTela(); redesenha();
     } else { $("v-projetos").classList.add("ativa"); pintaProjetos(); }
   } else if (sec === "criar") { $("v-criar").classList.add("ativa"); pintaCriar(); }
-  else if (sec === "textos") { $("v-textos").classList.add("ativa"); pintaTextos(); }
+  else if (sec === "legendas") { $("v-textos").classList.add("ativa"); pintaColecao("legendas"); }
+  else if (sec === "reels") { $("v-reels").classList.add("ativa"); pintaColecao("reels"); }
   else { $("v-fotos").classList.add("ativa"); pintaFotos(); }
   $("lateral").style.display = ""; $("lateral").classList.toggle("sem-editor", !(emPeca && abrirEditor && atual() && ((sec === "stories") === (atual().formato === "story"))));
 }
 function pintaProjetos() {
   var pg = $("pg-projetos"); pg.textContent = "";
   var story = S.secao === "stories";
-  var h = document.createElement("h2"); h.textContent = story ? "Stories e reels" : "Carrosséis"; pg.appendChild(h);
+  var h = document.createElement("h2"); h.textContent = story ? "Stories" : "Carrosséis"; pg.appendChild(h);
   var sub = document.createElement("p"); sub.className = "sub";
-  sub.textContent = story ? "Stories em 1080 × 1920. Roteiros de reels ficam na seção Textos." : "Carrosséis em 1080 × 1350 (4:5). Abra um para editar, ou peça ao Claude no chat.";
+  sub.textContent = story ? "Stories em 1080 × 1920. Os roteiros de reels ficam na aba Reels." : "Carrosséis em 1080 × 1350 (4:5). Abra um para editar, ou peça ao Claude no chat.";
   pg.appendChild(sub);
   var barra = document.createElement("div"); barra.className = "linha"; barra.style.marginBottom = "16px";
   var nb = document.createElement("button"); nb.className = "btn cheio"; nb.style.flex = "0 0 auto"; nb.textContent = story ? "Novo story" : "Novo carrossel";
@@ -804,57 +805,83 @@ function pintaProjetos() {
 
 // ---------- textos ----------
 var TIPOS_TEXTO = { legenda: "Legenda", roteiro: "Roteiro de reels", ideia: "Ideia", outro: "Outro" };
-function pintaTextos() {
-  var pg = $("pg-textos"); pg.textContent = "";
-  var h = document.createElement("h2"); h.textContent = "Textos"; pg.appendChild(h);
-  var sub = document.createElement("p"); sub.className = "sub"; sub.textContent = "Legendas, roteiros de reels e ideias no seu tom de voz. Edite aqui ou peça ao Claude."; pg.appendChild(sub);
-  var fl = document.createElement("div"); fl.className = "filtros";
-  ["todos", "legenda", "roteiro", "ideia"].forEach(function (f) {
-    var b = document.createElement("button"); b.type = "button"; b.textContent = f === "todos" ? "Todos" : TIPOS_TEXTO[f] + (f === "ideia" ? "s" : "");
-    b.setAttribute("aria-pressed", S.filtroTexto === f ? "true" : "false");
-    b.addEventListener("click", function () { S.filtroTexto = f; pintaTextos(); });
-    fl.appendChild(b);
-  });
-  var nv = document.createElement("button"); nv.className = "btn peq"; nv.textContent = "Novo texto"; nv.style.marginLeft = "auto";
+var COLECOES = {
+  legendas: { pg: "pg-textos", titulo: "Legendas", tipos: ["legenda", "ideia", "outro"], novo: "legenda", nomeNovo: "Nova legenda",
+    sub: "A legenda de cada conteúdo, no seu tom. Gere a partir de um carrossel ou story, edite e copie para o Instagram.",
+    vazio: "Nenhuma legenda ainda. Escolha um conteúdo acima e clique em \"Gerar legenda\"." },
+  reels: { pg: "pg-reels", titulo: "Reels", tipos: ["roteiro"], novo: "roteiro", nomeNovo: "Novo roteiro",
+    sub: "Roteiros de reels: cenas, falas e o texto que aparece na tela. Escreva o texto corrido na aba Roteiro e escolha Reels, ou crie aqui.",
+    vazio: "Nenhum roteiro de reels ainda. Na aba Roteiro, escolha Reels e clique em Gerar." }
+};
+function nomeProjeto(id) { var p = S.projetos.find(function (x) { return x.id === id; }); return p ? p.nome : ""; }
+function pintaColecao(chave) {
+  var C = COLECOES[chave], pg = $(C.pg); pg.textContent = "";
+  var h = document.createElement("h2"); h.textContent = C.titulo; pg.appendChild(h);
+  var sub = document.createElement("p"); sub.className = "sub"; sub.textContent = C.sub; pg.appendChild(sub);
+  var barra = document.createElement("div"); barra.className = "filtros barra-colecao";
+  if (chave === "legendas") {
+    var sp = document.createElement("select"); sp.setAttribute("aria-label", "Conteúdo"); sp.style.width = "auto"; sp.style.minWidth = "220px";
+    S.projetos.forEach(function (p) { var o = document.createElement("option"); o.value = p.id; o.textContent = (p.formato === "story" ? "Story: " : "Carrossel: ") + p.nome; sp.appendChild(o); });
+    if (S.atual) sp.value = S.atual;
+    var gl = document.createElement("button"); gl.className = "btn cheio peq"; gl.type = "button"; gl.textContent = "Gerar legenda"; gl.disabled = !cap.sample || !S.projetos.length;
+    gl.addEventListener("click", function () { gerarLegenda(sp.value, gl); });
+    barra.appendChild(sp); barra.appendChild(gl);
+  }
+  var nv = document.createElement("button"); nv.className = "btn peq"; nv.textContent = C.nomeNovo; nv.style.marginLeft = "auto";
   nv.addEventListener("click", function () {
-    var t = { id: uid("t"), tipo: S.filtroTexto === "todos" ? "legenda" : S.filtroTexto, titulo: "Novo texto", conteudo: "", criado: Date.now() };
-    S.textos.unshift(t); S.textoSel = t.id; agendaSalvar("texto", t); pintaTextos();
+    var t = { id: uid("t"), tipo: C.novo, titulo: C.nomeNovo, conteudo: "", projeto: chave === "legendas" ? S.atual : null, criado: Date.now() };
+    S.textos.unshift(t); S.textoSel = t.id; agendaSalvar("texto", t); pintaColecao(chave);
   });
-  fl.appendChild(nv); pg.appendChild(fl);
-  var grade = document.createElement("div"); grade.className = "textos"; grade.style.height = "calc(100% - 140px)";
+  barra.appendChild(nv); pg.appendChild(barra);
+  var grade = document.createElement("div"); grade.className = "textos";
   var lista = document.createElement("div"); lista.className = "lista-textos";
-  var itens = S.textos.filter(function (t) { return S.filtroTexto === "todos" || t.tipo === S.filtroTexto; });
-  if (!itens.length) { var v = document.createElement("div"); v.className = "vazio"; v.textContent = "Nada aqui ainda. Peça no chat: \"escreve a legenda desse carrossel\" ou \"10 ideias de conteúdo\"."; lista.appendChild(v); }
+  var itens = S.textos.filter(function (t) { return C.tipos.indexOf(t.tipo) >= 0; });
+  if (!itens.some(function (t) { return t.id === S.textoSel; })) S.textoSel = itens[0] ? itens[0].id : null;
+  if (!itens.length) { var v = document.createElement("div"); v.className = "vazio"; v.textContent = C.vazio; lista.appendChild(v); }
   itens.forEach(function (t) {
     var b = document.createElement("button"); b.type = "button"; b.className = "item-texto"; b.setAttribute("aria-current", t.id === S.textoSel ? "true" : "false");
     var a = document.createElement("span"); a.className = "t"; a.textContent = t.titulo || "(sem título)";
-    var m = document.createElement("span"); m.className = "m"; m.textContent = TIPOS_TEXTO[t.tipo] || "Texto";
+    var m = document.createElement("span"); m.className = "m";
+    var np = t.projeto ? nomeProjeto(t.projeto) : "";
+    m.textContent = np ? "de " + np : (t.tipo === "ideia" ? "Ideia" : (chave === "reels" ? "Roteiro" : "Legenda"));
     b.appendChild(a); b.appendChild(m);
-    b.addEventListener("click", function () { S.textoSel = t.id; pintaTextos(); });
+    b.addEventListener("click", function () { S.textoSel = t.id; pintaColecao(chave); });
     lista.appendChild(b);
   });
   var ed = document.createElement("div"); ed.className = "editor-texto";
   var t = S.textos.find(function (x) { return x.id === S.textoSel; });
   if (t) {
-    var l1 = document.createElement("div"); l1.className = "linha";
-    var inT = document.createElement("input"); inT.type = "text"; inT.value = t.titulo; inT.setAttribute("aria-label", "Título do texto");
+    var inT = document.createElement("input"); inT.type = "text"; inT.value = t.titulo; inT.setAttribute("aria-label", "Título");
     inT.addEventListener("input", function () { t.titulo = inT.value; agendaSalvar("texto", t); });
-    var sel = document.createElement("select"); sel.setAttribute("aria-label", "Tipo"); sel.style.flex = "0 0 160px";
-    Object.keys(TIPOS_TEXTO).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = TIPOS_TEXTO[k]; sel.appendChild(o); });
-    sel.value = t.tipo; sel.addEventListener("change", function () { t.tipo = sel.value; agendaSalvar("texto", t); });
-    l1.appendChild(inT); l1.appendChild(sel); ed.appendChild(l1);
-    var ta = document.createElement("textarea"); ta.value = t.conteudo; ta.setAttribute("aria-label", "Conteúdo");
-    ta.addEventListener("input", function () { t.conteudo = ta.value; agendaSalvar("texto", t); aviso.textContent = EMOJI_RE.test(ta.value) ? "Há emoji neste texto. Remova antes de publicar carrossel." : ""; EMOJI_RE.lastIndex = 0; });
-    ed.appendChild(ta);
-    var aviso = document.createElement("p"); aviso.className = "ajuda"; aviso.style.color = "var(--aviso)"; ed.appendChild(aviso);
-    var l2 = document.createElement("div"); l2.className = "linha";
+    ed.appendChild(inT);
+    var ta = document.createElement("textarea"); ta.value = t.conteudo; ta.setAttribute("aria-label", "Texto");
+    var aviso = document.createElement("p"); aviso.className = "ajuda"; aviso.style.color = "var(--aviso)";
+    var cont = document.createElement("p"); cont.className = "ajuda";
+    function conta() { var n = ta.value.length; cont.textContent = n + " caracteres" + (chave === "legendas" && n > 2200 ? " (o Instagram aceita até 2.200)" : ""); }
+    ta.addEventListener("input", function () { t.conteudo = ta.value; agendaSalvar("texto", t); EMOJI_RE.lastIndex = 0; aviso.textContent = EMOJI_RE.test(ta.value) ? "Há emoji neste texto. Remova antes de publicar." : ""; EMOJI_RE.lastIndex = 0; conta(); });
+    ed.appendChild(ta); ed.appendChild(cont); ed.appendChild(aviso); conta();
+    var l2 = document.createElement("div"); l2.className = "linha acoes-texto";
     function btn(txt, fn, cls) { var b = document.createElement("button"); b.className = "btn peq " + (cls || ""); b.style.flex = "0 0 auto"; b.textContent = txt; b.addEventListener("click", fn); l2.appendChild(b); }
-    btn("Copiar", function () { copiar(ta.value); });
-    btn("Melhorar com Claude", function () { pedeAoClaude("Melhore este texto (" + (TIPOS_TEXTO[t.tipo] || "texto") + ") no meu tom de voz, mantendo a ideia. Se ficar bom, salve como nova versão em Textos.\n\n" + t.conteudo); });
-    btn("Excluir", function () { S.textos = S.textos.filter(function (x) { return x.id !== t.id; }); apagarRegistro("texto", t.id); S.textoSel = null; pintaTextos(); }, "suave");
+    btn("Copiar", function () { copiar(ta.value); }, "cheio");
+    btn("Melhorar com Claude", function () { pedeAoClaude("Melhore este " + (chave === "reels" ? "roteiro de reels" : "texto de legenda") + " no meu tom de voz, mantendo a ideia, e salve como nova versão com salvarTexto (tipo " + (chave === "reels" ? "roteiro" : "legenda") + ").\n\n" + t.conteudo); });
+    if (t.projeto && nomeProjeto(t.projeto)) btn("Abrir o conteúdo", function () { selecionaProjeto(t.projeto); });
+    btn("Excluir", function () { S.textos = S.textos.filter(function (x) { return x.id !== t.id; }); apagarRegistro("texto", t.id); S.textoSel = null; pintaColecao(chave); }, "suave");
     ed.appendChild(l2);
-  } else { var v2 = document.createElement("div"); v2.className = "vazio"; v2.textContent = "Escolha um texto na lista ou crie um novo."; ed.appendChild(v2); }
+  } else { var v2 = document.createElement("div"); v2.className = "vazio"; v2.textContent = "Escolha um item na lista ou crie um novo."; ed.appendChild(v2); }
   grade.appendChild(lista); grade.appendChild(ed); pg.appendChild(grade);
+}
+function pintaTextos() { pintaColecao(S.secao === "reels" ? "reels" : "legendas"); }
+async function gerarLegenda(projId, botao) {
+  var p = S.projetos.find(function (x) { return x.id === projId; });
+  if (!p || !cap.sample) return;
+  botao.disabled = true; botao.textContent = "Escrevendo..."; setStatus("Claude escrevendo");
+  try {
+    var txt = p.slides.map(function (s, i) { return (i + 1) + ". " + [s.rel, s.titulo, s.subtitulo].filter(Boolean).join(" / ").replace(/\*\*/g, ""); }).join("\n");
+    var r = await cap.sample(REGRAS_IDENTIDADE + "\n\nEscreva a legenda do Instagram para este " + (p.formato === "story" ? "story" : "carrossel") + ". Curta, no meu tom, em minúsculas, linhas curtas, sem emoji, no máximo 3 hashtags no fim se fizer sentido, terminando com um convite suave. Responda só com a legenda.\n\nLâminas:\n" + txt, { cache: false });
+    var t = { id: uid("t"), tipo: "legenda", titulo: "Legenda: " + p.nome, conteudo: limpaEmoji(r.text || "").trim(), projeto: p.id, criado: Date.now() };
+    S.textos.unshift(t); S.textoSel = t.id; agendaSalvar("texto", t); toast("Legenda pronta.");
+  } catch (e) { toast("Não consegui gerar agora. " + ((e && e.message) || "")); }
+  setStatus("salvo"); if (S.secao === "legendas") pintaColecao("legendas");
 }
 function copiar(txt) {
   function fallback() {
@@ -867,18 +894,17 @@ function copiar(txt) {
 // ---------- fotos ----------
 function pintaFotos() {
   var pg = $("pg-fotos"); pg.textContent = "";
-  var h = document.createElement("h2"); h.textContent = "Fotos e ideias"; pg.appendChild(h);
+  var h = document.createElement("h2"); h.textContent = "Fotos"; pg.appendChild(h);
   var sub = document.createElement("p"); sub.className = "sub";
-  sub.textContent = "Suba suas fotos originais aqui e use como fundo nas lâminas. O enquadramento é feito no editor; o tratamento de cor completo das fotos principais é feito no Claude Code, na conversa de trabalho.";
+  sub.textContent = "Seu banco de imagens. Suba as fotos aqui e use em qualquer card, ou deixe o Claude distribuir. O tratamento de cor completo das fotos principais é feito no Claude Code, na conversa de trabalho.";
   pg.appendChild(sub);
   var l = document.createElement("div"); l.className = "linha"; l.style.marginBottom = "16px";
   var up = document.createElement("input"); up.type = "file"; up.accept = "image/*"; up.multiple = true; up.hidden = true;
   var bu = document.createElement("button"); bu.className = "btn cheio"; bu.style.flex = "0 0 auto"; bu.textContent = "Subir fotos";
   bu.addEventListener("click", function () { up.click(); });
   up.addEventListener("change", function () { subirFotos(Array.prototype.slice.call(up.files)); up.value = ""; });
-  var bi = document.createElement("button"); bi.className = "btn"; bi.style.flex = "0 0 auto"; bi.textContent = "Pedir ideias ao Claude";
-  bi.addEventListener("click", function () { pedeAoClaude("Me dê 10 ideias de conteúdo para os próximos carrosséis, no meu tom de voz, com título e uma linha sobre o ângulo de cada uma. Salve como uma nota do tipo ideia em Textos."); });
-  l.appendChild(bu); l.appendChild(bi); l.appendChild(up);
+  var cnt = document.createElement("span"); cnt.className = "ajuda"; cnt.style.flex = "0 0 auto"; cnt.textContent = S.fotos.length ? S.fotos.length + (S.fotos.length === 1 ? " foto" : " fotos") : "";
+  l.appendChild(bu); l.appendChild(cnt); l.appendChild(up);
   var sp = document.createElement("span"); l.appendChild(sp); pg.appendChild(l);
   if (!cap.assets) { var av = document.createElement("p"); av.className = "ajuda"; av.style.marginBottom = "12px"; av.textContent = "O envio permanente de fotos não está disponível nesta visualização. As fotos valem só até você fechar a página."; pg.appendChild(av); }
   if (!S.fotos.length) { var v = document.createElement("div"); v.className = "vazio"; v.textContent = "Nenhuma foto no banco ainda."; pg.appendChild(v); return; }
@@ -910,7 +936,7 @@ async function subirFotos(arquivos, silencioso) {
     } catch (e) { toast("Não consegui enviar " + arq.name + (e && e.message ? ": " + e.message : "")); continue; }
     S.fotos.unshift(f); novas.push(f); if (f.assetId) agendaSalvar("foto", f);
   }
-  if (!silencioso && S.secao === "fotos") pintaFotos();
+  if (S.secao === "fotos") pintaFotos();
   if (novas.length && !silencioso) toast(novas.length === 1 ? "Foto adicionada ao banco." : novas.length + " fotos adicionadas ao banco.");
   return novas;
 }
@@ -1038,7 +1064,7 @@ function ligaSeletor() {
 function pintaCriar() {
   var pg = $("pg-criar"); pg.textContent = ""; var B = S.brief;
   var h = document.createElement("h2"); h.textContent = "Roteiro"; pg.appendChild(h);
-  var sub = document.createElement("p"); sub.className = "sub"; sub.textContent = "Cole ou escreva seu texto corrido. O Claude faz o resto: divide em lâminas, escreve a legenda e distribui as fotos. Você só edita."; pg.appendChild(sub);
+  var sub = document.createElement("p"); sub.className = "sub"; sub.textContent = "Cole ou escreva seu texto corrido e escolha o formato. O Claude faz o resto: divide em lâminas (ou em cenas, no reels), escreve a legenda e distribui as fotos. Você só edita."; pg.appendChild(sub);
   var box = document.createElement("div"); box.className = "criar"; pg.appendChild(box);
   var f = document.createElement("div"); f.className = "cartao-form"; box.appendChild(f);
   var txt = document.createElement("textarea"); txt.className = "grande"; txt.rows = 14; txt.value = B.base;
@@ -1047,7 +1073,7 @@ function pintaCriar() {
   f.appendChild(txt);
   var rod = document.createElement("div"); rod.className = "rodape"; f.appendChild(rod);
   var seg = document.createElement("div"); seg.className = "seg-simples"; seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Formato");
-  [["feed", "Carrossel"], ["story", "Story"]].forEach(function (o) {
+  [["feed", "Carrossel"], ["story", "Story"], ["reels", "Reels"]].forEach(function (o) {
     var bt = document.createElement("button"); bt.type = "button"; bt.textContent = o[1]; bt.setAttribute("aria-pressed", B.tipo === o[0] ? "true" : "false");
     bt.addEventListener("click", function () { B.tipo = o[0]; seg.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === bt ? "true" : "false"); }); });
     seg.appendChild(bt);
@@ -1074,6 +1100,7 @@ function pintaCriar() {
 }
 async function gerarConteudo() {
   var B = S.brief;
+  if (B.tipo === "reels") return gerarReels();
   if (!B.base.trim()) { toast("Escreva ou cole o seu texto primeiro."); return; }
   if (!cap.sample || B.gerando) return;
   B.gerando = true; B.msg = "O Claude está escrevendo. Leva alguns segundos."; pintaCriar(); setStatus("Claude escrevendo");
@@ -1087,7 +1114,7 @@ async function gerarConteudo() {
     var r = await cap.sample.json(prompt, { cache: false });
     var p = criaProjetoIA({ nome: r.nome || B.base.trim().slice(0, 40), formato: B.tipo, estilo: B.estilo, laminas: r.laminas });
     if (B.legenda && r.legenda) {
-      var t = { id: uid("t"), tipo: "legenda", titulo: "Legenda: " + p.nome, conteudo: limpaEmoji(r.legenda), criado: Date.now() };
+      var t = { id: uid("t"), tipo: "legenda", titulo: "Legenda: " + p.nome, conteudo: limpaEmoji(r.legenda), projeto: p.id, criado: Date.now() };
       S.textos.unshift(t); agendaSalvar("texto", t);
     }
     B.gerando = false; B.msg = "";
@@ -1096,6 +1123,29 @@ async function gerarConteudo() {
   } catch (e) {
     B.gerando = false; B.msg = e && e.code === "rate_limited" ? "Muitos pedidos seguidos. Espere um instante." : "Não consegui gerar agora. " + ((e && e.message) || "");
     if (S.secao === "criar") pintaCriar();
+  }
+  setStatus("salvo");
+}
+
+async function gerarReels() {
+  var B = S.brief;
+  if (!B.base.trim()) { toast("Escreva ou cole o seu texto primeiro."); return; }
+  if (!cap.sample || B.gerando) return;
+  B.gerando = true; B.msg = "O Claude está escrevendo o roteiro."; pintaCriar(); setStatus("Claude escrevendo");
+  try {
+    var r = await cap.sample.json(REGRAS_IDENTIDADE + "\n\nTransforme o texto abaixo em um roteiro de reels de 30 a 60 segundos, falado por mim para a câmera. Use as minhas palavras sempre que possível. Estrutura: gancho nos 3 primeiros segundos, desenvolvimento curto, fechamento com convite suave. Divida em cenas; cada cena tem: o que eu falo, o texto curto que aparece na tela (minúsculas, sem emoji) e uma sugestão de imagem ou enquadramento. Escreva também a legenda do post (curta, sem emoji).\nTexto:\n" + B.base.trim() +
+      "\n\nResponda apenas JSON: {\"titulo\":\"\",\"cenas\":[{\"fala\":\"\",\"tela\":\"\",\"imagem\":\"\"}],\"legenda\":\"\"}", { cache: false });
+    var cenas = (r.cenas || []).map(function (c, i) {
+      return "cena " + (i + 1) + "\nfala: " + limpaEmoji(c.fala || "") + "\nna tela: " + limpaEmoji(c.tela || "") + (c.imagem ? "\nimagem: " + limpaEmoji(c.imagem) : "");
+    }).join("\n\n");
+    var titulo = limpaEmoji(r.titulo || B.base.trim().slice(0, 40));
+    var t = { id: uid("t"), tipo: "roteiro", titulo: titulo, conteudo: cenas, criado: Date.now() };
+    S.textos.unshift(t); agendaSalvar("texto", t);
+    if (r.legenda) { var lg = { id: uid("t"), tipo: "legenda", titulo: "Legenda: " + titulo, conteudo: limpaEmoji(r.legenda), criado: Date.now() }; S.textos.unshift(lg); agendaSalvar("texto", lg); }
+    B.gerando = false; B.msg = ""; S.textoSel = t.id;
+    mostraSecao("reels", false); toast("Roteiro pronto. A legenda ficou em Legendas.");
+  } catch (e) {
+    B.gerando = false; B.msg = "Não consegui gerar agora. " + ((e && e.message) || ""); if (S.secao === "criar") pintaCriar();
   }
   setStatus("salvo");
 }
@@ -1247,12 +1297,12 @@ function ferramentasChat() {
         var p = atual(); if (!p || p.slides.length < 2) throw new Error("não é possível remover");
         p.slides.splice(Math.round(inp.n) - 1, 1); S.idx = Math.min(S.idx, p.slides.length - 1); toqueProjeto(); aplicaProjetoVivo(); return { ok: true };
       } },
-    { name: "salvarTexto", description: "Salva um texto (legenda, roteiro de reels ou ideias) na seção Textos.",
+    { name: "salvarTexto", description: "Salva um texto: legenda (aba Legendas) ou roteiro de reels (aba Reels). Ideias também vão para Legendas.",
       inputSchema: { type: "object", properties: { tipo: { type: "string", enum: ["legenda", "roteiro", "ideia", "outro"] }, titulo: { type: "string" }, conteudo: { type: "string" } }, required: ["tipo", "titulo", "conteudo"] },
       execute: function (inp) {
         var t = { id: uid("t"), tipo: TIPOS_TEXTO[inp.tipo] ? inp.tipo : "outro", titulo: limpaEmoji(inp.titulo).slice(0, 120), conteudo: limpaEmoji(inp.conteudo), criado: Date.now() };
         S.textos.unshift(t); S.textoSel = t.id; agendaSalvar("texto", t);
-        if (S.secao === "textos") pintaTextos(); toast("Texto salvo em Textos.");
+        if (S.secao === "legendas" || S.secao === "reels") pintaTextos(); toast(t.tipo === "roteiro" ? "Roteiro salvo em Reels." : "Salvo em Legendas.");
         return { ok: true };
       } }
   ];
@@ -1283,7 +1333,7 @@ async function enviarChat(texto) {
 function pedeAoClaude(txt) { $("entrada").value = ""; enviarChat(txt); }
 function montaSugestoes() {
   var box = $("sugestoes"); box.textContent = "";
-  ["faz um carrossel sobre medo de bico de pato", "escreve a legenda desse carrossel", "roteiro de reels sobre harmonização natural", "10 ideias de conteúdo"].forEach(function (t) {
+  ["faz um carrossel sobre medo de bico de pato", "escreve a legenda desse carrossel", "roteiro de reels sobre harmonização natural", "melhora a legenda"].forEach(function (t) {
     var b = document.createElement("button"); b.type = "button"; b.textContent = t; b.addEventListener("click", function () { enviarChat(t); }); box.appendChild(b);
   });
 }
