@@ -144,9 +144,23 @@ Observado nos prints do perfil. **Itens marcados (?) aguardam confirmação do u
 4. **Fundo/textura:** `abstract soft gradient of cool gray tones from #1F2228 to #9198A0, subtle grain, no objects, empty space for text`. 4:5 / 9:16.
 - Apoio nude (opcional e só em imagem): `a hint of warm sand (#D9D0C1) in highlights` no prompt, nunca em texto.
 
+## Tom de voz (DEFINIDO) — escrever como o Dr. Moisés (@moisespersin)
+
+Harmonizador facial de Mossoró, Natal e Assú. Vale para legendas, textos sobre foto, roteiros, slides e qualquer copy.
+
+- **Pessoa e clima:** primeira pessoa, íntimo e bem-humorado, como quem conversa com alguém próximo.
+- **Ritmo:** frases curtas, uma ideia por linha, geralmente começando em minúscula. Se uma frase curta resolve, não explicar.
+- **Metáfora central:** o rosto como obra de face [arte]: tela, desenho, arquitetura, construção, pontos de luz e sombra, singularidade.
+- **Posicionamento:** naturalidade sem exageros, planejamento, processo e o tempo de cada pessoa. Consulta é conversa, sem pressão nem julgamento.
+- **Com pacientes:** nomear o medo (bico de pato, rosto inflado, derretimento) e tranquilizar com metáfora simples ANTES de qualquer convite.
+- **Com profissionais:** colega opinativo. Fala do que já usou, dá notas, faz ressalva honesta e pede a opinião deles.
+- **Humor:** leve e autodepreciativo (haha, rs, juro, mundinho da hof). Fé e gratidão aparecem de forma natural, sem sermão.
+- **Colchetes são assinatura:** [review], [detalhes], re[conhecer].
+- **Emoji:** um por texto, preferindo 🩶 e 🫰🏾. Quase nenhuma hashtag.
+- **Final:** pergunta de conversa ou convite suave ("me contem", "me chama e vamos conversar"). NUNCA urgência, escassez ou promessa de perfeição.
+
 ## Pendente de definir (perguntar ao usuário antes de assumir)
 
-- Tom de voz (o texto sobre foto sugere 1ª pessoa, informal e provocativo; confirmar)
 - Cantos (por ora: retos) e grid
 - Escala de tamanhos por formato (slide, story, post, web)
 
