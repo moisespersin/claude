@@ -19,7 +19,7 @@ Referência visual: `assets/paleta.jpg`.
 | Grafite profundo | `#1F2228` | Fundos escuros, texto principal em fundo claro, títulos |
 | Grafite          | `#454953` | Texto secundário, blocos escuros, ícones |
 | Cinza médio      | `#9198A0` | Detalhes, rótulos, ícones inativos (NÃO para texto corrido) |
-| Cinza azulado    | `#C7CDD3` | Superfícies, cartões, divisores |
+| Cinza azulado    | `#C7CDD3` | Superfícies, cartões, fundos claros de apoio |
 | Névoa            | `#EDF0F0` | Fundo claro principal, texto sobre fundo escuro |
 
 ### Nudes — APENAS APOIO PARA IMAGENS (pontuais, nunca dominantes)
@@ -70,7 +70,7 @@ O usuário **aprovou** o teste em `assets/referencia/teste-aprovado.html` (image
 - **SEM linhas/filetes/divisórias** sob ou entre textos (o usuário não gosta: deixa o layout engessado). Separar blocos só com espaço em branco.
 - Cartões retos, sem sombra, só em tons de cinza; sem nude em texto.
 - Alternância de seções escuras (`#1F2228`, `#454953`) e claras (`#EDF0F0`).
-- Margens generosas (~110px em 1600px de largura), muito respiro.
+- Margens generosas (8% da largura), muito respiro; texto num bloco único.
 
 ## Logo (assinatura e ícone)
 
@@ -98,14 +98,14 @@ Observado nos prints do perfil. **Itens marcados (?) aguardam confirmação do u
 
 - **Fotografia:** close-ups clínicos de perfil, lábios e nariz; antes/depois em colunas ou empilhados (2–3 imagens, fatias retas, sem borda); retratos do usuário em roupas cinza/preto/neutras; fundos cinza, off-white e consultório. Clima geral: neutro, levemente frio e dessaturado, pele natural (?).
 - **Texto sobre foto:** Manrope, branco (ou grafite sobre foto clara), pesos Regular/Medium, tracking justo e entrelinha apertada, alinhado à esquerda ou direita em um canto; frases curtas, geralmente em minúsculas e terminadas com ponto.
-- **Palavra-chave em Relationship:** uma palavra grande em itálico serifado por peça (ex.: "lábios", "empodere", "exalte", "história", "papel", "mágica"), contrastando com o Manrope pequeno ao redor.
+- **Palavra-chave em Relationship:** só em ALGUMAS peças (não em todas); quando entra, é uma palavra/frase curta grande em itálico serifado, como destaque (ex.: "lábios", "empodere", "calma"), contrastando com o Manrope pequeno ao redor.
 - **Manuscrito (Biro):** comentário curto, pequeno, entre parênteses ou como "voz baixa" (ex.: "(isso é revolucionário)", "Prometa?").
 - **Etiquetas/realce:** faixa de fundo sólido atrás do texto (branca ou grafite) para frases de destaque, e rótulos minúsculos em caixa alta espaçada ("ANTES", "DEPOIS", "NARIZ", "LÁBIOS", "MANDÍBULA").
-- **Marca:** assinatura vertical branca pequena no canto inferior de fotos de antes/depois; `@moisespersin` (SEM acento, tudo minúsculo) minúsculo no topo/rodapé em peças de texto, em Manrope: "@" e "persin" em Bold e "moises" em Regular (`<b>@</b>moises<b>persin</b>`). Atenção: **"@" em negrito, "moises" Regular (400), "persin" Bold (700)**: `<b>@</b>moises<b>persin</b>`.
-- **Ilustração:** desenhos a grafite/carvão em escala de cinza (nuvens, outdoor, farol, mãos de dentista), recortados sobre fundo cinza claro ou off-white, com texto pequeno e centralizado (?).
-- **Peças claras:** fundo branco/off-white com muito respiro, texto pequeno e centralizado (ex.: agenda "Um dia normal sendo dentista no Brasil") (?). Sem linhas decorativas.
+- **Marca:** assinatura vertical branca pequena no canto inferior de fotos de antes/depois; `@moisespersin` (SEM acento, tudo minúsculo) minúsculo no topo/rodapé em peças de texto, em Manrope: **"@" Bold, "moises" Regular (400), "persin" Bold (700)**: `<b>@</b>moises<b>persin</b>`.
+- **Ilustração:** desenhos a grafite/carvão em escala de cinza (nuvens, outdoor, farol, mãos de dentista), recortados sobre fundo cinza claro ou off-white. Posso criar no estilo, mostrando prévia e pedindo aprovação.
+- **Peças claras:** fundo branco/off-white com muito respiro, texto num bloco único (ex.: agenda "Um dia normal sendo dentista no Brasil"). Sem linhas decorativas.
 - **Exceções coloridas** (paródia Spotify "Retrospectiva 2026", cenários coloridos): fogem da identidade. **Nunca aplicar por conta própria: SEMPRE perguntar ao usuário antes** de usar qualquer cor fora da paleta ou estilo de tendência/meme.
-- **Formato do feed:** retrato 4:5 (1080×1350) e vídeos 9:16 (1080×1920) (?).
+- **Formatos (confirmados):** feed 4:5 (1080×1350) e stories/reels 9:16 (1080×1920).
 
 ## Tratamento de cor das fotos (DECIDIDO)
 
@@ -114,8 +114,8 @@ Observado nos prints do perfil. **Itens marcados (?) aguardam confirmação do u
 - **Pessoas e pele:** ajuste **mínimo**, só o suficiente para a pele ficar harmoniosa com o restante da imagem. Nunca deixar a pele cinza, azulada ou sem vida; preservar o tom natural.
 - Cuidar das transições (máscara suave entre pele e ambiente) para não parecer recorte nem criar halos.
 - Se uma foto tiver cores fortes difíceis de neutralizar sem estragar a pele (ex.: roupa laranja, cenário colorido), mostrar a prévia e perguntar.
-- **Método aprovado:** suave nas pessoas, mais forte no ambiente/cenário. Script reutilizável em `ferramentas/tratamento_cor.py` (3º argumento = força no ambiente, 0–1). Exemplo: `assets/referencia/tratamento-cor-exemplo.png` (nota: o exemplo usa foto já tratada pelo usuário; em foto bruta o efeito será mais visível).
-- **Feedback da rodada de teste (10 fotos):** lábios e pele NÃO podem perder a cor (principal do trabalho do usuário); pele só com ajuste mínimo/suave; madeira e paredes quentes predominantes DEVEM esfriar (parâmetros `quente_amb`, `restringir_rosto` do script); fotos 3, 5, 6, 8 e 10 da rodada 2 foram as preferidas (referência de intensidade).
+- **[Histórico, substituído pelo método de região abaixo]** `ferramentas/tratamento_cor.py` (global, suave nas pessoas). Hoje só fornece funções auxiliares (guided filter, rostos, paleta) usadas por `recolor_semente.py`. Para tratar fotos, usar SEMPRE o método de região.
+- **Feedback da rodada de teste (10 fotos):** lábios e pele NÃO podem perder a cor (principal do trabalho do usuário); pele só com ajuste mínimo/suave; madeira e paredes quentes predominantes DEVEM esfriar. Resultado aprovado: `assets/referencia/teste-10-fotos-rodada6.png`.
 - **REGRA ABSOLUTA: nunca deixar halo, contorno difuso, bloco/retângulo ou mancha na imagem tratada.** Se não der para tratar sem artefato, não tratar (manter original) e avisar.
 - **Método aprovado para recolorir fundo liso predominante** (parede, madeira, cortina): `ferramentas/recolor_semente.py`. Avaliar a imagem, escolher uma semente no fundo, recortar as pessoas com GrabCut (`pessoas=[caixas]`) e recolorir por faixa de cor (preserva luz/sombra, croma ~30%, tom cinza frio da paleta), com bordas coladas na imagem (guided filter). Exemplos em `assets/referencia/` (07 parede bege -> cinza; 01 madeira -> grafite-taupe). Nunca proteger com retângulos nem elipses (geram bloco/halo).
 - **Amarelo/tom quente MUITO predominante (parede, madeira, cortina):** eu escolho a região onde atuar e o LIMITE dela (sementes + silhueta das pessoas), mostro o limite desenhado sobre a foto (`prever_limite`) e só aplico depois do usuário aprovar ou ajustar. Nunca deixar a cor se espalhar além do limite.
@@ -125,7 +125,7 @@ Observado nos prints do perfil. **Itens marcados (?) aguardam confirmação do u
   - **TRATAMENTO DE IMAGEM APROVADO (rodada 6) — onde aplicar:** o tratamento completo (região + limite + cinzas marcantes, `paleta=0.30`) é para as **imagens PRINCIPAIS** da peça (capa, foto de destaque, foto hero). As demais imagens da peça (secundárias, miniaturas, apoio) recebem tratamento mais LEVE: esfriamento suave (`harmonizar`, croma reduzido), sem recorte de região. Em caso de dúvida sobre qual é a principal, perguntar.
   - **Conferência obrigatória antes de mostrar:** recortes a 100% nas bordas críticas (moldura, cabelo, rodapé, objetos) comparando original | limite | resultado. Se aparecer degrau, anel ou pedaço sem tratar, corrigir os marcadores e refazer. Referência: `assets/referencia/limite-v2.png`.
 - **Harmonização:** usar `harmonizar=0.8` no `recolor` para que o resto da cena (fora das pessoas) receba um esfriamento leve e não haja "corte" entre zona recolorida e não recolorida (ex.: interior do espelho na foto 01).
-- Fotos sem fundo liso predominante (close-ups de pele/lábios, fundos desfocados ou mistos): manter a cor original, no máximo ajuste global muito leve; nunca descolorir pele/lábios/cabelo.
+- Fotos de close/retrato com fundo desfocado ou misto: o FUNDO também muda (ver `todo_fundo=True` acima, aprovado nas fotos 02, 04, 09); pele, lábios, cabelo e roupa nunca são descoloridos. Só deixar a foto 100% original se não houver como tratar sem artefato (regra absoluta), e avisar.
 - Nudes (`#D9D0C1`, `#BFA893`) podem aparecer como tom de apoio de imagem (ex.: tom quente leve nas luzes), nunca em texto.
 
 ## Prompts de imagem (o usuário gera em outra plataforma)
@@ -148,9 +148,9 @@ Observado nos prints do perfil. **Itens marcados (?) aguardam confirmação do u
 
 **Guia completo (fonte da verdade): `referencia-texto/tom-de-voz-moisespersin.md`.** Ler antes de escrever qualquer texto: traz vocabulário, fórmulas por formato (caso de paciente, educativo, técnico para profissionais, pessoal, reel, stories, respostas a comentários), emojis, como convidar sem vender e o que nunca fazer. O resumo abaixo é só atalho.
 
-- **Frase-mãe do perfil:** "Valorizo sua singularidade em obras de face [arte]." (literal, usar assim).
-
 Harmonizador facial de Mossoró, Natal e Assú. Vale para legendas, textos sobre foto, roteiros, slides e qualquer copy.
+
+- **Frase-mãe do perfil:** "Valorizo sua singularidade em obras de face [arte]." (literal, usar assim).
 
 - **Pessoa e clima:** primeira pessoa, íntimo e bem-humorado, como quem conversa com alguém próximo.
 - **Ritmo:** frases curtas, uma ideia por linha, geralmente começando em minúscula. Se uma frase curta resolve, não explicar.
@@ -181,6 +181,30 @@ Harmonizador facial de Mossoró, Natal e Assú. Vale para legendas, textos sobre
 | Assinatura: **`@` Bold** + `moises` Regular + **`persin` Bold** | 26 px, canto inferior esquerdo | 28 px, acima da zona segura de base |
 
 Regra de ouro: uma ideia por peça, no máximo título + corpo curto + assinatura. Se o texto não cabe com respiro, dividir em outra lâmina do carrossel.
+
+## MODELOS PRONTOS (usar SEMPRE como ponto de partida)
+
+Em `modelos/` (base.css + HTML). Todos os valores da escala, margens, pesos, cores e zonas seguras já estão no `base.css`; **não reinventar layout, copiar o modelo e trocar o texto/foto**. Renderizar com `node ferramentas/renderizar.js modelos/X.html saida.png` (sai no tamanho exato 1080×1350 ou 1080×1920). Folha de referência: `assets/referencia/modelos-folha.png`.
+
+| Modelo | Uso |
+|---|---|
+| `feed-capa-foto.html` | capa de carrossel/post com foto principal tratada; bloco de texto no terço inferior |
+| `feed-capa-relationship.html` | idem, com palavra em Relationship como destaque (só em alguns casos) |
+| `feed-conteudo-escuro.html` | lâmina de conteúdo, fundo `#1F2228`, bloco centralizado verticalmente |
+| `feed-conteudo-claro.html` | lâmina de conteúdo, fundo `#EDF0F0` (alternar com a escura) |
+| `feed-fechamento.html` | última lâmina: assinatura vertical (logo) + pergunta de conversa + `@moisespersin` |
+| `story.html` | story/reel: foto no topo fundida no grafite, bloco dentro da zona segura |
+
+**Estrutura de carrossel (5 a 7 lâminas):** 1 capa (foto principal tratada, gancho curto) → 2–5 conteúdo (uma ideia por lâmina, alternando escuro/claro) → 1 fechamento (pergunta de conversa, sem urgência/escassez). Só a capa e, se houver, outra foto de destaque recebem o tratamento COMPLETO; fotos de apoio, o leve.
+
+**Regras de composição que os modelos já cumprem (conferir sempre):**
+1. Texto num bloco único à esquerda, até ~70% da largura; nunca espalhado.
+2. NUNCA texto sobre rosto, olhos ou lábios. Sem espaço na foto? Usar foto no topo + bloco abaixo (como no story) ou fundo liso.
+3. Degradê sobre foto só entre grafites (`#1F2228`), nunca colorido.
+4. Sem linhas/filetes. Cantos retos. Sem sombras. Nudes nunca em texto.
+5. Foto de capa e `.foto` já tratadas com o método da skill (prévia do limite aprovada quando houver amarelo predominante).
+
+**Conferência final antes de mostrar (checklist):** paleta só da skill · fontes Manrope (+ Relationship só se pedida/necessária) · assinatura `<b>@</b>moises<b>persin</b>` · tom de voz do guia (minúsculas, curto, 1 emoji, termina em convite) · um bloco de texto · zona segura nos stories · imagem com descrição + prompt EN/PT quando precisar gerar.
 
 ## Pendente de definir (perguntar ao usuário antes de assumir)
 
