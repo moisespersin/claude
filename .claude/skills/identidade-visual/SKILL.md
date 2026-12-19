@@ -48,7 +48,7 @@ Arquivos em `assets/fonts/` (CSS pronto: `assets/fonts/fonts.css`). Sempre embut
 - Arquivos: `manrope/*.ttf` (estáticos) e `manrope/Manrope-Variable.ttf` (variável, eixo wght). Licença OFL.
 
 ### 2. Relationship of Melodrame — fonte de DETALHE
-- **NÃO entra em toda peça.** Só aparece em alguns casos, quando pedido ou claramente necessário (uma palavra ou frase curta). Quando aparece, ela é o **DESTAQUE** da peça: tamanho grande, protagonista, nunca tímida nem escondida. Referência: `assets/referencia/relationship-destaque.png` (feed com ~360 px, título Manrope reduzido para ~76 px). Quando NÃO entra, o título em Manrope (ExtraLight + ExtraBold) é o destaque. Nunca em texto extenso nem como fonte de corpo.
+- **NÃO entra em toda peça.** Só aparece em alguns casos, quando pedido ou claramente necessário (uma palavra ou frase curta). Quando aparece, ela é o **DESTAQUE** da peça: tamanho grande, protagonista, nunca tímida nem escondida. Referência: `assets/referencia/relationship-destaque.png` (feed com ~290 px, título Manrope reduzido para ~64 px). Quando NÃO entra, o título em Manrope (ExtraLight + ExtraBold) é o destaque. Nunca em texto extenso nem como fonte de corpo.
 - Tem acentos e números. Arquivo: `relationship/RelationshipOfMelodrame.ttf`.
 
 ### 3. Biro Script — MANUSCRITO (a mais rara)
@@ -63,7 +63,7 @@ Arquivos em `assets/fonts/` (CSS pronto: `assets/fonts/fonts.css`). Sempre embut
 ## Referência aprovada
 
 O usuário **aprovou** o teste em `assets/referencia/teste-aprovado.html` (imagem: `teste-aprovado.png`). Em caso de dúvida de estilo, reproduzir o que aparece ali. O que foi aprovado:
-- Título grande em Manrope com **contraste de pesos extremos** (ExtraLight 200 + ExtraBold 800 na mesma peça), tracking levemente negativo e entrelinha justa (~1.0).
+- Título grande em Manrope com **contraste de pesos extremos** (ExtraLight 200 + ExtraBold 800 na mesma peça), tracking levemente negativo e entrelinha bem justa (~0.92).
 - Corpo em Manrope Regular (400), entrelinha ~1.5, cor `#C7CDD3` sobre fundo escuro e `#454953` sobre claro.
 - Legendas/rótulos pequenos: Manrope SemiBold, caixa alta, espaçamento de letras amplo (~0.2em), cor `#9198A0`.
 - Detalhe em Relationship (só em alguns casos, ver seção 2): tamanho grande, como destaque, em **branco/cinza claro (nunca nude)**.
@@ -101,7 +101,7 @@ Observado nos prints do perfil. **Itens marcados (?) aguardam confirmação do u
 - **Palavra-chave em Relationship:** uma palavra grande em itálico serifado por peça (ex.: "lábios", "empodere", "exalte", "história", "papel", "mágica"), contrastando com o Manrope pequeno ao redor.
 - **Manuscrito (Biro):** comentário curto, pequeno, entre parênteses ou como "voz baixa" (ex.: "(isso é revolucionário)", "Prometa?").
 - **Etiquetas/realce:** faixa de fundo sólido atrás do texto (branca ou grafite) para frases de destaque, e rótulos minúsculos em caixa alta espaçada ("ANTES", "DEPOIS", "NARIZ", "LÁBIOS", "MANDÍBULA").
-- **Marca:** assinatura vertical branca pequena no canto inferior de fotos de antes/depois; `@moisespersin` (SEM acento, tudo minúsculo) minúsculo no topo/rodapé em peças de texto, em Manrope: "@moises" em peso leve/Regular e "persin" em SemiBold/Bold (`@moises<b>persin</b>`). Atenção: **só "persin" em negrito**; "@moises" nunca em negrito.
+- **Marca:** assinatura vertical branca pequena no canto inferior de fotos de antes/depois; `@moisespersin` (SEM acento, tudo minúsculo) minúsculo no topo/rodapé em peças de texto, em Manrope: "@" e "persin" em Bold e "moises" em Regular (`<b>@</b>moises<b>persin</b>`). Atenção: **"@" em negrito, "moises" Regular (400), "persin" Bold (700)**: `<b>@</b>moises<b>persin</b>`.
 - **Ilustração:** desenhos a grafite/carvão em escala de cinza (nuvens, outdoor, farol, mãos de dentista), recortados sobre fundo cinza claro ou off-white, com texto pequeno e centralizado (?).
 - **Peças claras:** fundo branco/off-white com muito respiro, texto pequeno e centralizado (ex.: agenda "Um dia normal sendo dentista no Brasil") (?). Sem linhas decorativas.
 - **Exceções coloridas** (paródia Spotify "Retrospectiva 2026", cenários coloridos): fogem da identidade. **Nunca aplicar por conta própria: SEMPRE perguntar ao usuário antes** de usar qualquer cor fora da paleta ou estilo de tendência/meme.
@@ -174,10 +174,10 @@ Harmonizador facial de Mossoró, Natal e Assú. Vale para legendas, textos sobre
 |---|---|---|
 | Margens | 86 px em todos os lados | 86 px nos lados; **zona segura** topo 250 px e base 340 px (interface do app, não colocar texto) |
 | Rótulo (caps, SemiBold, tracking 0.2em, `#9198A0`) | 22 px | 24 px |
-| Relationship (só em alguns casos; quando entra, é o destaque) | 84 a 140 px | 100 a 160 px |
-| Título (ExtraLight 200 + ExtraBold 800 na palavra-chave, lh 1.0, tracking -0.025em) | 112 px | 128 px |
-| Corpo (Regular 400, lh 1.5, `#C7CDD3` no escuro) | 34 px | 38 px |
-| Assinatura: `@moises` Light + **`persin` Bold** (só "persin" em negrito) | 26 px, canto inferior esquerdo | 28 px, acima da zona segura de base |
+| Relationship (só em alguns casos; quando entra, é o destaque) | ~290 px (palavra de destaque); título Manrope junto cai para ~64 px | ~330 px; título junto ~72 px |
+| Título (ExtraLight 200 + ExtraBold 800 na palavra-chave, **lh 0.92**, tracking -0.025em) | 96 px | 110 px |
+| Corpo (Regular 400, **lh 1.32**, `#C7CDD3` no escuro) | 34 px | 38 px |
+| Assinatura: **`@` Bold** + `moises` Regular + **`persin` Bold** | 26 px, canto inferior esquerdo | 28 px, acima da zona segura de base |
 
 Regra de ouro: uma ideia por peça, no máximo título + corpo curto + assinatura. Se o texto não cabe com respiro, dividir em outra lâmina do carrossel.
 
