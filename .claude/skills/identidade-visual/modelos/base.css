@@ -8,11 +8,11 @@ body{background:#C7CDD3}
 .story{height:1920px;--t:110px;--c:38px;--r:24px;--rel:330px;--tr:72px;--a:28px;--base:340px;--topo:250px}  /* zona segura: topo 250, base 340 */
 .escuro{background:#1F2228;color:#EDF0F0;--corpo:#C7CDD3;--rot:#9198A0}
 .claro{background:#EDF0F0;color:#1F2228;--corpo:#454953;--rot:#454953}
-/* fundo de foto: foto tratada + degradê só entre grafites (nunca colorido) */
+/* fundo de foto: foto já enquadrada (ferramentas/montar_peca.py). SEM degradê de borda. */
 .foto{position:absolute;inset:0;background-size:cover;background-position:center}
-.foto::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(31,34,40,.88) 0%,rgba(31,34,40,.55) 38%,rgba(31,34,40,0) 70%)}
 /* BLOCO ÚNICO de texto: tudo junto, à esquerda, até ~70% da largura */
-.bloco{position:absolute;left:var(--m);width:700px}
+.bloco{position:absolute;left:var(--m);width:700px;z-index:2}
+.bloco.dir{left:auto;right:var(--m)}
 .pos-baixo{bottom:var(--base)} .pos-topo{top:var(--topo)} .pos-centro{top:50%;transform:translateY(-50%)}
 .rotulo{font-weight:600;font-size:var(--r);letter-spacing:.2em;text-transform:uppercase;color:var(--rot);margin-bottom:34px}
 .titulo{white-space:nowrap;font-weight:200;font-size:var(--t);line-height:.92;letter-spacing:-.025em}
@@ -26,7 +26,9 @@ body{background:#C7CDD3}
 .escuro .assinatura b,.escuro .titulo{color:#EDF0F0} .claro .assinatura b{color:#1F2228}
 .logo{display:block;width:260px;margin-bottom:40px}
 /* texto de tamanho livre dentro do bloco não deve passar de ~70% do card */
-/* story com foto: a foto ocupa a parte de cima e funde no grafite; o bloco de texto fica na zona segura, SEM cobrir o rosto */
-.story .foto.topo{bottom:auto;height:1300px}
-.story .foto.topo::after{background:linear-gradient(to top,#1F2228 0%,rgba(31,34,40,.6) 25%,rgba(31,34,40,0) 55%)}
 /* REGRA: nunca colocar texto sobre rosto, olhos ou lábios; se a foto não deixar espaço, usar o modelo com foto no topo ou fundo liso */
+/* ESFUMADO PERSONALIZADO: preto, opacidade leve (--esf), só atrás do bloco de texto e só quando o contraste pede. Nunca nas bordas. */
+.bloco.esf::before{content:"";position:absolute;z-index:-1;left:-150px;right:-210px;top:-120px;bottom:-120px;
+ background:radial-gradient(ellipse closest-side at 45% 50%,rgba(0,0,0,var(--esf)) 0%,rgba(0,0,0,calc(var(--esf)*.55)) 55%,rgba(0,0,0,0) 100%)}
+/* sobre foto o rótulo usa cinza claro (o cinza médio some na imagem) */
+.foto ~ .bloco .rotulo{--rot:#C7CDD3}

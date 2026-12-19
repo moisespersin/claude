@@ -33,7 +33,7 @@ Referência visual: `assets/paleta.jpg`.
 
 - **NUDES NUNCA EM TEXTO** (nem título, nem palavra de destaque, nem manuscrito, nem legenda, nem logo). Texto usa só cinzas, branco `#EDF0F0` e grafite. Nudes servem apenas como apoio para imagens (tom de fotos/ilustrações, fundos de imagem, molduras).
 - Proporção alvo: **~85–90% cinzas / 10–15% nudes**. Os nudes nunca viram fundo principal de página/slide inteiro.
-- Não usar preto puro (`#000`) nem branco puro (`#FFF`): usar `#1F2228` e `#EDF0F0`.
+- Não usar preto puro (`#000`) nem branco puro (`#FFF`) em cores de design: usar `#1F2228` e `#EDF0F0`. (Única exceção: o esfumado local atrás do texto sobre foto, preto translúcido; ver seção de enquadramento.)
 - Não introduzir outras cores (nada de azul, vermelho, verde etc.), nem gradientes coloridos. Gradientes só entre tons da própria paleta.
 - Contraste: texto em `#9198A0`, `#D9D0C1` ou `#BFA893` sobre fundo claro NÃO é legível; usar `#1F2228`/`#454953` para texto em fundo claro e `#EDF0F0` (ou `#D9D0C1`) em fundo escuro.
 - Fundos: alternar entre escuro (`#1F2228`/`#454953`) e claro (`#EDF0F0`/`#C7CDD3`), mantendo coerência dentro de uma mesma peça.
@@ -182,29 +182,33 @@ Harmonizador facial de Mossoró, Natal e Assú. Vale para legendas, textos sobre
 
 Regra de ouro: uma ideia por peça, no máximo título + corpo curto + assinatura. Se o texto não cabe com respiro, dividir em outra lâmina do carrossel.
 
-## MODELOS PRONTOS (usar SEMPRE como ponto de partida)
+## MODELOS PRONTOS E ENQUADRAMENTO (usar SEMPRE como ponto de partida)
 
-Em `modelos/` (base.css + HTML). Todos os valores da escala, margens, pesos, cores e zonas seguras já estão no `base.css`; **não reinventar layout, copiar o modelo e trocar o texto/foto**. Renderizar com `node ferramentas/renderizar.js modelos/X.html saida.png` (sai no tamanho exato 1080×1350 ou 1080×1920). Folha de referência: `assets/referencia/modelos-folha.png`.
+**Peças com foto: `ferramentas/montar_peca.py`** (enquadra, posiciona o texto e decide o esfumado sozinho). Exemplo:
+`python3 ferramentas/montar_peca.py --foto foto_tratada.png --formato feed --rotulo 'consulta [detalhes]' --titulo 'rosto não é<br><b>carimbo.</b><br>é <b>tela.</b>' --saida peca.png`
+Opções: `--formato feed|story`, `--rel 'calma.'` (Relationship como destaque, só em alguns casos), `--corpo`, `--lado auto|esq|dir`, `--foco x,y` (frações; para foto sem rosto detectado, como close de lábios), `--sem-assinatura`. Sai o PNG no tamanho exato e um JSON com `avisos`: **ler os avisos e resolver antes de mostrar** (texto cobrindo rosto/corpo, foto clara demais, linha larga demais, foto de baixa resolução).
 
+**Enquadramento profissional (regras do usuário, já implementadas):**
+1. Recorte na proporção do formato, no maior tamanho possível, **sem cortar o topo da cabeça**; cabeça na região dos terços (um pouco acima do centro) e **afastada do lado do texto** para equilibrar a composição.
+2. Mais de um rosto: enquadra pelo conjunto. Rosto não detectado (close de lábios, objetos): informar `--foco`.
+3. **Texto nunca cobre rosto, olhos ou lábios, e evita corpo/roupa quando há área livre.** O bloco escolhe o canto (esq/dir × topo/centro/baixo, respeitando a zona segura dos stories) com menos conflito, área calma e escura. Se nenhum canto serve, a ferramenta avisa: trocar de foto, encurtar o texto (bloco menor) ou enquadrar de outro jeito.
+4. Títulos em linhas curtas, quebradas com `<br>` (o bloco não passa de ~70% da largura).
+
+**ESFUMADO (decisão do usuário):** NADA de degradê nas bordas da imagem (parece vitrine/comercial). O esfumado é **personalizado: preto, opacidade leve, só atrás do bloco de texto e só quando o contraste exigir** (calculado: texto claro precisa de 4,5:1 sobre o pior trecho da foto atrás dele). Teto 40%; se não bastar, não escurecer mais: mudar o canto, a foto ou usar texto grafite. Sem esfumado quando a foto já tem contraste. (Exceção registrada: este esfumado usa preto `rgba(0,0,0,x)`, a única presença de preto permitida, sempre translúcido; nunca preto sólido.) Rótulo sobre foto usa `#C7CDD3`, não o cinza médio.
+
+**Modelos sem foto** (`modelos/`, CSS em `base.css`, renderizar com `node ferramentas/renderizar.js modelos/X.html saida.png`):
 | Modelo | Uso |
 |---|---|
-| `feed-capa-foto.html` | capa de carrossel/post com foto principal tratada; bloco de texto no terço inferior |
-| `feed-capa-relationship.html` | idem, com palavra em Relationship como destaque (só em alguns casos) |
 | `feed-conteudo-escuro.html` | lâmina de conteúdo, fundo `#1F2228`, bloco centralizado verticalmente |
 | `feed-conteudo-claro.html` | lâmina de conteúdo, fundo `#EDF0F0` (alternar com a escura) |
 | `feed-fechamento.html` | última lâmina: assinatura vertical (logo) + pergunta de conversa + `@moisespersin` |
-| `story.html` | story/reel: foto no topo fundida no grafite, bloco dentro da zona segura |
+Folha de referência: `assets/referencia/modelos-folha.png`.
 
-**Estrutura de carrossel (5 a 7 lâminas):** 1 capa (foto principal tratada, gancho curto) → 2–5 conteúdo (uma ideia por lâmina, alternando escuro/claro) → 1 fechamento (pergunta de conversa, sem urgência/escassez). Só a capa e, se houver, outra foto de destaque recebem o tratamento COMPLETO; fotos de apoio, o leve.
+**Estrutura de carrossel (5 a 7 lâminas):** 1 capa (`montar_peca.py` com foto principal tratada, gancho curto) → 2–5 conteúdo (uma ideia por lâmina, alternando escuro/claro) → 1 fechamento (pergunta de conversa, sem urgência/escassez). Só a capa e, se houver, outra foto de destaque recebem o tratamento COMPLETO de cor; fotos de apoio, o leve.
 
-**Regras de composição que os modelos já cumprem (conferir sempre):**
-1. Texto num bloco único à esquerda, até ~70% da largura; nunca espalhado.
-2. NUNCA texto sobre rosto, olhos ou lábios. Sem espaço na foto? Usar foto no topo + bloco abaixo (como no story) ou fundo liso.
-3. Degradê sobre foto só entre grafites (`#1F2228`), nunca colorido.
-4. Sem linhas/filetes. Cantos retos. Sem sombras. Nudes nunca em texto.
-5. Foto de capa e `.foto` já tratadas com o método da skill (prévia do limite aprovada quando houver amarelo predominante).
+**Regras de composição (conferir sempre):** texto num bloco único à esquerda/direita, nunca espalhado · sem linhas/filetes · cantos retos, sem sombras · nudes nunca em texto · degradê colorido proibido.
 
-**Conferência final antes de mostrar (checklist):** paleta só da skill · fontes Manrope (+ Relationship só se pedida/necessária) · assinatura `<b>@</b>moises<b>persin</b>` · tom de voz do guia (minúsculas, curto, 1 emoji, termina em convite) · um bloco de texto · zona segura nos stories · imagem com descrição + prompt EN/PT quando precisar gerar.
+**Conferência final antes de mostrar (checklist):** paleta só da skill · Manrope (+ Relationship só se pedida/necessária) · assinatura `<b>@</b>moises<b>persin</b>` · tom de voz do guia (minúsculas, curto, 1 emoji, termina em convite) · enquadramento: rosto inteiro e bem emoldurado, texto longe do rosto · esfumado só se necessário e leve · zona segura nos stories · avisos do JSON resolvidos · imagem com descrição + prompt EN/PT quando precisar gerar.
 
 ## Pendente de definir (perguntar ao usuário antes de assumir)
 
