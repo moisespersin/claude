@@ -346,7 +346,7 @@ function desenhaLamina(ctx, s, p, opts) {
   ctx.fillStyle = c.fundo; ctx.fillRect(0, 0, W, H);
   var temFoto = false;
   if (s.fundo === "foto" && s.foto && s.foto.url) {
-    var im = pegaImg(s.foto.url);
+    var im = pegaImg(urlFoto(s.foto));
     if (im) { desenhaFoto(ctx, imgAjustada(im, s.foto), s.foto, W, H); temFoto = true; }
   }
   var L = layout(ctx, s, p);
@@ -555,7 +555,7 @@ function iniciaDrag(e) {
   tela.focus({ preventScroll: true });
   pts[e.pointerId] = { x: e.clientX, y: e.clientY };
   if (Object.keys(pts).length === 2 && s.fundo === "foto" && s.foto && s.foto.url) {
-    var im0 = pegaImg(s.foto.url);
+    var im0 = pegaImg(urlFoto(s.foto));
     if (im0) {
       var D0 = DIM[p.formato], G0 = normalizaFoto(s.foto, im0, D0.w, D0.h), g = geoPinca();
       drag = { tipo: "pinca", d0: g.d, a0: g.ang, mx0: g.mx, my0: g.my, z0: G0.z, r0: s.foto.rot || 0, fx0: G0.fx, fy0: G0.fy };
@@ -578,7 +578,7 @@ function iniciaDrag(e) {
     if (!hit && L.logo && dentro(L.logo, c)) hit = "logo";
     if (!hit && L.tem && dentro(rectAlvo(L, "bloco"), c)) hit = "bloco";
     if (hit) { S.sel = hit; drag = { tipo: "mover", moveu: false, x0: c.x, y0: c.y }; atualizaPainel(); }
-    else if (s.fundo === "foto" && s.foto && s.foto.url) { var imx = pegaImg(s.foto.url), Dx = DIM[p.formato]; var Gx = imx ? normalizaFoto(s.foto, imx, Dx.w, Dx.h) : { fx: 0.5, fy: 0.5 }; drag = { tipo: "foto", x0: c.x, y0: c.y, fx: Gx.fx, fy: Gx.fy }; }
+    else if (s.fundo === "foto" && s.foto && s.foto.url) { var imx = pegaImg(urlFoto(s.foto)), Dx = DIM[p.formato]; var Gx = imx ? normalizaFoto(s.foto, imx, Dx.w, Dx.h) : { fx: 0.5, fy: 0.5 }; drag = { tipo: "foto", x0: c.x, y0: c.y, fx: Gx.fx, fy: Gx.fy }; }
     else drag = null;
   }
   if (drag) { try { tela.setPointerCapture(e.pointerId); } catch (er) { /* ignora */ } pedeRedesenho(); }
@@ -588,7 +588,7 @@ function moveDrag(e) {
   if (pts[e.pointerId]) pts[e.pointerId] = { x: e.clientX, y: e.clientY };
   if (drag && drag.tipo === "pinca") {
     if (Object.keys(pts).length < 2 || !s.foto) return;
-    var imp = pegaImg(s.foto.url); if (!imp) return;
+    var imp = pegaImg(urlFoto(s.foto)); if (!imp) return;
     var Dp = DIM[p.formato], g = geoPinca(), f = s.foto;
     f.zoom = drag.z0 * g.d / drag.d0 * 100;
     var r = drag.r0 + (g.ang - drag.a0);
@@ -645,7 +645,7 @@ function moveDrag(e) {
   } else if (drag.tipo === "alt") {
     hd.o[hd.h] = Math.max(80, Math.min(D.h, c.y - 14 - drag.y0)); atualizaPainel(); pedeRedesenho();
   } else if (drag.tipo === "foto") {
-    var im = pegaImg(s.foto.url); if (!im) return;
+    var im = pegaImg(urlFoto(s.foto)); if (!im) return;
     var f = s.foto, G = fotoGeom(im.naturalWidth || im.width, im.naturalHeight || im.height, f, D.w, D.h);
     var cs = Math.cos(G.rot), sn = Math.sin(G.rot), dx = c.x - drag.x0, dy = c.y - drag.y0;
     f.x = drag.fx - (dx * cs + dy * sn) / G.dw; f.y = drag.fy - (-dx * sn + dy * cs) / G.dh;
@@ -683,7 +683,7 @@ function escalaSel(f) {
 function roda(e) {
   var s = lamina();
   if (s && s.fundo === "foto" && s.foto && s.foto.url) {
-    var im = pegaImg(s.foto.url); if (!im) return;
+    var im = pegaImg(urlFoto(s.foto)); if (!im) return;
     e.preventDefault();
     var D = DIM[atual().formato], f = s.foto, dy = e.deltaY || e.deltaX;
     if (e.shiftKey || e.altKey) { f.rot = (f.rot || 0) - dy * 0.12; }
@@ -703,7 +703,7 @@ function sincFotoUI(s) {
 }
 function mudaFoto(fn) {
   var s = lamina(); if (!s || !s.foto) return;
-  fn(s.foto); var im = pegaImg(s.foto.url), D = DIM[atual().formato];
+  fn(s.foto); var im = pegaImg(urlFoto(s.foto)), D = DIM[atual().formato];
   if (im) normalizaFoto(s.foto, im, D.w, D.h);
   sincFotoUI(s); pedeRedesenho(); toqueProjeto();
 }
@@ -860,7 +860,7 @@ function ligaCampos() {
   ao("f-ass", function (s, el) { s.assinatura = el.checked; }, "change");
   ao("f-logo", function (s, el) { s.logo = el.checked; }, "change");
   ao("f-ltam", function (s, el) { s.lscale = Number(el.value) / 100; });
-  ao("f-zoom", function (s, el) { if (s.foto) { s.foto.zoom = Number(el.value); var im = pegaImg(s.foto.url), D = DIM[atual().formato]; if (im) normalizaFoto(s.foto, im, D.w, D.h); sincFotoUI(s); } });
+  ao("f-zoom", function (s, el) { if (s.foto) { s.foto.zoom = Number(el.value); var im = pegaImg(urlFoto(s.foto)), D = DIM[atual().formato]; if (im) normalizaFoto(s.foto, im, D.w, D.h); sincFotoUI(s); } });
   $("b-negrito").addEventListener("click", function () {
     var t = $("f-titulo"), a = t.selectionStart, b = t.selectionEnd;
     if (a === b) { toast("Selecione a palavra no título primeiro."); return; }
@@ -1046,174 +1046,52 @@ function copiar(txt) {
 }
 
 // ---------- fotos ----------
+// Modelo: f.url = original. f.versoes = { base:{url,assetId}, mediano:{url,assetId} } (tratadas pelo Claude no Claude Code,
+// com o método de região da identidade). f.versao = versão em uso. f.status = "fila" (aguardando tratamento) | "pronta".
+var VERSOES = [["original", "Original"], ["base", "Base"], ["mediano", "Mediano"]];
+var VER_DESC = { original: "Sem tratamento.", base: "Leve: esfria o ambiente de leve e doma cores vivas.", mediano: "Completo: fundo quente vira cinza frio da paleta; pele e lábios intactos." };
+function urlVer(f, v) { if (v === "original") return f.url; var x = f.versoes && f.versoes[v]; return x && x.url ? x.url : null; }
+function versaoDe(f) { var v = f && f.versao; return v && v !== "original" && urlVer(f, v) ? v : "original"; }
+function urlDe(f) { return urlVer(f, versaoDe(f)) || f.url; }
+function urlFoto(sf) { var f = sf && fotoPorId(sf.id); return f ? urlDe(f) : (sf && sf.url); }
+function temVersoes(f) { return !!(f.versoes && (f.versoes.base || f.versoes.mediano)); }
 
-// ---------- ajustes de foto (não destrutivos) ----------
-var AJ_CAMPOS = [["luz", "Luz", "mais escura", "mais clara"], ["contraste", "Contraste", "mais suave", "mais marcado"], ["sombras", "Sombras", "mais fundas", "mais abertas"], ["realces", "Realces", "recupera o claro", "mais brilho"], ["temp", "Temperatura", "mais fria", "mais quente"], ["sat", "Saturação", "mais neutra", "mais cor"]];
+// ajustes manuais (não destrutivos, por cima da versão escolhida)
+var AJ_CAMPOS = [["luz", "Luz", "mais escura", "mais clara"], ["contraste", "Contraste", "mais suave", "mais marcado"], ["temp", "Temperatura", "mais fria", "mais quente"], ["sombras", "Sombras", "mais fundas", "mais abertas"], ["realces", "Realces", "recupera o claro", "mais brilho"], ["sat", "Saturação", "mais neutra", "mais cor"]];
 var ajCache = {};
 function ajusteDe(f) { var a = (f && f.ajuste) || {}, o = {}; AJ_CAMPOS.forEach(function (c) { o[c[0]] = Math.max(-100, Math.min(100, Number(a[c[0]]) || 0)); }); return o; }
 function temAjuste(a) { return AJ_CAMPOS.some(function (c) { return a[c[0]]; }); }
 function chaveAj(a) { return AJ_CAMPOS.map(function (c) { return a[c[0]]; }).join(","); }
-// Tratamentos automáticos (aproximação no navegador do tratamento de cor da identidade:
-// fundo/ambiente puxados para cinza neutro e frio; pele e lábios preservados).
-var TRAT = {
-  original: { nome: "Original", desc: "Sem tratamento." },
-  base: { nome: "Base", desc: "Leve. Esfria o ambiente e doma cores vivas. Pele e lábios intactos.", des: 0.34, pal: 0.12 },
-  mediano: { nome: "Mediano", desc: "Fundo quente vira cinza frio da paleta. Pele e lábios intactos.", des: 0.34, pal: 0.30, regiao: true }
-};
-function versaoDe(f) { var v = f && f.versao; return TRAT[v] ? v : "original"; }
-function temProc(f) { return versaoDe(f) !== "original" || temAjuste(ajusteDe(f)); }
-// cinzas frios da paleta (grafite -> cinza claro), indexados pela luminância
-var PAL_Y = [0, 34, 73, 151, 203, 240, 255], PAL_C = [[16, 18, 20], [31, 34, 40], [69, 73, 83], [145, 152, 160], [199, 205, 211], [237, 240, 240], [244, 246, 246]];
-function tomPaleta(Y, o) {
-  var i = 1; while (i < PAL_Y.length - 1 && Y > PAL_Y[i]) i++;
-  var t = (Y - PAL_Y[i - 1]) / (PAL_Y[i] - PAL_Y[i - 1]), a = PAL_C[i - 1], b = PAL_C[i];
-  var r = a[0] + (b[0] - a[0]) * t, g = a[1] + (b[1] - a[1]) * t, bl = a[2] + (b[2] - a[2]) * t;
-  var y2 = 0.299 * r + 0.587 * g + 0.114 * bl || 1, k = Y / y2;
-  o[0] = r * k; o[1] = g * k; o[2] = bl * k;
-}
-function sstep(a, b, x) { var t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
-function matizSat(r, g, b, o) {
-  var mx = Math.max(r, g, b), mn = Math.min(r, g, b), df = mx - mn, h = 0;
-  if (df) { if (mx === r) h = 60 * (((g - b) / df) % 6); else if (mx === g) h = 60 * ((b - r) / df + 2); else h = 60 * ((r - g) / df + 4); if (h < 0) h += 360; }
-  o[0] = h; o[1] = mx ? df / mx : 0;
-}
-function pesoPele(h, s, Y) {
-  var hw = h <= 8 ? 0.6 + 0.4 * (h / 8) : h <= 40 ? 1 : h <= 58 ? (58 - h) / 18 : 0;
-  if (h >= 345) hw = Math.max(hw, 0.7);
-  var sw = s < 0.05 ? 0 : s < 0.14 ? (s - 0.05) / 0.09 : s <= 0.7 ? 1 : Math.max(0, (0.9 - s) / 0.2);
-  var yw = Y < 25 ? Y / 25 : 1;
-  return hw * sw * yw;
-}
-function pesoLabio(h, s) { return (h >= 335 || h <= 12) && s > 0.28 ? Math.min(1, (s - 0.28) / 0.15) : 0; }
-function desfoca(m, w, h, r) {
-  if (r < 1) return m;
-  var t = new Float32Array(m.length), x, y, i, acc, n = 2 * r + 1;
-  for (var pass = 0; pass < 2; pass++) {
-    for (y = 0; y < h; y++) { acc = 0; var o = y * w; for (i = -r; i <= r; i++) acc += m[o + Math.min(w - 1, Math.max(0, i))]; for (x = 0; x < w; x++) { t[o + x] = acc / n; acc += m[o + Math.min(w - 1, x + r + 1)] - m[o + Math.max(0, x - r)]; } }
-    for (x = 0; x < w; x++) { acc = 0; for (i = -r; i <= r; i++) acc += t[Math.min(h - 1, Math.max(0, i)) * w + x]; for (y = 0; y < h; y++) { m[y * w + x] = acc / n; acc += t[Math.min(h - 1, y + r + 1) * w + x] - t[Math.max(0, y - r) * w + x]; } }
-  }
-  return m;
-}
-// sementes: cores do fundo liso (parede, madeira, cortina), medidas dentro das caixas que o Claude indica na análise da foto
-function acharSementes(d, w, h, an) {
-  var out = [], hs = [0, 0];
-  var caixas = an && an.sementes && an.sementes.length ? an.sementes : null;
-  if (caixas) {
-    caixas.slice(0, 3).forEach(function (c) {
-      var x0 = Math.max(0, Math.floor(c.x * w)), y0 = Math.max(0, Math.floor(c.y * h)), x1 = Math.min(w, Math.ceil((c.x + c.w) * w)), y1 = Math.min(h, Math.ceil((c.y + c.h) * h));
-      var sx = 0, sy = 0, ss = 0, n = 0;
-      for (var y = y0; y < y1; y += 2) for (var x = x0; x < x1; x += 2) { var p = (y * w + x) * 4; matizSat(d[p], d[p + 1], d[p + 2], hs); sx += Math.cos(hs[0] * Math.PI / 180); sy += Math.sin(hs[0] * Math.PI / 180); ss += hs[1]; n++; }
-      if (n < 20) return;
-      var hm = Math.atan2(sy, sx) * 180 / Math.PI; if (hm < 0) hm += 360;
-      if (ss / n >= 0.1) out.push({ h: hm, s: ss / n });
-    });
-    return out;
-  }
-  return out; // sem a análise do Claude não há região: só a harmonização global (evita pintar pele por engano)
-}
-function aplicaTrat(d, w, h, T, an) {
-  var n = w * h, hs = [0, 0], tom = [0, 0, 0], p, i;
-  var sementes = T.regiao ? acharSementes(d, w, h, an) : [];
-  // máscara de pessoas: só aperta a tolerância ao redor delas, nunca decide sozinha (sem retângulo nem halo)
-  var pessoa = null;
-  if (sementes.length && an && an.pessoas && an.pessoas.length) {
-    pessoa = new Float32Array(n);
-    an.pessoas.slice(0, 6).forEach(function (q) {
-      var cx = (q.x + q.w / 2) * w, cy = (q.y + q.h / 2) * h, rx = Math.max(2, q.w * w / 2), ry = Math.max(2, q.h * h / 2);
-      var x0 = Math.max(0, Math.floor(cx - rx * 1.3)), x1 = Math.min(w, Math.ceil(cx + rx * 1.3)), y0 = Math.max(0, Math.floor(cy - ry * 1.3)), y1 = Math.min(h, Math.ceil(cy + ry * 1.3));
-      for (var y = y0; y < y1; y++) for (var x = x0; x < x1; x++) {
-        var e = Math.sqrt(((x - cx) / rx) * ((x - cx) / rx) + ((y - cy) / ry) * ((y - cy) / ry)), v = 1 - sstep(0.85, 1.25, e);
-        if (v > pessoa[y * w + x]) pessoa[y * w + x] = v;
-      }
-    });
-  }
-  var rosto = null;
-  if (sementes.length && an && an.rostos && an.rostos.length) {
-    rosto = new Float32Array(n);
-    an.rostos.slice(0, 6).forEach(function (q) {
-      var cx = (q.x + q.w / 2) * w, cy = (q.y + q.h / 2) * h, rx = Math.max(2, q.w * w / 2), ry = Math.max(2, q.h * h / 2);
-      var x0 = Math.max(0, Math.floor(cx - rx * 1.4)), x1 = Math.min(w, Math.ceil(cx + rx * 1.4)), y0 = Math.max(0, Math.floor(cy - ry * 1.4)), y1 = Math.min(h, Math.ceil(cy + ry * 1.4));
-      for (var y = y0; y < y1; y++) for (var x = x0; x < x1; x++) {
-        var e = Math.sqrt(((x - cx) / rx) * ((x - cx) / rx) + ((y - cy) / ry) * ((y - cy) / ry)), v = 1 - sstep(0.9, 1.3, e);
-        if (v > rosto[y * w + x]) rosto[y * w + x] = v;
-      }
-    });
-  }
-  // peso de fundo por distância de cor às sementes
-  var wbg = null;
-  if (sementes.length) {
-    wbg = new Float32Array(n);
-    for (i = 0; i < n; i++) {
-      p = i * 4; matizSat(d[p], d[p + 1], d[p + 2], hs);
-      var Y0 = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
-      if (hs[1] < 0.05 || Y0 < 12) continue;
-      var best = 0, tol = pessoa ? 1 - 0.3 * pessoa[i] : 1;
-      for (var k = 0; k < sementes.length; k++) {
-        var dh = Math.abs(hs[0] - sementes[k].h); if (dh > 180) dh = 360 - dh;
-        var dist = Math.sqrt((dh / (14 * tol)) * (dh / (14 * tol)) + ((hs[1] - sementes[k].s) / (0.18 * tol)) * ((hs[1] - sementes[k].s) / (0.18 * tol)));
-        var v = 1 - sstep(0.8, 1.4, dist); if (v > best) best = v;
-      }
-      wbg[i] = rosto ? best * (1 - rosto[i]) : best;
-    }
-    desfoca(wbg, w, h, Math.max(1, Math.round(Math.min(w, h) * 0.006)));
-  }
-  for (i = 0; i < n; i++) {
-    p = i * 4; var r = d[p], g = d[p + 1], b = d[p + 2];
-    matizSat(r, g, b, hs);
-    var Y = 0.299 * r + 0.587 * g + 0.114 * b, sat = hs[1];
-    var pele = pesoPele(hs[0], sat, Y), labio = pesoLabio(hs[0], sat), prot = Math.max(pele, labio);
-    tomPaleta(Y, tom);
-    // harmonização global: croma reduzido, mais nas cores muito vivas; pele e lábios quase intactos
-    var k1 = T.des * (1 - 0.92 * prot);
-    if (prot < 0.5 && sat > 0.55) k1 = Math.min(0.9, k1 + (sat - 0.55) * 0.9);
-    // cinzas da paleta nos pixels quase neutros
-    var neutro = 1 - sstep(0.04, 0.2, sat), kp = T.pal * neutro * (1 - prot);
-    var m = 1 - (1 - k1) * (1 - kp);
-    r += (tom[0] - r) * m; g += (tom[1] - g) * m; b += (tom[2] - b) * m;
-    // região de fundo (semente): vira o cinza frio da paleta, mantendo luz e sombra e ~25% do croma
-    if (wbg && wbg[i] > 0.002) {
-      var wv = wbg[i] * (1 - 0.85 * labio), r0 = d[p], g0 = d[p + 1], b0 = d[p + 2];
-      var kk = 0.88 * wv;
-      r += (tom[0] * 0.8 + r0 * 0.2 - r) * kk; g += (tom[1] * 0.8 + g0 * 0.2 - g) * kk; b += (tom[2] * 0.8 + b0 * 0.2 - b) * kk;
-    }
-    d[p] = r; d[p + 1] = g; d[p + 2] = b;
-  }
-}
-function processa(im, a, maxLado, versao, an) {
-  var T = TRAT[versao] && TRAT[versao].des ? TRAT[versao] : null;
+function temProc(f) { return temAjuste(ajusteDe(f)); }
+function processa(im, a, maxLado) {
   var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, k = Math.min(1, (maxLado || 2400) / Math.max(w, h));
   var cv = document.createElement("canvas"); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
   var cx = cv.getContext("2d"); cx.drawImage(im, 0, 0, cv.width, cv.height);
-  var man = temAjuste(a);
-  if (!man && !T) return cv;
+  if (!temAjuste(a)) return cv;
   var id; try { id = cx.getImageData(0, 0, cv.width, cv.height); } catch (e) { return cv; }
-  var d = id.data;
-  if (T) aplicaTrat(d, cv.width, cv.height, T, an);
-  if (man) {
-    var lut = new Uint8ClampedArray(256);
-    var g = Math.pow(2, -a.luz / 100), kc = 1 + a.contraste / 100 * 0.7, sh = a.sombras / 100, hl = a.realces / 100;
-    for (var i = 0; i < 256; i++) {
-      var v = Math.pow(i / 255, g);
-      v = v + sh * 2 * v * (1 - v) * (1 - v);
-      v = v + hl * 2 * v * v * (1 - v);
-      v = 0.5 + (v - 0.5) * kc;
-      lut[i] = Math.round(Math.max(0, Math.min(1, v)) * 255);
-    }
-    var t = a.temp / 100 * 18, s = 1 + a.sat / 100;
-    for (var p = 0; p < d.length; p += 4) {
-      var r = lut[d[p]] + t, gg = lut[d[p + 1]] + t * 0.2, b = lut[d[p + 2]] - t;
-      if (s !== 1) { var l = 0.299 * r + 0.587 * gg + 0.114 * b; r = l + (r - l) * s; gg = l + (gg - l) * s; b = l + (b - l) * s; }
-      d[p] = r; d[p + 1] = gg; d[p + 2] = b;
-    }
+  var d = id.data, lut = new Uint8ClampedArray(256);
+  var g = Math.pow(2, -a.luz / 100), kc = 1 + a.contraste / 100 * 0.7, sh = a.sombras / 100, hl = a.realces / 100;
+  for (var i = 0; i < 256; i++) {
+    var v = Math.pow(i / 255, g);
+    v = v + sh * 2 * v * (1 - v) * (1 - v);
+    v = v + hl * 2 * v * v * (1 - v);
+    v = 0.5 + (v - 0.5) * kc;
+    lut[i] = Math.round(Math.max(0, Math.min(1, v)) * 255);
+  }
+  var t = a.temp / 100 * 18, s = 1 + a.sat / 100;
+  for (var p = 0; p < d.length; p += 4) {
+    var r = lut[d[p]] + t, gg = lut[d[p + 1]] + t * 0.2, b = lut[d[p + 2]] - t;
+    if (s !== 1) { var l = 0.299 * r + 0.587 * gg + 0.114 * b; r = l + (r - l) * s; gg = l + (gg - l) * s; b = l + (b - l) * s; }
+    d[p] = r; d[p + 1] = gg; d[p + 2] = b;
   }
   cx.putImageData(id, 0, 0);
   return cv;
 }
 function imgAjustada(im, sf) {
-  var f = fotoPorId(sf.id), a = ajusteDe(f), v = versaoDe(f);
-  if (!temProc(f)) return im;
-  var k = chaveAj(a) + "|" + v + "|" + (f.analise ? f.analise.v || 1 : 0), c = ajCache[sf.url];
-  if (!c || c.k !== k) { c = ajCache[sf.url] = { k: k, cv: processa(im, a, 2400, v, f.analise) }; }
+  var f = fotoPorId(sf.id), a = ajusteDe(f);
+  if (!temAjuste(a)) return im;
+  var u = urlFoto(sf), k = chaveAj(a), c = ajCache[u];
+  if (!c || c.k !== k) { c = ajCache[u] = { k: k, cv: processa(im, a, 2400) }; }
   return c.cv;
 }
 function carregaImg(url) {
@@ -1228,166 +1106,183 @@ function carregaImg(url) {
 function usosFoto(f) { var n = 0; S.projetos.forEach(function (p) { p.slides.forEach(function (s) { if (s.foto && s.foto.id === f.id) n++; }); }); return n; }
 function estadoFoto(f) {
   if ((f.pedidos || []).some(function (p) { return p.status === "pendente"; })) return ["Ajuste pedido", "pedido"];
-  if (f.tratada) return ["Tratada", "tratada"];
-  if (versaoDe(f) !== "original") return [TRAT[versaoDe(f)].nome + (temAjuste(ajusteDe(f)) ? " + ajustes" : ""), "ajustada"];
+  if (temVersoes(f)) { var v = versaoDe(f); return [v === "original" ? "Original" : "Tratada · " + (v === "base" ? "Base" : "Mediano"), v === "original" ? "original" : "tratada"]; }
+  if (f.status === "fila") return ["Aguardando tratamento", "fila"];
   if (temAjuste(ajusteDe(f))) return ["Ajustada", "ajustada"];
   return ["Original", "original"];
 }
-function thumbFoto(f, cls) {
-  var a = ajusteDe(f);
-  if (!temProc(f)) { var im = document.createElement("img"); im.src = f.url; im.alt = f.nome || "foto"; if (cls) im.className = cls; return im; }
-  var cv = document.createElement("canvas"); cv.className = "thumb " + (cls || "");
-  carregaImg(f.url).then(function (img) { var p = processa(img, a, 420, versaoDe(f), f.analise); cv.width = p.width; cv.height = p.height; cv.getContext("2d").drawImage(p, 0, 0); }).catch(function () {});
+function thumbFoto(f) {
+  var u = urlDe(f), a = ajusteDe(f);
+  if (!temAjuste(a)) { var im = document.createElement("img"); im.src = u; im.alt = f.nome || "foto"; im.loading = "lazy"; return im; }
+  var cv = document.createElement("canvas"); cv.className = "thumb";
+  carregaImg(u).then(function (img) { var p = processa(img, a, 420); cv.width = p.width; cv.height = p.height; cv.getContext("2d").drawImage(p, 0, 0); }).catch(function () {});
   return cv;
 }
-
+var PEDIDO_TRATAR = "trate as fotos novas do persin studio";
 function pintaFotos() {
   var fa = S.fotoAberta && fotoPorId(S.fotoAberta);
   if (fa) { pintaEditorFoto(fa); return; }
   S.fotoAberta = null;
   var pg = $("pg-fotos"); pg.textContent = "";
-  var h = document.createElement("h2"); h.textContent = "Fotos"; pg.appendChild(h);
-  var sub = document.createElement("p"); sub.className = "sub";
-  sub.textContent = "Seu banco de imagens. Clique numa foto para ajustar, pedir uma alteração ao Claude ou subir a versão tratada.";
-  pg.appendChild(sub);
-  var l = document.createElement("div"); l.className = "linha"; l.style.marginBottom = "16px";
+  var cab = document.createElement("div"); cab.className = "fb-cab";
+  var h = document.createElement("h2"); h.textContent = "Fotos"; cab.appendChild(h);
   var up = document.createElement("input"); up.type = "file"; up.accept = "image/*"; up.multiple = true; up.hidden = true;
-  var bu = document.createElement("button"); bu.className = "btn cheio"; bu.style.flex = "0 0 auto"; bu.textContent = "Subir fotos";
+  var bu = document.createElement("button"); bu.className = "btn cheio"; bu.type = "button";
+  bu.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19h14"/></svg><span>Subir fotos</span>';
   bu.addEventListener("click", function () { up.click(); });
   up.addEventListener("change", function () { subirFotos(Array.prototype.slice.call(up.files)); up.value = ""; });
-  var cnt = document.createElement("span"); cnt.className = "ajuda"; cnt.style.flex = "0 0 auto"; cnt.textContent = S.fotos.length ? S.fotos.length + (S.fotos.length === 1 ? " foto" : " fotos") : "";
-  l.appendChild(bu); l.appendChild(cnt); l.appendChild(up);
-  var sp = document.createElement("span"); l.appendChild(sp); pg.appendChild(l);
+  cab.appendChild(bu); cab.appendChild(up); pg.appendChild(cab);
+  var sub = document.createElement("p"); sub.className = "sub"; sub.textContent = "Seu banco de imagens. Toda foto nova entra na fila de tratamento do Claude; escolha Original, Base ou Mediano e ajuste se precisar.";
+  pg.appendChild(sub);
+
+  var fila = S.fotos.filter(function (f) { return f.status === "fila" && !temVersoes(f); });
+  if (fila.length) {
+    var bn = document.createElement("div"); bn.className = "fb-aviso";
+    var tx = document.createElement("div"); tx.className = "tx";
+    var b1 = document.createElement("b"); b1.textContent = fila.length + (fila.length === 1 ? " foto aguardando tratamento" : " fotos aguardando tratamento"); tx.appendChild(b1);
+    var s1 = document.createElement("span"); s1.textContent = "O tratamento de qualidade é feito pelo Claude no Claude Code. Diga lá: \"" + PEDIDO_TRATAR + "\". Enquanto isso você já pode usar o original."; tx.appendChild(s1);
+    var bc = document.createElement("button"); bc.className = "btn peq"; bc.type = "button"; bc.textContent = "Copiar pedido";
+    bc.addEventListener("click", function () { copiar(PEDIDO_TRATAR); });
+    bn.appendChild(tx); bn.appendChild(bc); pg.appendChild(bn);
+  }
   if (!cap.assets) { var av = document.createElement("p"); av.className = "ajuda"; av.style.marginBottom = "12px"; av.textContent = "O envio permanente de fotos não está disponível nesta visualização. As fotos valem só até você fechar a página."; pg.appendChild(av); }
-  if (!S.fotos.length) { var v = document.createElement("div"); v.className = "vazio"; v.textContent = "Nenhuma foto no banco ainda."; pg.appendChild(v); return; }
-  var gr = document.createElement("div"); gr.className = "grade-fotos";
-  S.fotos.forEach(function (f) {
-    var c = document.createElement("div"); c.className = "foto";
+
+  if (!S.fotos.length) {
+    var dz = document.createElement("button"); dz.type = "button"; dz.className = "fb-vazio";
+    dz.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 18l5-5 4 4 3-3 3.5 3.5"/></svg><strong>Solte as fotos aqui ou clique para subir</strong><span>Elas ficam no banco e entram na fila de tratamento.</span>';
+    dz.addEventListener("click", function () { up.click(); }); pg.appendChild(dz); ligaSoltar(pg); return;
+  }
+  var filtro = S.filtroFotos || "todas";
+  var fl = document.createElement("div"); fl.className = "fb-filtros";
+  var seg = document.createElement("div"); seg.className = "seg-simples"; seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Filtrar fotos");
+  var nT = S.fotos.filter(temVersoes).length;
+  [["todas", "Todas (" + S.fotos.length + ")"], ["fila", "Aguardando (" + fila.length + ")"], ["tratadas", "Tratadas (" + nT + ")"]].forEach(function (o) {
+    var b = document.createElement("button"); b.type = "button"; b.textContent = o[1]; b.setAttribute("aria-pressed", filtro === o[0] ? "true" : "false");
+    b.addEventListener("click", function () { S.filtroFotos = o[0]; pintaFotos(); }); seg.appendChild(b);
+  });
+  fl.appendChild(seg); pg.appendChild(fl);
+  var lista = S.fotos.filter(function (f) { return filtro === "todas" || (filtro === "fila" ? (f.status === "fila" && !temVersoes(f)) : temVersoes(f)); });
+  var gr = document.createElement("div"); gr.className = "grade-fotos fb-grade";
+  if (!lista.length) { var v = document.createElement("div"); v.className = "vazio"; v.textContent = "Nenhuma foto neste filtro."; gr.appendChild(v); }
+  lista.forEach(function (f) {
+    var c = document.createElement("div"); c.className = "fb-card";
     var abre = function () { S.fotoAberta = f.id; pintaFotos(); window.scrollTo(0, 0); };
-    var vis = document.createElement("button"); vis.type = "button"; vis.className = "foto-vis"; vis.title = "Editar esta foto";
+    var vis = document.createElement("button"); vis.type = "button"; vis.className = "foto-vis"; vis.title = "Abrir para ajustar";
     vis.appendChild(thumbFoto(f)); vis.addEventListener("click", abre);
     var es = estadoFoto(f), bd = document.createElement("span"); bd.className = "selo selo-" + es[1]; bd.textContent = es[0]; vis.appendChild(bd);
     c.appendChild(vis);
-    var t = document.createElement("div"); t.className = "t"; t.textContent = f.nome || "foto"; c.appendChild(t);
-    var ac = document.createElement("div"); ac.className = "linha";
-    var e = document.createElement("button"); e.className = "btn peq cheio"; e.textContent = "Editar"; e.addEventListener("click", abre);
-    var u = document.createElement("button"); u.className = "btn peq"; u.textContent = "Usar"; u.title = "Usar na lâmina aberta"; u.addEventListener("click", function () { usarFoto(f); });
-    ac.appendChild(e); ac.appendChild(u); c.appendChild(ac); gr.appendChild(c);
+    var rod = document.createElement("div"); rod.className = "fb-rod";
+    var t = document.createElement("span"); t.className = "t"; t.textContent = f.nome || "foto"; rod.appendChild(t);
+    var u = document.createElement("button"); u.type = "button"; u.className = "btn peq"; u.textContent = "Usar"; u.title = "Usar no card aberto";
+    u.addEventListener("click", function () { usarFoto(f); }); rod.appendChild(u);
+    c.appendChild(rod); gr.appendChild(c);
   });
-  pg.appendChild(gr);
+  pg.appendChild(gr); ligaSoltar(pg);
+}
+function ligaSoltar(el) {
+  ["dragover", "dragenter"].forEach(function (ev) { el.addEventListener(ev, function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], "Files") >= 0) { e.preventDefault(); el.classList.add("soltando"); } }); });
+  ["dragleave", "drop"].forEach(function (ev) { el.addEventListener(ev, function () { el.classList.remove("soltando"); }); });
+  el.addEventListener("drop", function (e) {
+    var fs = Array.prototype.filter.call((e.dataTransfer && e.dataTransfer.files) || [], function (x) { return /^image\//.test(x.type); });
+    if (fs.length) { e.preventDefault(); subirFotos(fs); }
+  });
 }
 
 function pintaEditorFoto(f) {
   var pg = $("pg-fotos"); pg.textContent = "";
-  var a = ajusteDe(f);
   var top = document.createElement("div"); top.className = "fe-topo";
-  var volta = document.createElement("button"); volta.className = "btn peq"; volta.type = "button"; volta.textContent = "‹ Banco de fotos";
+  var volta = document.createElement("button"); volta.className = "btn peq"; volta.type = "button"; volta.textContent = "‹ Todas as fotos";
   volta.addEventListener("click", function () { S.fotoAberta = null; pintaFotos(); });
   var nome = document.createElement("input"); nome.type = "text"; nome.value = f.nome || ""; nome.setAttribute("aria-label", "Nome da foto"); nome.className = "fe-nome";
   nome.addEventListener("input", function () { f.nome = nome.value; agendaSalvar("foto", f); });
-  var es = estadoFoto(f), bd = document.createElement("span"); bd.className = "selo selo-" + es[1]; bd.textContent = es[0];
-  top.appendChild(volta); top.appendChild(nome); top.appendChild(bd); pg.appendChild(top);
+  var es0 = estadoFoto(f), bd = document.createElement("span"); bd.className = "selo selo-" + es0[1]; bd.textContent = es0[0];
+  top.appendChild(volta); top.appendChild(nome); top.appendChild(bd);
+  var esp = document.createElement("span"); esp.style.flex = "1"; top.appendChild(esp);
+  var usar = document.createElement("button"); usar.type = "button"; usar.className = "btn cheio"; usar.textContent = "Usar no card"; usar.addEventListener("click", function () { usarFoto(f); });
+  top.appendChild(usar); pg.appendChild(top);
+  function atualizaSelo() { var e = estadoFoto(f); bd.className = "selo selo-" + e[1]; bd.textContent = e[0]; }
 
   var grade = document.createElement("div"); grade.className = "foto-editor"; pg.appendChild(grade);
-  // ---- prévia ----
-  var esq = document.createElement("div"); esq.className = "fe-tela";
-  var cv = document.createElement("canvas"); cv.setAttribute("aria-label", "Prévia da foto"); esq.appendChild(cv);
+  // ---- esquerda: versões + prévia ----
+  var esq = document.createElement("div"); esq.className = "fe-esq"; grade.appendChild(esq);
+  var vers = document.createElement("div"); vers.className = "seg-simples fe-versoes"; vers.setAttribute("role", "group"); vers.setAttribute("aria-label", "Versão da foto"); esq.appendChild(vers);
+  var tela2 = document.createElement("div"); tela2.className = "fe-tela";
+  var cv = document.createElement("canvas"); cv.setAttribute("aria-label", "Prévia da foto"); tela2.appendChild(cv);
   var dica = document.createElement("div"); dica.className = "fe-dica";
   var comp = document.createElement("button"); comp.type = "button"; comp.className = "btn peq"; comp.textContent = "Segure para ver o original";
   var nu = usosFoto(f), us = document.createElement("span"); us.className = "ajuda"; us.textContent = nu ? "Usada em " + nu + (nu === 1 ? " card" : " cards") : "Ainda não usada em nenhum card";
-  dica.appendChild(comp); dica.appendChild(us); esq.appendChild(dica);
-  grade.appendChild(esq);
+  dica.appendChild(comp); dica.appendChild(us); tela2.appendChild(dica); esq.appendChild(tela2);
+  var info = document.createElement("p"); info.className = "ajuda fe-info"; esq.appendChild(info);
+
   var base = null, original = false, pend = 0;
   function desenha() {
     pend = 0; if (!base) return;
-    var src = original ? processa(base, ajusteDe({}), 1100, "original") : processa(base, ajusteDe(f), 1100, versaoDe(f), f.analise);
+    var src = processa(base, original ? ajusteDe({}) : ajusteDe(f), 1100);
     cv.width = src.width; cv.height = src.height; cv.getContext("2d").drawImage(src, 0, 0);
   }
   function agenda() { if (!pend) pend = requestAnimationFrame(desenha); }
-  carregaImg(f.url).then(function (im) { base = im; desenha(); }).catch(function () { toast("Não consegui abrir esta foto."); });
-  function mostraOrig(v) { original = v; comp.classList.toggle("ativo", v); desenha(); }
-  comp.addEventListener("pointerdown", function () { mostraOrig(true); });
-  ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { comp.addEventListener(ev, function () { if (original) mostraOrig(false); }); });
+  function carrega(u) { return carregaImg(u).then(function (im) { base = im; desenha(); }).catch(function () { toast("Não consegui abrir esta foto."); }); }
+  carrega(urlDe(f));
+  comp.addEventListener("pointerdown", function () { original = true; carregaImg(f.url).then(function (im) { if (original) { base = im; desenha(); } }); comp.classList.add("ativo"); });
+  ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { comp.addEventListener(ev, function () { if (original) { original = false; comp.classList.remove("ativo"); carrega(urlDe(f)); } }); });
 
-  // ---- painel ----
+  function pintaVersoes() {
+    vers.textContent = "";
+    VERSOES.forEach(function (o) {
+      var ok = urlVer(f, o[0]), b = document.createElement("button"); b.type = "button"; b.textContent = o[1];
+      b.setAttribute("aria-pressed", versaoDe(f) === o[0] ? "true" : "false");
+      if (!ok) { b.disabled = true; b.title = "Ainda não tratada pelo Claude"; }
+      else b.title = VER_DESC[o[0]];
+      b.addEventListener("click", function () { f.versao = o[0]; agendaSalvar("foto", f); montaTira(); pedeRedesenho(); pintaVersoes(); atualizaSelo(); carrega(urlDe(f)); });
+      vers.appendChild(b);
+    });
+    info.textContent = temVersoes(f) ? VER_DESC[versaoDe(f)] : (f.status === "fila" ? "Aguardando o Claude tratar esta foto. Enquanto isso, o original está em uso." : "Foto sem versões tratadas.");
+  }
+  pintaVersoes();
+
+  // ---- direita: painel ----
   var dir = document.createElement("div"); dir.className = "fe-painel"; grade.appendChild(dir);
   function bloco(tit, txt) { var s = document.createElement("section"); s.className = "fe-bloco"; var h = document.createElement("h3"); h.textContent = tit; s.appendChild(h); if (txt) { var p = document.createElement("p"); p.className = "ajuda"; p.textContent = txt; s.appendChild(p); } dir.appendChild(s); return s; }
-  function salvaAj() { f.ajuste = ajusteDe(f); delete ajCache[f.url]; montaTira(); agendaSalvar("foto", f); agenda(); pedeRedesenho(); atualizaSelo(); }
-  function atualizaSelo() { var e = estadoFoto(f); bd.className = "selo selo-" + e[1]; bd.textContent = e[0]; }
+  function salvaAj() { f.ajuste = ajusteDe(f); delete ajCache[urlDe(f)]; agendaSalvar("foto", f); agenda(); montaTira(); pedeRedesenho(); atualizaSelo(); }
 
-  // tratamento automático: original | base | mediano
-  var bt = bloco("Tratamento da foto", "Aplicado automaticamente ao subir. Escolha qual versão usar nos cards; os ajustes manuais ficam por cima.");
-  var tiles = document.createElement("div"); tiles.className = "fe-versoes"; bt.appendChild(tiles);
-  var tileEl = {}, tileCv = {};
-  ["original", "base", "mediano"].forEach(function (id) {
-    var t = document.createElement("button"); t.type = "button"; t.className = "fe-versao"; t.setAttribute("aria-pressed", versaoDe(f) === id ? "true" : "false");
-    var c = document.createElement("canvas"); t.appendChild(c);
-    var n = document.createElement("b"); n.textContent = TRAT[id].nome; t.appendChild(n);
-    var d = document.createElement("small"); d.textContent = TRAT[id].desc; t.appendChild(d);
-    t.addEventListener("click", function () {
-      f.versao = id; delete ajCache[f.url]; agendaSalvar("foto", f); montaTira(); pedeRedesenho();
-      Object.keys(tileEl).forEach(function (k) { tileEl[k].setAttribute("aria-pressed", k === id ? "true" : "false"); });
-      atualizaSelo(); agenda();
-    });
-    tileEl[id] = t; tileCv[id] = c; tiles.appendChild(t);
-  });
-  function pintaTiles() {
-    carregaImg(f.url).then(function (img) { Object.keys(tileCv).forEach(function (id) { var c = tileCv[id], p = processa(img, ajusteDe({}), 240, id, f.analise); c.width = p.width; c.height = p.height; c.getContext("2d").drawImage(p, 0, 0); }); }).catch(function () {});
+  // status do tratamento
+  if (!temVersoes(f)) {
+    var bs = bloco("Tratamento", "Esta foto está na fila. O tratamento usa o método de região da sua identidade (fundo para cinza frio, pele e lábios intactos) e gera duas versões: Base e Mediano.");
+    var lbs = document.createElement("div"); lbs.className = "linha fe-acoes";
+    var bcp = document.createElement("button"); bcp.type = "button"; bcp.className = "btn peq cheio"; bcp.textContent = "Copiar pedido para o Claude"; bcp.addEventListener("click", function () { copiar(PEDIDO_TRATAR); });
+    lbs.appendChild(bcp); bs.appendChild(lbs);
   }
-  pintaTiles();
-  var la0 = document.createElement("div"); la0.className = "linha fe-acoes";
-  var msgA = document.createElement("span"); msgA.className = "ajuda"; msgA.style.flex = "1 1 160px";
-  var bAn = document.createElement("button"); bAn.type = "button"; bAn.className = "btn peq suave"; bAn.textContent = "Analisar de novo"; bAn.disabled = !cap.sample;
-  function textoAnalise() {
-    if (f.analisando) return "O Claude está analisando a foto (fundo e rostos)...";
-    if (f.analise) return "Análise feita: " + (f.analise.sementes.length ? "fundo " + (f.analise.sementes.length === 1 ? "identificado" : "em " + f.analise.sementes.length + " áreas") : "fundo já neutro") + ", " + f.analise.rostos.length + (f.analise.rostos.length === 1 ? " rosto protegido." : " rostos protegidos.");
-    return cap.sample ? "Ainda sem análise. O Mediano só esfria o ambiente em geral até o Claude analisar." : "Sem o Claude nesta visualização, o Mediano só esfria o ambiente em geral.";
-  }
-  msgA.textContent = textoAnalise();
-  bAn.addEventListener("click", async function () { f.analisando = true; msgA.textContent = textoAnalise(); await analisaFoto(f); msgA.textContent = textoAnalise(); pintaTiles(); agenda(); });
-  la0.appendChild(msgA); la0.appendChild(bAn); bt.appendChild(la0);
-  // pedir ao Claude
+
+  // pedir alteração
   var bp = bloco("Pedir uma alteração", "Escreva ou dite o que quer mudar nesta foto.");
-  var ped = document.createElement("textarea"); ped.rows = 3; ped.placeholder = "Ex.: o rosto está escuro, clareia sem estourar a pele"; ped.setAttribute("aria-label", "Pedido de alteração"); bp.appendChild(ped);
+  var ped = document.createElement("textarea"); ped.rows = 2; ped.placeholder = "Ex.: o rosto está escuro, clareia sem estourar a pele"; ped.setAttribute("aria-label", "Pedido de alteração"); bp.appendChild(ped);
   var cps = document.createElement("div"); cps.className = "fe-chips";
-  ["clarear o rosto", "tirar o tom amarelado", "fundo mais cinza", "suavizar sombras", "mais natural", "mais contraste", "recorte mais fechado"].forEach(function (t) {
+  ["clarear o rosto", "tirar o tom amarelado", "fundo mais cinza", "suavizar sombras", "mais natural", "recorte mais fechado"].forEach(function (t) {
     var c = document.createElement("button"); c.type = "button"; c.className = "chip"; c.textContent = t;
     c.addEventListener("click", function () { ped.value = ped.value.trim() ? ped.value.trim().replace(/[.,;]$/, "") + ", " + t : t; ped.focus(); });
     cps.appendChild(c);
   });
   bp.appendChild(cps);
   var la = document.createElement("div"); la.className = "linha fe-acoes";
-  var bAj = document.createElement("button"); bAj.type = "button"; bAj.className = "btn cheio peq"; bAj.textContent = "Ajustar agora"; bAj.disabled = !cap.sample;
-  bAj.title = "O Claude olha a foto e mexe nos ajustes finos abaixo";
-  var bTr = document.createElement("button"); bTr.type = "button"; bTr.className = "btn peq"; bTr.textContent = "Enviar para o tratamento completo";
-  bTr.title = "Fica guardado aqui; eu faço na conversa de trabalho, com recorte de regiões";
-  la.appendChild(bAj); la.appendChild(bTr); bp.appendChild(la);
+  var bTr = document.createElement("button"); bTr.type = "button"; bTr.className = "btn cheio peq"; bTr.textContent = "Pedir ao Claude";
+  bTr.title = "Fica guardado na foto; eu faço no Claude Code, com recorte por região";
+  var bAj = document.createElement("button"); bAj.type = "button"; bAj.className = "btn peq"; bAj.textContent = "Ajuste rápido"; bAj.disabled = !cap.sample;
+  bAj.title = "O Claude olha a foto e mexe nos ajustes finos abaixo, na hora";
+  la.appendChild(bTr); la.appendChild(bAj); bp.appendChild(la);
   var msg = document.createElement("p"); msg.className = "ajuda fe-msg"; bp.appendChild(msg);
-  bAj.addEventListener("click", async function () {
-    var t = ped.value.trim(); if (!t) { toast("Escreva ou dite o que quer mudar."); ped.focus(); return; }
-    bAj.disabled = true; bAj.textContent = "Olhando a foto..."; msg.textContent = "";
-    try {
-      var blob = await miniBlob(f);
-      var r = await cap.sample.json("Você ajusta fotos de um dentista que faz harmonização facial, para o Instagram. Identidade: tons neutros, cinzas predominando, pele natural, nada amarelado, nada exagerado.\nAjustes globais disponíveis, de -100 a 100: luz, contraste, sombras (positivo abre as sombras), realces (negativo recupera áreas claras), temp (negativo mais fria, positivo mais quente), sat (negativo mais neutra).\nValores atuais: " + JSON.stringify(ajusteDe(f)) + "\nPedido: " + t + "\nDevolva os NOVOS valores totais, moderados (em geral entre -40 e 40). Se o pedido exigir edição localizada (só o rosto, só o fundo, recorte, remover algo), faça o melhor possível com ajustes globais e marque precisaTratamento como true.\nResponda apenas JSON: {\"luz\":0,\"contraste\":0,\"sombras\":0,\"realces\":0,\"temp\":0,\"sat\":0,\"comentario\":\"frase curta em português\",\"precisaTratamento\":false}", { images: [blob], cache: false });
-      var n = {}; AJ_CAMPOS.forEach(function (c) { n[c[0]] = Math.max(-100, Math.min(100, Math.round(Number(r[c[0]]) || 0))); });
-      f.ajuste = n; salvaAj(); sincroniza();
-      msg.textContent = (r.comentario ? limpaEmoji(String(r.comentario)) : "Ajustado.") + (r.precisaTratamento ? " Para ficar perfeito, este pedido precisa do tratamento completo: use o botão ao lado." : "");
-    } catch (e) { msg.textContent = "Não consegui ajustar agora. " + ((e && e.message) || ""); }
-    bAj.disabled = !cap.sample; bAj.textContent = "Ajustar agora";
-  });
+  var lp = document.createElement("div"); lp.className = "fe-pedidos"; bp.appendChild(lp);
   bTr.addEventListener("click", function () {
     var t = ped.value.trim(); if (!t) { toast("Escreva ou dite o que quer mudar."); ped.focus(); return; }
     f.pedidos = f.pedidos || []; f.pedidos.unshift({ id: uid("p"), texto: t, quando: Date.now(), status: "pendente" });
     agendaSalvar("foto", f); ped.value = ""; pintaPedidos(); atualizaSelo();
-    toast("Pedido guardado. Na conversa de trabalho, diga: veja os pedidos das fotos.");
+    toast("Pedido guardado. No Claude Code, diga: veja os pedidos das fotos.");
   });
-  var lp = document.createElement("div"); lp.className = "fe-pedidos"; bp.appendChild(lp);
   function pintaPedidos() {
     lp.textContent = "";
     (f.pedidos || []).forEach(function (p) {
       var it = document.createElement("div"); it.className = "fe-pedido" + (p.status === "feito" ? " feito" : "");
       var tx = document.createElement("div"); tx.className = "tx"; tx.textContent = p.texto;
-      var mt = document.createElement("div"); mt.className = "mt"; mt.textContent = (p.status === "feito" ? "feito" : "aguardando tratamento") + " · " + new Date(p.quando).toLocaleDateString("pt-BR");
+      var mt = document.createElement("div"); mt.className = "mt"; mt.textContent = (p.status === "feito" ? "feito" : "aguardando o Claude") + " · " + new Date(p.quando).toLocaleDateString("pt-BR");
       var bt = document.createElement("button"); bt.type = "button"; bt.className = "btn peq suave"; bt.textContent = p.status === "feito" ? "Excluir" : "Marcar feito";
       bt.addEventListener("click", function () {
         if (p.status === "feito") f.pedidos = f.pedidos.filter(function (x) { return x.id !== p.id; }); else p.status = "feito";
@@ -1397,19 +1292,31 @@ function pintaEditorFoto(f) {
     });
   }
   pintaPedidos();
+  bAj.addEventListener("click", async function () {
+    var t = ped.value.trim(); if (!t) { toast("Escreva ou dite o que quer mudar."); ped.focus(); return; }
+    bAj.disabled = true; bAj.textContent = "Olhando a foto..."; msg.textContent = "";
+    try {
+      var blob = await miniBlob({ url: urlDe(f) });
+      var r = await cap.sample.json("Você ajusta fotos de um dentista que faz harmonização facial, para o Instagram. Identidade: tons neutros, cinzas predominando, pele natural, nada amarelado, nada exagerado.\nAjustes globais disponíveis, de -100 a 100: luz, contraste, sombras (positivo abre as sombras), realces (negativo recupera áreas claras), temp (negativo mais fria, positivo mais quente), sat (negativo mais neutra).\nValores atuais: " + JSON.stringify(ajusteDe(f)) + "\nPedido: " + t + "\nDevolva os NOVOS valores totais, moderados (em geral entre -40 e 40). Se o pedido exigir edição localizada (só o rosto, só o fundo, recorte, remover algo), faça o melhor possível com ajustes globais e marque precisaTratamento como true.\nResponda apenas JSON: {\"luz\":0,\"contraste\":0,\"sombras\":0,\"realces\":0,\"temp\":0,\"sat\":0,\"comentario\":\"frase curta em português\",\"precisaTratamento\":false}", { images: [blob], cache: false });
+      var n = {}; AJ_CAMPOS.forEach(function (c) { n[c[0]] = Math.max(-100, Math.min(100, Math.round(Number(r[c[0]]) || 0))); });
+      f.ajuste = n; salvaAj(); sincroniza();
+      msg.textContent = (r.comentario ? limpaEmoji(String(r.comentario)) : "Ajustado.") + (r.precisaTratamento ? " Para ficar perfeito, use \"Pedir ao Claude\"." : "");
+    } catch (e) { msg.textContent = "Não consegui ajustar agora. " + ((e && e.message) || ""); }
+    bAj.disabled = !cap.sample; bAj.textContent = "Ajuste rápido";
+  });
 
-  // ajustes finos
-  var ba = bloco("Ajustes finos", "Só nesta foto, em todos os cards onde ela aparece. Duplo clique numa barra zera.");
+  // ajustes
+  var ba = bloco("Ajustar", "Valem em todos os cards onde a foto aparece. Duplo clique numa barra zera.");
   var atal = document.createElement("div"); atal.className = "fe-chips";
-  [["Mais clara", { luz: 12 }], ["Mais escura", { luz: -12 }], ["Menos amarelada", { temp: -12 }], ["Mais neutra", { sat: -15 }], ["Mais contraste", { contraste: 12 }], ["Mais suave", { contraste: -10, sombras: 12 }]].forEach(function (o) {
+  [["Mais clara", { luz: 12 }], ["Mais escura", { luz: -12 }], ["Menos amarelada", { temp: -12 }], ["Mais neutra", { sat: -15 }], ["Mais contraste", { contraste: 12 }]].forEach(function (o) {
     var c = document.createElement("button"); c.type = "button"; c.className = "chip"; c.textContent = o[0];
     c.addEventListener("click", function () { var n = ajusteDe(f); for (var k in o[1]) n[k] = Math.max(-100, Math.min(100, n[k] + o[1][k])); f.ajuste = n; salvaAj(); sincroniza(); });
     atal.appendChild(c);
   });
   ba.appendChild(atal);
-  var barras = {};
-  AJ_CAMPOS.forEach(function (c) {
-    var w = document.createElement("div"); w.className = "fe-barra";
+  var barras = {}, mais = document.createElement("details"); mais.className = "fe-mais"; var sm = document.createElement("summary"); sm.textContent = "Mais ajustes"; mais.appendChild(sm);
+  AJ_CAMPOS.forEach(function (c, idx) {
+    var a = ajusteDe(f), w = document.createElement("div"); w.className = "fe-barra";
     var l = document.createElement("label"); l.textContent = c[1];
     var v = document.createElement("span"); v.className = "val";
     var r = document.createElement("input"); r.type = "range"; r.min = -100; r.max = 100; r.step = 1; r.value = a[c[0]]; r.setAttribute("aria-label", c[1]);
@@ -1419,116 +1326,70 @@ function pintaEditorFoto(f) {
     r.addEventListener("dblclick", function () { r.value = 0; r.dispatchEvent(new Event("input")); });
     txt(); barras[c[0]] = { r: r, txt: txt };
     var cab = document.createElement("div"); cab.className = "cab"; cab.appendChild(l); cab.appendChild(v);
-    w.appendChild(cab); w.appendChild(r); w.appendChild(ext); ba.appendChild(w);
+    w.appendChild(cab); w.appendChild(r); w.appendChild(ext); (idx < 3 ? ba : mais).appendChild(w);
   });
+  ba.appendChild(mais);
   function sincroniza() { var n = ajusteDe(f); AJ_CAMPOS.forEach(function (c) { barras[c[0]].r.value = n[c[0]]; barras[c[0]].txt(); }); }
   var z = document.createElement("button"); z.type = "button"; z.className = "btn peq suave"; z.textContent = "Zerar ajustes";
   z.addEventListener("click", function () { f.ajuste = {}; salvaAj(); sincroniza(); });
   ba.appendChild(z);
 
-  // versões e ações
-  var bv = bloco("Versão tratada", f.urlOriginal ? "Esta foto já tem uma versão tratada. O original continua guardado." : "Quando eu te entregar a foto tratada, suba aqui: ela substitui esta em todos os cards.");
-  var up = document.createElement("input"); up.type = "file"; up.accept = "image/*"; up.hidden = true; bv.appendChild(up);
-  var lv = document.createElement("div"); lv.className = "linha fe-acoes";
-  var bs = document.createElement("button"); bs.type = "button"; bs.className = "btn peq"; bs.textContent = "Subir versão tratada"; bs.addEventListener("click", function () { up.click(); });
-  up.addEventListener("change", function () { if (up.files[0]) substituiFoto(f, up.files[0]); up.value = ""; });
-  lv.appendChild(bs);
-  if (f.urlOriginal) { var bo = document.createElement("button"); bo.type = "button"; bo.className = "btn peq suave"; bo.textContent = "Voltar ao original"; bo.addEventListener("click", function () { voltaOriginal(f); }); lv.appendChild(bo); }
-  var ck = document.createElement("label"); ck.className = "fe-check"; var ci = document.createElement("input"); ci.type = "checkbox"; ci.checked = !!f.tratada;
-  ci.addEventListener("change", function () { f.tratada = ci.checked; agendaSalvar("foto", f); atualizaSelo(); });
-  ck.appendChild(ci); ck.appendChild(document.createTextNode("com tratamento de cor"));
-  bv.appendChild(lv); bv.appendChild(ck);
-
+  // ações
   var bx = document.createElement("div"); bx.className = "linha fe-acoes fe-fim"; dir.appendChild(bx);
-  function bt2(t, fn, cls) { var b = document.createElement("button"); b.type = "button"; b.className = "btn peq " + (cls || ""); b.textContent = t; b.addEventListener("click", fn); bx.appendChild(b); return b; }
-  bt2("Usar na lâmina", function () { usarFoto(f); }, "cheio");
-  var bb = bt2("Baixar", function () { baixaFoto(f); }); bb.disabled = !cap.downloads;
-  bt2("Excluir foto", function () { if (confirm("Excluir esta foto do banco?")) { S.fotoAberta = null; removeFoto(f); } }, "suave");
+  function bt2(t, fn, cls) { var b = document.createElement("button"); b.type = "button"; b.className = "btn " + (cls || ""); b.textContent = t; b.addEventListener("click", fn); bx.appendChild(b); return b; }
+  var bb = bt2("Baixar", function () { baixaFoto(f); }, "peq"); bb.disabled = !cap.downloads;
+  var up = document.createElement("input"); up.type = "file"; up.accept = "image/*"; up.hidden = true; bx.appendChild(up);
+  bt2("Subir versão tratada", function () { up.click(); }, "peq suave").title = "Se você mesmo tratou a foto em outro lugar, suba aqui: ela vira a versão Mediano";
+  up.addEventListener("change", function () { if (up.files[0]) substituiFoto(f, up.files[0]); up.value = ""; });
+  bt2("Excluir", function () { if (confirm("Excluir esta foto do banco?")) { S.fotoAberta = null; removeFoto(f); } }, "peq suave");
 }
 async function baixaFoto(f) {
   if (!cap.downloads) { toast("Download indisponível nesta visualização."); return; }
   try {
-    var im = await carregaImg(f.url), cv = processa(im, ajusteDe(f), 6000, versaoDe(f), f.analise);
+    var im = await carregaImg(urlDe(f)), cv = processa(im, ajusteDe(f), 6000);
     var blob = await new Promise(function (res) { cv.toBlob(res, "image/jpeg", 0.93); });
     await cap.downloads.save({ filename: (f.nome || "foto").replace(/[^\w\-]+/g, "-") + ".jpg", data: blob });
     toast("Foto salva.");
   } catch (e) { if (!e || e.code !== "declined") toast("Não foi possível salvar: " + ((e && e.message) || "erro")); }
-}
-function trocaUrl(f, novaUrl) {
-  S.projetos.forEach(function (p) {
-    var mudou = false;
-    p.slides.forEach(function (s) { if (s.foto && s.foto.id === f.id) { s.foto.url = novaUrl; mudou = true; } });
-    if (mudou) { p.atualizado = Date.now(); agendaSalvar("projeto", p); }
-  });
-  f.url = novaUrl; delete ajCache[novaUrl];
 }
 async function substituiFoto(f, arq) {
   setStatus("enviando foto");
   try {
     var url, aid = null;
     if (cap.assets) { var r = await cap.assets.upload(arq); url = r.url; aid = r.id; } else url = URL.createObjectURL(arq);
-    if (!f.urlOriginal) { f.urlOriginal = f.url; f.assetOriginal = f.assetId; }
-    else if (f.assetId && f.assetId !== f.assetOriginal && cap.assets) { try { await cap.assets.delete(f.assetId); } catch (e) { /* ignora */ } }
-    f.assetId = aid; trocaUrl(f, url); f.ajuste = {}; f.tratada = true; f.versao = "original";
+    f.versoes = f.versoes || {}; f.versoes.mediano = { url: url, assetId: aid }; f.versao = "mediano"; f.status = "pronta"; f.ajuste = {};
     (f.pedidos || []).forEach(function (p) { p.status = "feito"; });
     agendaSalvar("foto", f); toast("Versão tratada aplicada em todos os cards.");
   } catch (e) { toast("Não consegui enviar: " + ((e && e.message) || "erro")); }
-  setStatus("salvo"); pintaFotos(); pedeRedesenho(); if (S.secao !== "fotos") montaTira();
-}
-async function voltaOriginal(f) {
-  if (!f.urlOriginal) return;
-  if (cap.assets && f.assetId && f.assetId !== f.assetOriginal) { try { await cap.assets.delete(f.assetId); } catch (e) { /* ignora */ } }
-  f.assetId = f.assetOriginal || null; trocaUrl(f, f.urlOriginal); delete f.urlOriginal; delete f.assetOriginal; f.tratada = false; f.versao = "base";
-  agendaSalvar("foto", f); toast("Voltou para a foto original."); pintaFotos(); pedeRedesenho();
-}
-
-// ---------- análise da foto pelo Claude (fundo, pessoas, rostos) para o tratamento por região ----------
-function caixasOk(arr, max) {
-  return (Array.isArray(arr) ? arr : []).slice(0, max).map(function (c) {
-    var x = Number(c && c.x), y = Number(c && c.y), w = Number(c && c.w), h = Number(c && c.h);
-    if (![x, y, w, h].every(isFinite) || w <= 0.01 || h <= 0.01) return null;
-    x = Math.min(1, Math.max(0, x)); y = Math.min(1, Math.max(0, y)); w = Math.min(1 - x, w); h = Math.min(1 - y, h);
-    return w > 0.01 && h > 0.01 ? { x: x, y: y, w: w, h: h } : null;
-  }).filter(Boolean);
-}
-async function analisaFoto(f) {
-  if (!cap.sample || !f || !f.url) return false;
-  f.analisando = true;
-  try {
-    var blob = await miniBlob(f);
-    var r = await cap.sample.json("Analise esta foto para um tratamento de cor (fundo e ambiente viram cinza frio; pele e lábios ficam naturais). Responda com caixas normalizadas {x,y,w,h}, valores de 0 a 1, origem no canto superior esquerdo.\n- sementes: até 3 retângulos PEQUENOS e seguros dentro de áreas LISAS do cenário predominante (parede, madeira, cortina, teto, porta) que tenham cor quente ou marcante. Nunca toque em pessoas, pele, cabelo, roupas ou objetos. Lista vazia se o cenário já for neutro ou não houver área lisa.\n- pessoas: uma caixa por pessoa (corpo visível).\n- rostos: uma caixa justa por rosto incluindo o pescoço; se mãos ou braços de pele aparecerem, uma caixa justa para cada.\nResponda apenas JSON: {\"sementes\":[],\"pessoas\":[],\"rostos\":[]}", { images: [blob], cache: false });
-    f.analise = { v: ((f.analise && f.analise.v) || 0) + 1, sementes: caixasOk(r.sementes, 3), pessoas: caixasOk(r.pessoas, 6), rostos: caixasOk(r.rostos, 8) };
-    delete ajCache[f.url]; f.analisando = false; agendaSalvar("foto", f);
-    montaTira(); pedeRedesenho();
-    return true;
-  } catch (e) { f.analisando = false; return false; }
+  setStatus("salvo"); pintaFotos(); pedeRedesenho(); montaTira();
 }
 async function subirFotos(arquivos, silencioso) {
   var novas = [];
   for (var i = 0; i < arquivos.length; i++) {
     var arq = arquivos[i];
-    var f = { id: uid("f"), nome: arq.name.replace(/\.[^.]+$/, ""), assetId: null, url: null, tratada: false, versao: "base", criado: Date.now() };
+    var f = { id: uid("f"), nome: arq.name.replace(/\.[^.]+$/, ""), assetId: null, url: null, status: "fila", versao: "original", criado: Date.now() };
     try {
       if (cap.assets) { var r = await cap.assets.upload(arq); f.assetId = r.id; f.url = r.url; }
-      else f.url = URL.createObjectURL(arq);
+      else { f.url = URL.createObjectURL(arq); f.status = "local"; }
     } catch (e) { toast("Não consegui enviar " + arq.name + (e && e.message ? ": " + e.message : "")); continue; }
     S.fotos.unshift(f); novas.push(f); if (f.assetId) agendaSalvar("foto", f);
   }
   if (S.secao === "fotos") pintaFotos();
-  if (novas.length && !silencioso) toast(novas.length === 1 ? "Foto adicionada ao banco." : novas.length + " fotos adicionadas ao banco.");
-  if (cap.sample) { (async function () { for (var q = 0; q < novas.length; q++) { await analisaFoto(novas[q]); if (S.secao === "fotos" && !S.fotoAberta) pintaFotos(); } })(); }
+  if (novas.length && !silencioso) toast(novas.length === 1 ? "Foto adicionada. Entrou na fila de tratamento." : novas.length + " fotos adicionadas. Entraram na fila de tratamento.");
   return novas;
 }
 async function removeFoto(f) {
   S.fotos = S.fotos.filter(function (x) { return x.id !== f.id; });
-  if (cap.assets && f.assetId) { try { await cap.assets.delete(f.assetId); } catch (e) { /* ignora */ } }
-  if (cap.assets && f.assetOriginal && f.assetOriginal !== f.assetId) { try { await cap.assets.delete(f.assetOriginal); } catch (e) { /* ignora */ } }
+  if (cap.assets) {
+    var ids = [f.assetId].concat(Object.keys(f.versoes || {}).map(function (k) { return f.versoes[k].assetId; })).filter(Boolean);
+    for (var i = 0; i < ids.length; i++) { try { await cap.assets.delete(ids[i]); } catch (e) { /* ignora */ } }
+  }
   apagarRegistro("foto", f.id); pintaFotos();
 }
 function usarFoto(f) {
   var p = atual(), s = lamina();
   if (!p || !s) { toast("Abra um carrossel ou story primeiro."); return; }
-  s.fundo = "foto"; s.foto = { id: f.id, url: f.url, zoom: 100, x: 0.5, y: 0.5 }; S.sel = "foto";
+  s.fundo = "foto"; s.foto = { id: f.id, url: urlDe(f), zoom: 100, x: 0.5, y: 0.5 }; S.sel = "foto";
   mostraSecao(p.formato === "story" ? "stories" : "carrosseis", true);
   toast("Foto aplicada. Arraste para enquadrar.");
   toqueProjeto();
@@ -1542,7 +1403,7 @@ function pintaSeletor() {
   if (!S.fotos.length) { var v = document.createElement("div"); v.className = "vazio"; v.textContent = "O banco está vazio. Use \"Subir fotos\" abaixo."; g.appendChild(v); }
   S.fotos.forEach(function (f) {
     var c = document.createElement("div"); c.className = "foto" + (S.selFotos[f.id] ? " escolhida" : "");
-    var im = document.createElement("img"); im.src = f.url; im.alt = f.nome; im.title = "Usar neste card";
+    var im = document.createElement("img"); im.src = urlDe(f); im.alt = f.nome; im.title = "Usar neste card";
     im.addEventListener("click", function () { $("sel-foto").classList.remove("ativo"); usarFoto(f); });
     var t = document.createElement("div"); t.className = "t"; t.textContent = f.nome;
     var lb = document.createElement("label"); lb.className = "marca-sel";
@@ -1559,7 +1420,7 @@ function contaSel() {
 }
 function fotoPorId(id) { return S.fotos.find(function (f) { return f.id === id; }); }
 function aplicaFotoLamina(s, f, enq) {
-  s.fundo = "foto"; s.foto = { id: f.id, url: f.url, zoom: 100, x: 0.5, y: 0.5 };
+  s.fundo = "foto"; s.foto = { id: f.id, url: urlDe(f), zoom: 100, x: 0.5, y: 0.5 };
   if (enq) {
     if (typeof enq.cx === "number") s.foto.x = Math.min(1, Math.max(0, enq.cx));
     if (typeof enq.cy === "number") s.foto.y = Math.min(1, Math.max(0, enq.cy + 0.08));
@@ -1584,7 +1445,7 @@ function miniBlob(f) {
       try { cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); cv.toBlob(function (b) { b ? res(b) : rej(new Error("falha")); }, "image/jpeg", 0.82); } catch (e) { rej(e); }
     };
     im.onerror = function () { clearTimeout(t); rej(new Error("não consegui abrir a foto")); };
-    im.src = f.url;
+    im.src = urlDe(f);
   });
 }
 async function distribuirFotos(fotos) {
@@ -1794,7 +1655,7 @@ async function enquadrarComClaude() {
   var s = lamina(), p = atual();
   if (!cap.sample) { toast("O Claude não está disponível aqui."); return; }
   if (!s.foto || !s.foto.url) { toast("Escolha uma foto primeiro."); return; }
-  var im = pegaImg(s.foto.url); if (!im) { toast("Aguarde a foto carregar."); return; }
+  var im = pegaImg(urlFoto(s.foto)); if (!im) { toast("Aguarde a foto carregar."); return; }
   try {
     var lim = await cap.sample.limits(); if (!lim.images) { toast("Análise de imagem indisponível aqui."); return; }
     var cv = document.createElement("canvas"), k = 640 / Math.max(im.naturalWidth, im.naturalHeight);
@@ -1996,6 +1857,28 @@ function abreLateral(qual) {
 }
 
 // ---------- inicialização ----------
+
+// recebe do banco as versões tratadas que o Claude grava (sem recarregar a página)
+function ligaSyncFotos() {
+  if (!cap.db || !cap.db.collection) return;
+  try {
+    cap.db.collection("estudio/fotos/itens").onSnapshot(function (snap) {
+      if (snap.metadata && snap.metadata.hasPendingWrites) return;
+      var mudou = false, chegou = false;
+      snap.docs.forEach(function (d) {
+        var r = d.data(); if (!r || !r.id || !r.url) return;
+        var loc = S.fotos.find(function (x) { return x.id === r.id; });
+        if (!loc) { S.fotos.unshift(JSON.parse(JSON.stringify(r))); mudou = true; return; }
+        if (r.versoes && JSON.stringify(r.versoes) !== JSON.stringify(loc.versoes || null)) {
+          var tinha = temVersoes(loc); loc.versoes = JSON.parse(JSON.stringify(r.versoes)); loc.status = r.status || "pronta";
+          if (!tinha && r.versao) loc.versao = r.versao;
+          mudou = true; if (!tinha) chegou = true;
+        }
+      });
+      if (mudou) { montaTira(); pedeRedesenho(); if (S.secao === "fotos") pintaFotos(); if (chegou) toast("Fotos tratadas chegaram no banco."); }
+    }, function () { /* sem tempo real: segue com o que carregou */ });
+  } catch (e) { /* ignora */ }
+}
 async function iniciaCapacidades() {
   try { cap.db = await claude.use("db"); } catch (e) { cap.db = null; }
   try { cap.assets = await claude.use("assets"); } catch (e) { cap.assets = null; }
@@ -2214,6 +2097,7 @@ async function main() {
     S.atual = (projetosDaSecao()[0] || S.projetos[0]).id;
     setStatus("salvo");
     mostraSecao(S.secao, S.secao === "carrosseis" || S.secao === "stories");
+    ligaSyncFotos();
   }
 }
 main();
