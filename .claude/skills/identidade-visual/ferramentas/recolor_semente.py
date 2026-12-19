@@ -102,3 +102,15 @@ def recolor(im, sementes, proteger=(), pessoas=(), croma_fundo=0.30, tol_matiz=2
         livre = (1 - prot)[..., None] * (1 - M)
         out = out * (1 - livre * harmonizar) + sua * (livre * harmonizar)
     return Image.fromarray((out.clip(0, 1) * 255).astype("uint8")), Image.fromarray((M[..., 0] * 255).astype("uint8"))
+
+
+def prever_limite(im, mascara, cor=(255, 60, 90)):
+    """Desenha o LIMITE da região escolhida (contorno + leve preenchimento) sobre a foto original, para o usuário aprovar antes de aplicar."""
+    a = np.asarray(im.convert("RGB")).copy()
+    m = np.asarray(mascara.convert("L")).astype(np.float32) / 255
+    a = (a * (1 - 0.30 * m[..., None]) + np.array(cor) * 0.30 * m[..., None]).astype(np.uint8)
+    bin_ = (m > 0.5).astype(np.uint8)
+    cs, _ = cv2.findContours(bin_, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+    cs = [c for c in cs if cv2.contourArea(c) > 0.002 * m.size]
+    cv2.drawContours(a, cs, -1, cor, max(2, int(min(m.shape) / 400)))
+    return Image.fromarray(a)
