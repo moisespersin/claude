@@ -55,8 +55,9 @@ Arquivos em `assets/fonts/` (CSS pronto: `assets/fonts/fonts.css`). Sempre embut
 - São duas fontes complementares da mesma "mão":
   - `BiroScript-Reduced.ttf`: base. Tem **apenas letras A–Z/a–z**; sem acentos, sem números, sem pontuação.
   - `BiroScript-PlusSloppyUS.ttf`: complemento. Tem acentos (á ã ç é ô...), números e pontuação, com traço um pouco mais solto.
-- **Regra:** escrever as letras com a Reduced e trocar para a Plus Sloppy **só nos caracteres que a Reduced não tem** (acentuados, números, pontuação). No CSS, isso é automático com a pilha `font-family:"Biro Script Reduced","Biro Script Plus"` (classe `.manuscrito`). Em outros formatos (PPTX, imagens, vídeo), fazer a troca caractere a caractere manualmente.
-- Se um texto tiver muitos acentos, avisar o usuário de que o traço vai alternar entre as duas fontes.
+- **Regra:** a **Reduced é SEMPRE a principal**. A Plus Sloppy é só complemento e entra **exclusivamente na letra isolada que precisa de acento** (ex.: em "coração", só o "ç" e o "ã" vêm da Plus; "cora", "o" e o resto ficam em Reduced). Nunca trocar a palavra ou a frase inteira para a Plus.
+  - Números e pontuação não existem na Reduced; se forem inevitáveis, usar a Plus apenas nesses caracteres (e, sempre que possível, evitá-los em texto manuscrito).
+  - No CSS isso é automático com a pilha `font-family:"Biro Script Reduced","Biro Script Plus"` (classe `.manuscrito`): cada caractere usa a Reduced e só cai na Plus se não existir nela. Em outros formatos (PPTX, imagem, vídeo), fazer a troca caractere a caractere manualmente, mantendo o tamanho e a linha de base iguais para a letra trocada não "pular".
 
 ## Pendente de definir (perguntar ao usuário antes de assumir)
 
