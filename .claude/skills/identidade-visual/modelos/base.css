@@ -1,0 +1,39 @@
+/* Modelos da identidade visual. Uma peça = <div class="peca feed|story [escuro|claro]">.
+   Tudo (margens, escala, pesos) vem da skill: não alterar valores aqui sem registrar em SKILL.md. */
+@import url("../assets/fonts/fonts.css");
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#C7CDD3}
+.peca{position:relative;width:1080px;overflow:hidden;font-family:Manrope,sans-serif;--m:86px}
+.feed{height:1350px;--t:96px;--c:34px;--r:22px;--rel:290px;--tr:64px;--a:26px;--base:96px;--topo:96px}
+.story{height:1920px;--t:110px;--c:38px;--r:24px;--rel:330px;--tr:72px;--a:28px;--base:340px;--topo:250px}  /* zona segura: topo 250, base 340 */
+.escuro{background:#1F2228;color:#EDF0F0;--corpo:#C7CDD3;--rot:#9198A0}
+.claro{background:#EDF0F0;color:#1F2228;--corpo:#454953;--rot:#454953}
+/* fundo de foto: foto já enquadrada (ferramentas/montar_peca.py). SEM degradê de borda. */
+.foto{position:absolute;inset:0;background-size:cover;background-position:center}
+/* BLOCO ÚNICO de texto: tudo junto, à esquerda, até ~70% da largura */
+.bloco{position:absolute;left:var(--m);width:700px;z-index:2}
+.bloco.dir{left:auto;right:var(--m)}
+.pos-baixo{bottom:var(--base)} .pos-topo{top:var(--topo)} .pos-centro{top:50%;transform:translateY(-50%)}
+.rotulo{font-weight:600;font-size:var(--r);letter-spacing:.2em;text-transform:uppercase;color:var(--rot);margin-bottom:34px}
+.titulo{white-space:nowrap;font-weight:400;font-size:var(--t);line-height:.95;letter-spacing:-.02em}
+.titulo b{font-weight:700}
+/* carrossel inteiro em Bold: classe tudo-bold na .peca */
+.tudo-bold .titulo{font-weight:700}
+.corpo{font-weight:400;font-size:var(--c);line-height:1.32;color:var(--corpo);margin-top:34px}
+/* Relationship: só em alguns casos; quando entra é o destaque e o título Manrope diminui */
+.rel{font-family:Relationship,serif;font-size:var(--rel);line-height:.85;margin-bottom:30px}
+.com-rel .titulo{font-size:var(--tr)}
+.assinatura{font-size:var(--a);font-weight:400;color:var(--corpo);margin-top:44px}
+.assinatura b{font-weight:700}
+.escuro .assinatura b,.escuro .titulo{color:#EDF0F0} .claro .assinatura b{color:#1F2228}
+.logo{display:block;width:260px;margin-bottom:40px}
+/* texto sempre limpo: sem text-shadow */
+.peca *{text-shadow:none}
+/* REGRA: nunca colocar texto sobre rosto, olhos ou lábios; se a foto não deixar espaço, usar o modelo com foto no topo ou fundo liso */
+/* ESFUMADO: camada SEPARADA do texto (div.esfumado entre a foto e o bloco). Preto, opacidade leve (--esf), grande e bem suave,
+   posicionado só na região onde há texto sobre foto e só quando o contraste pede. NUNCA cola no contorno das letras,
+   NUNCA nas bordas da imagem. O texto em si é sempre limpo: sem text-shadow, sem contorno, sem brilho. */
+.esfumado{position:absolute;z-index:1;pointer-events:none;
+ background:radial-gradient(ellipse closest-side,rgba(0,0,0,var(--esf)) 0%,rgba(0,0,0,calc(var(--esf)*.82)) 28%,rgba(0,0,0,calc(var(--esf)*.45)) 60%,rgba(0,0,0,calc(var(--esf)*.12)) 85%,rgba(0,0,0,0) 100%)}
+/* sobre foto o rótulo usa cinza claro (o cinza médio some na imagem) */
+.foto ~ .bloco .rotulo{--rot:#C7CDD3}
