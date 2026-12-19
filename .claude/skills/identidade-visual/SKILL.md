@@ -146,6 +146,10 @@ Observado nos prints do perfil. **Itens marcados (?) aguardam confirmação do u
 
 ## Tom de voz (DEFINIDO) — escrever como o Dr. Moisés (@moisespersin)
 
+**Guia completo (fonte da verdade): `referencia-texto/tom-de-voz-moisespersin.md`.** Ler antes de escrever qualquer texto: traz vocabulário, fórmulas por formato (caso de paciente, educativo, técnico para profissionais, pessoal, reel, stories, respostas a comentários), emojis, como convidar sem vender e o que nunca fazer. O resumo abaixo é só atalho.
+
+- **Frase-mãe do perfil:** "Valorizo sua singularidade em obras de face [arte]." (literal, usar assim).
+
 Harmonizador facial de Mossoró, Natal e Assú. Vale para legendas, textos sobre foto, roteiros, slides e qualquer copy.
 
 - **Pessoa e clima:** primeira pessoa, íntimo e bem-humorado, como quem conversa com alguém próximo.
