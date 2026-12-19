@@ -42,28 +42,47 @@
           <button class="btn" id="exp-um">Baixar esta lâmina</button>
           <button class="btn cheio" id="exp-todas">Baixar todas (zip)</button>
         </div>
-        <div class="rapidas" id="rapidas" aria-label="Ações rápidas">
-          <span class="rot">Fundo</span>
-          <div class="seg" data-for="f-fundo"><button type="button" data-v="escuro">Escuro</button><button type="button" data-v="claro">Claro</button><button type="button" data-v="foto">Foto</button></div>
-          <span class="rot">Tipo</span>
-          <div class="seg" data-for="f-tipo"><button type="button" data-v="capa">Capa</button><button type="button" data-v="conteudo">Conteúdo</button><button type="button" data-v="fechamento">Fechamento</button></div>
-          <span class="rot">Alinhar</span>
-          <div class="seg" data-for="f-align"><button type="button" data-v="esq">Esquerda</button><button type="button" data-v="centro">Centro</button><button type="button" data-v="dir">Direita</button></div>
-          <span class="rot">Vertical</span>
-          <div class="seg" data-for="f-valign"><button type="button" data-v="topo">Topo</button><button type="button" data-v="meio">Meio</button><button type="button" data-v="base">Base</button></div>
-          <span class="rot">Selecionado</span>
-          <button class="chip" type="button" id="q-menos" aria-label="Diminuir">Menor</button>
-          <button class="chip" type="button" id="q-mais" aria-label="Aumentar">Maior</button>
-          <button class="chip" type="button" id="q-centro">Centralizar</button>
-          <button class="chip" type="button" id="q-auto">Automático</button>
-          <span class="rot">Atalhos</span>
-          <button class="chip" type="button" id="q-lado">Trocar lado</button>
-          <button class="chip" type="button" id="q-pos">Subir / descer</button>
-          <button class="chip" type="button" id="q-rel">Destaque em Relationship</button>
-          <button class="chip" type="button" id="q-ass">Assinatura</button>
-          <button class="chip" type="button" id="q-claude">Reescrever com Claude</button>
+        <div class="editor-corpo">
+        <div class="rapidas" id="rapidas" aria-label="Barra de edição" data-alvo="titulo">
+          <div class="faixa">
+            <div class="tg"><span class="tg-rot">Lâmina</span>
+              <div class="seg" data-for="f-fundo" role="group" aria-label="Fundo"><button type="button" data-v="escuro" title="Fundo cinza escuro"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor"/></svg><span>Escuro</span></button><button type="button" data-v="claro" title="Fundo cinza claro"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/></svg><span>Claro</span></button><button type="button" data-v="foto" title="Fundo com foto"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 18l5-5 4 4 3-3 3.5 3.5"/></svg><span>Foto</span></button></div>
+              <div class="seg" data-for="f-tipo" role="group" aria-label="Tipo"><button type="button" data-v="capa" title="Capa"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 15h7M8.5 11.5h4"/></svg><span>Capa</span></button><button type="button" data-v="conteudo" title="Conteúdo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg><span>Conteúdo</span></button><button type="button" data-v="fechamento" title="Fechamento"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M12 8v4.5M12 16h.01"/></svg><span>Fechamento</span></button></div>
+            </div>
+            <div class="tg"><span class="tg-rot">Incluir</span>
+              <button class="chip" type="button" id="q-rel" title="Liga ou desliga a palavra em Relationship" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.2 5.8 5.8 2.2-5.8 2.2L12 19.5l-2.2-5.8L4 11.5l5.8-2.2z"/></svg><span class="tx">Destaque</span></button>
+              <button class="chip" type="button" id="q-ass" title="Liga ou desliga @moisespersin (só capa e fechamento)" ><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M15.5 12v1.6a2.5 2.5 0 0 0 5 0V12a8.5 8.5 0 1 0-3.4 6.8"/></svg><span class="tx">Assinatura</span></button>
+              <button class="chip" type="button" id="q-logo" title="Liga ou desliga a assinatura vertical" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c3-1 4-7 6-7s-1 7 1 7 3-4 4-4 1.5 3 4 3"/></svg><span class="tx">Logo</span></button>
+            </div>
+            <div class="tg"><span class="tg-rot">Bloco</span>
+              <button class="chip" type="button" id="q-lado" title="Muda o bloco de lado" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg><span class="tx">Trocar lado</span></button>
+              <button class="chip" type="button" id="q-pos" title="Percorre topo, centro e base" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l4-4 4 4M8 16l4 4 4-4M12 4v16"/></svg><span class="tx">Subir ou descer</span></button>
+              <button class="chip" type="button" id="q-claude" title="Pede ao Claude outra versão do texto" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.2 5.8 5.8 2.2-5.8 2.2L12 19.5l-2.2-5.8L4 11.5l5.8-2.2z"/></svg><span class="tx">Reescrever</span></button>
+            </div>
+          </div>
+          <div class="faixa faixa-elem">
+            <div class="tg tg-alvos"><span class="tg-rot">Editar</span>
+              <button type="button" class="pill" data-alvo-btn="bloco" title="Editar: Bloco"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" stroke-dasharray="3.5 2.5"/><path d="M7.5 9.5h9M7.5 13h9M7.5 16.5h5"/></svg><span>Bloco</span><i class="est" hidden title="Solto do bloco"></i></button><button type="button" class="pill" data-alvo-btn="rel" title="Editar: Destaque"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.2 5.8 5.8 2.2-5.8 2.2L12 19.5l-2.2-5.8L4 11.5l5.8-2.2z"/></svg><span>Destaque</span><i class="est" hidden title="Solto do bloco"></i></button><button type="button" class="pill" data-alvo-btn="titulo" title="Editar: Título"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.5h14M12 6.5V19"/></svg><span>Título</span><i class="est" hidden title="Solto do bloco"></i></button><button type="button" class="pill" data-alvo-btn="subtitulo" title="Editar: Subtítulo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h9"/></svg><span>Subtítulo</span><i class="est" hidden title="Solto do bloco"></i></button><button type="button" class="pill" data-alvo-btn="assinatura" title="Editar: Assinatura"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M15.5 12v1.6a2.5 2.5 0 0 0 5 0V12a8.5 8.5 0 1 0-3.4 6.8"/></svg><span>Assinatura</span><i class="est" hidden title="Solto do bloco"></i></button><button type="button" class="pill" data-alvo-btn="logo" title="Editar: Logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c3-1 4-7 6-7s-1 7 1 7 3-4 4-4 1.5 3 4 3"/></svg><span>Logo</span><i class="est" hidden title="Solto do bloco"></i></button><button type="button" class="pill" data-alvo-btn="foto" title="Editar: Foto"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 18l5-5 4 4 3-3 3.5 3.5"/></svg><span>Foto</span><i class="est" hidden title="Solto do bloco"></i></button>
+            </div>
+          </div>
+          <div class="faixa faixa-elem">
+            <div class="quem"><span class="quem-rot">Selecionado</span><strong id="alvo-nome">Título</strong><small id="alvo-estado"></small></div>
+            <div class="tg so-texto"><span class="tg-rot">Alinhar</span>
+              <div class="seg" data-for="f-align" role="group" aria-label="Alinhamento horizontal"><button type="button" data-v="esq" title="Alinhar à esquerda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg><span>Esq</span></button><button type="button" data-v="centro" title="Centro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg><span>Centro</span></button><button type="button" data-v="dir" title="Alinhar à direita"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg><span>Dir</span></button></div>
+              <div class="seg" data-for="f-valign" role="group" aria-label="Alinhamento vertical"><button type="button" data-v="topo" title="Alinhar no topo da caixa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5h16"/><rect x="8" y="8" width="8" height="7" rx="1.5"/></svg><span>Topo</span></button><button type="button" data-v="meio" title="Alinhar ao meio da caixa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16" stroke-dasharray="2 3"/><rect x="8" y="8" width="8" height="8" rx="1.5"/></svg><span>Meio</span></button><button type="button" data-v="base" title="Alinhar na base da caixa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16"/><rect x="8" y="9" width="8" height="7" rx="1.5"/></svg><span>Base</span></button></div>
+            </div>
+            <div class="tg so-tam"><span class="tg-rot">Tamanho</span>
+              <button class="chip" type="button" id="q-menos" title="Diminuir (tecla -)" ><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M8 11h6M20 20l-4.3-4.3"/></svg><span class="tx">Menor</span></button><button class="chip" type="button" id="q-mais" title="Aumentar (tecla +)" ><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M8 11h6M11 8v6M20 20l-4.3-4.3"/></svg><span class="tx">Maior</span></button>
+            </div>
+            <div class="tg so-tam"><span class="tg-rot">Posição</span>
+              <button class="chip" type="button" id="q-centro" title="Centraliza na horizontal" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="3"/></svg><span class="tx">Centralizar</span></button>
+              <button class="chip" type="button" id="q-junto" title="Solta o elemento do bloco para editar sozinho, ou volta a juntar" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span class="tx">Juntar ao bloco</span></button>
+              <button class="chip" type="button" id="q-auto" title="Volta ao tamanho e posição automáticos do selecionado" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4.5V9h-4.5"/></svg><span class="tx">Automático</span></button>
+            </div>
+          </div>
         </div>
         <div class="area" id="area"><div class="moldura" id="moldura"><canvas id="tela" tabindex="0" aria-label="Lâmina: arraste o texto para mover, use a alça para mudar o tamanho"></canvas></div></div>
+        </div>
         <div class="dica" id="dica">Clique no texto para editar. Arraste o texto ou o logo para mover. A alça do canto muda o tamanho, a do lado direito muda a largura da caixa e a de baixo muda a altura (setas e + / - também funcionam). Fora do texto, arraste a foto para enquadrar e use a rolagem para ampliar.</div>
       </section>
 
