@@ -109,6 +109,7 @@ Observado nos prints do perfil. **Itens marcados (?) aguardam confirmação do u
 
 ## Tratamento de cor das fotos (DECIDIDO)
 
+- **Regra do usuário (rodada de teste):** NÃO tirar cores originais bruscamente; o foco é cenário e ambientação, puxando para os cinzas da paleta sempre que der para adaptar. Preservar parte do croma original; domar mais só cores muito saturadas/fora da paleta (neon, verde/azul vivo). Tons quentes suaves (madeira, bege, luz de Natal) mudam pouco.
 - **Ambiente/fundo/objetos/roupas:** puxar para **cinza neutro e frio** (dessaturar bastante e inclinar levemente para o azul-acinzentado da paleta, ex. sombras em direção a `#454953`/`#1F2228`, luzes em direção a `#EDF0F0`).
 - **Pessoas e pele:** ajuste **mínimo**, só o suficiente para a pele ficar harmoniosa com o restante da imagem. Nunca deixar a pele cinza, azulada ou sem vida; preservar o tom natural.
 - Cuidar das transições (máscara suave entre pele e ambiente) para não parecer recorte nem criar halos.

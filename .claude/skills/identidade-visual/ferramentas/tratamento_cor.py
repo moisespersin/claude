@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tratamento de cor da identidade visual (v2).
-Ambiente -> cinza neutro e frio; pele -> ajuste mínimo, com máscara suave.
+Ambiente -> puxado para os cinzas da paleta SEM tirar cor bruscamente (preserva parte do croma original);\npele -> ajuste mínimo, com máscara suave.
 Máscara de pele em YCbCr (funciona em peles escuras e sombras), fecha buracos
 (narinas, sombras) e ignora regiões enormes de tom de pele (ex.: painel de madeira).
 Uso: python3 -I tratamento_cor.py entrada.jpg saida.png [forca_ambiente=1.0]
@@ -73,11 +73,20 @@ def tratar(im, forca=1.0):
     m = np.clip(m + 0.45 * quente, 0, 1)
     lum = (a * [0.299, 0.587, 0.114]).sum(-1, keepdims=True)
     L = np.repeat(lum, 3, -1)
-    dark, light = np.array([0x45, 0x49, 0x53]) / 255, np.array([0xED, 0xF0, 0xF0]) / 255
-    tone = dark * (1 - lum) + light * lum
-    env = (a * 0.22 + L * 0.78) * 0.7 + tone * 0.3
-    env = a * (1 - forca) + env * forca
-    sk = (a * 0.88 + L * 0.12) * 0.96 + tone * 0.04
+    # mapa de gradiente com os cinzas da paleta: sombras -> #1F2228/#454953, médios -> #9198A0, luzes -> #C7CDD3/#EDF0F0
+    pos = np.array([0.0, 0.30, 0.60, 0.82, 1.0])
+    pal = np.array([[0x1F, 0x22, 0x28], [0x45, 0x49, 0x53], [0x91, 0x98, 0xA0], [0xC7, 0xCD, 0xD3], [0xED, 0xF0, 0xF0]]) / 255
+    gm = np.stack([np.interp(lum[..., 0], pos, pal[:, c]) for c in range(3)], -1)
+    # ambiente: mantém parte da cor original (nada de tirar cor bruscamente) e puxa o resto para a paleta
+    # cores muito saturadas/fora da paleta (verde, azul vivo, neon) são domadas mais; tons suaves e quentes mudam pouco
+    sat = ss[..., None]
+    CROMA = np.interp(sat, [0.15, 0.35, 0.65], [0.65, 0.55, 0.25])   # croma preservado
+    PAL = np.interp(sat, [0.15, 0.35, 0.65], [0.35, 0.40, 0.55])     # peso do mapa de paleta
+    desat = L + (a - L) * CROMA
+    env_full = desat * (1 - PAL) + gm * PAL
+    env = a * (1 - forca) + env_full * forca
+    # pele: ajuste mínimo
+    sk = (a * 0.94 + L * 0.06) * 0.97 + gm * 0.03
     out = env * (1 - m) + sk * m
     return Image.fromarray((np.clip(out, 0, 1) * 255).astype("uint8"))
 
