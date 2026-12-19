@@ -252,3 +252,25 @@ select:hover,input[type=text]:hover,textarea:hover{border-color:var(--g500)}
 .rapidas .chip{padding:6px 11px}
 .quem{padding:2px 4px}
 @media (max-width:980px){.editor-corpo{flex-direction:column}.rapidas{width:auto;border-right:0;border-bottom:1px solid var(--borda);max-height:260px}}
+
+/* ===== coluna lateral: comandos em cima, chat compacto embaixo ===== */
+.corpo{grid-template-columns:132px minmax(0,1fr) 350px}
+.corpo.sem-tira{grid-template-columns:minmax(0,1fr) 350px}
+.lateral{overflow:hidden}
+.lat-topo{flex:1;min-height:0;display:flex;flex-direction:column}
+.lat-topo .lat-vista{flex:1;min-height:0;overflow:auto}
+.rapidas{width:auto;border-right:0;border-bottom:0;padding:12px;overflow:visible}
+.chat-mini{flex:0 0 228px;display:flex;flex-direction:column;border-top:1px solid var(--borda);background:#fff;border-radius:0 0 var(--r-g) var(--r-g);min-height:0}
+.chat-cab{display:flex;align-items:baseline;gap:8px;padding:8px 14px 2px}
+.chat-cab b{font-size:13px}
+.chat-cab span{font-size:11.5px;color:var(--texto-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-mini .msgs{padding:6px 12px;gap:6px;flex:1;min-height:0}
+.chat-mini .msg{font-size:13px;padding:7px 10px}
+.chat-mini .sugestoes{flex-wrap:nowrap;overflow-x:auto;padding:0 12px 6px;gap:6px}
+.chat-mini .sugestoes button{white-space:nowrap;flex:none;font-size:11.5px;padding:4px 10px}
+.chat-mini .envio{padding:8px 12px 10px;border-top:1px solid var(--borda)}
+.chat-mini .envio textarea{min-height:36px;max-height:70px;padding:7px 10px}
+.lateral.sem-editor .lat-topo,.lateral.sem-editor .lateral-abas{display:none}
+.lateral.sem-editor .chat-mini{flex:1;border-top:0;border-radius:var(--r-g)}
+.editor-corpo{display:flex;flex-direction:column}
+@media (max-width:980px){.corpo,.corpo.sem-tira{grid-template-columns:1fr}.chat-mini{flex-basis:300px}}

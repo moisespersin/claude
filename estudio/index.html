@@ -43,6 +43,24 @@
           <button class="btn cheio" id="exp-todas">Baixar todas (zip)</button>
         </div>
         <div class="editor-corpo">
+        <div class="area" id="area"><div class="moldura" id="moldura"><canvas id="tela" tabindex="0" aria-label="Lâmina: arraste o texto para mover, use a alça para mudar o tamanho"></canvas></div></div>
+        </div>
+        <div class="dica" id="dica">Clique para selecionar, duplo clique para editar o texto. Arraste para mover. A alça do canto muda o tamanho, a do lado direito muda a largura da caixa e a de baixo muda a altura (setas e + / - também funcionam). Fora do texto, arraste a foto para enquadrar e use a rolagem para ampliar.</div>
+      </section>
+
+      <!-- projetos (carrosséis / stories) -->
+      <section class="vista" id="v-projetos"><div class="pagina" id="pg-projetos"></div></section>
+      <section class="vista" id="v-textos"><div class="pagina" id="pg-textos"></div></section>
+      <section class="vista" id="v-fotos"><div class="pagina" id="pg-fotos"></div></section>
+    </main>
+
+    <aside class="lateral" id="lateral">
+      <div class="lateral-abas" role="tablist">
+        <button role="tab" aria-selected="true" data-lat="comandos">Comandos</button>
+        <button role="tab" aria-selected="false" data-lat="lamina">Texto da lâmina</button>
+      </div>
+      <div class="lat-topo" id="lat-topo">
+        <div class="lat-vista ativa" id="lat-comandos">
         <div class="rapidas" id="rapidas" aria-label="Barra de edição" data-alvo="titulo">
           <div class="faixa">
             <div class="tg"><span class="tg-rot">Lâmina</span>
@@ -81,33 +99,8 @@
             </div>
           </div>
         </div>
-        <div class="area" id="area"><div class="moldura" id="moldura"><canvas id="tela" tabindex="0" aria-label="Lâmina: arraste o texto para mover, use a alça para mudar o tamanho"></canvas></div></div>
         </div>
-        <div class="dica" id="dica">Clique no texto para editar. Arraste o texto ou o logo para mover. A alça do canto muda o tamanho, a do lado direito muda a largura da caixa e a de baixo muda a altura (setas e + / - também funcionam). Fora do texto, arraste a foto para enquadrar e use a rolagem para ampliar.</div>
-      </section>
-
-      <!-- projetos (carrosséis / stories) -->
-      <section class="vista" id="v-projetos"><div class="pagina" id="pg-projetos"></div></section>
-      <section class="vista" id="v-textos"><div class="pagina" id="pg-textos"></div></section>
-      <section class="vista" id="v-fotos"><div class="pagina" id="pg-fotos"></div></section>
-    </main>
-
-    <aside class="lateral" id="lateral">
-      <div class="lateral-abas" role="tablist">
-        <button role="tab" aria-selected="true" data-lat="claude">Claude</button>
-        <button role="tab" aria-selected="false" data-lat="lamina">Lâmina</button>
-      </div>
-
-      <div class="lat-vista chat ativa" id="lat-claude">
-        <div class="msgs" id="msgs" aria-live="polite"></div>
-        <div class="sugestoes" id="sugestoes"></div>
-        <form class="envio" id="form-chat">
-          <textarea id="entrada" rows="2" placeholder="Fale comigo: &quot;faz um carrossel sobre medo de bico de pato&quot;"></textarea>
-          <button class="btn cheio" id="enviar" type="submit">Enviar</button>
-        </form>
-      </div>
-
-      <div class="lat-vista" id="lat-lamina">
+        <div class="lat-vista" id="lat-lamina">
         <div class="grupo"><label for="f-tipo">Tipo</label>
           <select id="f-tipo" class="oculto-sel"><option value="capa">Capa</option><option value="conteudo">Conteúdo</option><option value="fechamento">Fechamento</option></select></div>
         <div class="grupo"><label for="f-fundo">Fundo</label>
@@ -153,6 +146,17 @@
 
         <div class="grupo"><span class="rotulo">Conferência da identidade</span><ul class="alertas" id="alertas"></ul></div>
       </div>
+    
+      </div>
+      <section class="chat-mini" id="lat-claude" aria-label="Chat com o Claude">
+        <div class="chat-cab"><b>Claude</b><span>fale comigo para construirmos juntos</span></div>
+        <div class="msgs" id="msgs" aria-live="polite"></div>
+        <div class="sugestoes" id="sugestoes"></div>
+        <form class="envio" id="form-chat">
+          <textarea id="entrada" rows="2" placeholder="Fale comigo: &quot;faz um carrossel sobre medo de bico de pato&quot;"></textarea>
+          <button class="btn cheio" id="enviar" type="submit">Enviar</button>
+        </form>
+      </section>
     </aside>
   </div>
 </div>

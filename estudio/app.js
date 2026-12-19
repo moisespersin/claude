@@ -563,10 +563,6 @@ function moveDrag(e) {
 function fimDrag(e) {
   if (!drag) return;
   var d = drag; drag = null;
-  if (d.tipo === "mover" && !d.moveu && CAMPO_DE[S.sel]) {
-    var campo = CAMPO_DE[S.sel];
-    abreLateral("lamina"); setTimeout(function () { $(campo).focus(); }, 30);
-  }
   atualizaPainel(); pedeRedesenho(); toqueProjeto();
 }
 function teclado(e) {
@@ -762,7 +758,7 @@ function mostraSecao(sec, editar) {
     } else { $("v-projetos").classList.add("ativa"); pintaProjetos(); }
   } else if (sec === "textos") { $("v-textos").classList.add("ativa"); pintaTextos(); }
   else { $("v-fotos").classList.add("ativa"); pintaFotos(); }
-  $("lateral").style.display = "";
+  $("lateral").style.display = ""; $("lateral").classList.toggle("sem-editor", !(emPeca && abrirEditor && atual() && ((sec === "stories") === (atual().formato === "story"))));
 }
 function pintaProjetos() {
   var pg = $("pg-projetos"); pg.textContent = "";
@@ -1116,8 +1112,9 @@ function montaSugestoes() {
   });
 }
 function abreLateral(qual) {
+  if (qual === "claude") { var m = $("msgs"); m.scrollTop = m.scrollHeight; return; }
   document.querySelectorAll(".lateral-abas button").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.lat === qual ? "true" : "false"); });
-  $("lat-claude").classList.toggle("ativa", qual === "claude");
+  $("lat-comandos").classList.toggle("ativa", qual === "comandos");
   $("lat-lamina").classList.toggle("ativa", qual === "lamina");
 }
 
@@ -1159,6 +1156,7 @@ function ligaGeral() {
   tela.addEventListener("pointerdown", iniciaDrag); tela.addEventListener("pointermove", moveDrag);
   tela.addEventListener("pointerup", fimDrag); tela.addEventListener("pointercancel", function () { drag = null; });
   tela.addEventListener("wheel", roda, { passive: false }); tela.addEventListener("keydown", teclado);
+  tela.addEventListener("dblclick", function () { var campo = CAMPO_DE[S.sel]; if (campo) { abreLateral("lamina"); setTimeout(function () { $(campo).focus(); }, 30); } });
   window.addEventListener("resize", function () { if ($("v-editor").classList.contains("ativa")) { dimensionaTela(); redesenha(); } });
   $("sel-projeto").addEventListener("change", function () { S.atual = this.value; S.idx = 0; montaTira(); atualizaPainel(); dimensionaTela(); redesenha(); });
   $("nome-projeto").addEventListener("input", function () { var p = atual(); p.nome = this.value; toqueProjeto(); var o = $("sel-projeto").selectedOptions[0]; if (o) o.textContent = p.nome; });
@@ -1308,7 +1306,7 @@ function carregaLogos() {
 }
 async function main() {
   ligaGeral(); carregaLogos();
-  addMsg("sis", "Oi, Moisés. Fale comigo para construirmos juntos: eu monto no editor e você ajusta clicando.");
+  addMsg("sis", "Oi, Moisés. Peça algo e eu monto no editor.");
   // fontes antes do primeiro desenho
   try {
     await Promise.all([document.fonts.load("400 40px Manrope"), document.fonts.load("700 40px Manrope"), document.fonts.load("400 60px Relationship")]);
@@ -1319,7 +1317,7 @@ async function main() {
   await iniciaCapacidades();
   if (!cap.assets) { /* esconde ações que dependem de envio permanente, mantém o banco temporário */ }
   if (!cap.downloads) { $("exp-um").disabled = true; $("exp-todas").disabled = true; $("exp-um").title = "Download indisponível nesta visualização"; }
-  if (!cap.sample) { $("enviar").disabled = true; $("b-enquadrar").disabled = true; addMsg("sis", "O chat com o Claude não está disponível nesta visualização."); }
+  if (!cap.sample) { $("enviar").disabled = true; $("b-enquadrar").disabled = true; addMsg("sis", "Chat indisponível nesta visualização."); }
   if (cap.db) {
     var d = await carregaDados();
     var antes = S.projetos.length;
