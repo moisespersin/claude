@@ -43,12 +43,14 @@ def _poly(shape, poly):
     return m.astype(bool)
 
 
-def definir_regiao(im, dentro, fora=(), pessoas=(), escala=1400, iters=10, tol_matiz=30):
+def definir_regiao(im, dentro, fora=(), pessoas=(), escala=1400, iters=10, tol_matiz=30, todo_fundo=False):
     """LIMITE da região, colado nas bordas reais da foto (moldura, rodapé, silhueta).
 
     dentro: polígonos (frações) com CERTEZA dentro da região (ex.: faixas de madeira longe das bordas)
     fora:   polígonos (frações) com CERTEZA fora (ex.: interior do espelho, piso) — desenhar com folga da borda
     pessoas: caixas -> silhueta por GrabCut, sempre fora
+    todo_fundo=True: a região é TODO o fundo (qualquer cor), menos as pessoas/áreas 'fora' — para fotos sem uma
+    parede lisa única (close-ups com fundo desfocado, ambientes mistos).
     Entre os marcadores, a fronteira é decidida pelo GrabCut (cor + bordas), então ela encosta na borda real
     em vez de seguir a forma desenhada. Retorna máscara 0-1 do tamanho da imagem, borda nítida (sem degradê largo).
     """
@@ -67,7 +69,7 @@ def definir_regiao(im, dentro, fora=(), pessoas=(), escala=1400, iters=10, tol_m
     dh = np.abs((hue - np.degrees(np.arctan2(b0, a0)) + 180) % 360 - 180)
     parecido = (dh < tol_matiz) & (np.hypot(lab[..., 1], lab[..., 2]) > 0.35 * np.hypot(a0, b0))
 
-    mask = np.where(parecido, cv2.GC_PR_FGD, cv2.GC_PR_BGD).astype(np.uint8)
+    mask = np.where(parecido | todo_fundo, cv2.GC_PR_FGD, cv2.GC_PR_BGD).astype(np.uint8)
     for p in fora:
         mask[_poly((h, w), p)] = cv2.GC_BGD
     if pessoas:
@@ -95,9 +97,11 @@ def definir_regiao(im, dentro, fora=(), pessoas=(), escala=1400, iters=10, tol_m
     return _smooth(R, 0.25, 0.75)
 
 
-def recolor(im, sementes, proteger=(), pessoas=(), croma_fundo=0.30, tol_matiz=22, raio=0.012, harmonizar=0.0, excluir_elipses=(), excluir_poligonos=(), rampa_croma=(0.55, 0.8), regiao=None):
+def recolor(im, sementes, proteger=(), pessoas=(), croma_fundo=0.30, tol_matiz=22, raio=0.012, harmonizar=0.0, excluir_elipses=(), excluir_poligonos=(), rampa_croma=(0.55, 0.8), regiao=None, paleta=0.15, todas_cores=False):
     """regiao: máscara de definir_regiao(). Quando dada, ELA é o limite: dentro dela o tratamento é uniforme
-    (faixa de cor folgada), fora dela nada muda."""
+    (faixa de cor folgada), fora dela nada muda.
+    paleta: peso do mapa para os cinzas da paleta (0.15 sutil; 0.30 = cinzas mais marcantes, padrão atual)
+    todas_cores: trata qualquer cor dentro da região (não só a faixa da semente)"""
     if regiao is not None:
         tol_matiz, rampa_croma = max(tol_matiz, 35), (0.15, 0.35)
     im = im.convert("RGB")
@@ -119,6 +123,8 @@ def recolor(im, sementes, proteger=(), pessoas=(), croma_fundo=0.30, tol_matiz=2
     c0, h0 = float(np.mean(cs)), float(np.mean(hs))
     dh = np.abs((hue - h0 + 180) % 360 - 180)
     w = _smooth(-dh, -tol_matiz * 1.5, -tol_matiz) * _smooth(chroma, c0 * rampa_croma[0], c0 * rampa_croma[1])   # 1 dentro da faixa, cai suave
+    if todas_cores:
+        w = np.ones_like(w)
 
     # proteções: retângulos + rostos
     prot = np.zeros((H, W), np.float32)
@@ -127,7 +133,7 @@ def recolor(im, sementes, proteger=(), pessoas=(), croma_fundo=0.30, tol_matiz=2
     k = max(1, int(round(min(W, H) / 700)))
     sm = np.ascontiguousarray(np.asarray(im)[::k, ::k])
     yy, xx = np.mgrid[0:H, 0:W]
-    for (x, y, ww, hh) in ([] if pessoas else _rostos(sm)):   # com silhueta (pessoas) não usa elipse: elipse cria halo
+    for (x, y, ww, hh) in ([] if (pessoas or regiao is not None) else _rostos(sm)):   # com limite definido, a elipse só atrapalha   # com silhueta (pessoas) não usa elipse: elipse cria halo
         x, y, ww, hh = x * k, y * k, ww * k, hh * k
         prot[((xx - (x + ww / 2)) / (0.7 * ww)) ** 2 + ((yy - (y + hh * 0.55)) / (0.8 * hh)) ** 2 <= 1] = 1
     if pessoas:
@@ -163,7 +169,7 @@ def recolor(im, sementes, proteger=(), pessoas=(), croma_fundo=0.30, tol_matiz=2
     rec = cv2.cvtColor(np.stack([Lf, A2, B2], -1).astype(np.float32), cv2.COLOR_Lab2RGB)
     lum = (rec * [0.299, 0.587, 0.114]).sum(-1)
     gm = np.stack([np.interp(lum, POS, PALETA[:, c]) for c in range(3)], -1)
-    rec = rec * 0.85 + gm * 0.15
+    rec = rec * (1 - paleta) + gm * paleta
     out = full * (1 - M) + rec * M
     if harmonizar > 0:
         # transição suave entre a área recolorida e o resto da imagem: tudo fora das pessoas recebe um leve
