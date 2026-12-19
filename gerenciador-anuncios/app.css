@@ -1,5 +1,4 @@
 @import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap");
-@font-face{font-family:"Relationship";src:url("fonts/relationship.ttf") format("truetype");font-display:swap}
 
 :root{
   color-scheme:light dark;
@@ -20,7 +19,7 @@
   --meio-f:light-dark(#F3EDDD,#352E1C);
   --r:2px;
   --fonte:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --script:"Relationship","Manrope",cursive;
+  --script:"Manrope",system-ui,sans-serif;
 }
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
@@ -505,3 +504,9 @@ dialog{border-radius:6px 6px 0 0}
 .toast{background:var(--cheio);color:var(--cheio-t)}
 .av,.st .in{background:var(--cheio);color:var(--cheio-t)}
 .cartao,.post,.dec,.kpis,.seg{box-shadow:none}
+
+/* só Manrope e suas variações */
+.ola h1 i{font-weight:300;font-size:1em;letter-spacing:-.03em}
+.st .in,.av,.perfil .foto span{font-family:var(--fonte);font-weight:700;font-size:20px}
+.perfil .foto span{font-size:38px;font-weight:600}
+.st .in{font-size:24px}
