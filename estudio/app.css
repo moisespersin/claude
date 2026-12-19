@@ -683,3 +683,8 @@ input[type=range]{accent-color:var(--g700)}
 .check-linha{display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:600;color:var(--g700)}
 .check-linha input{width:auto}
 @media (max-width:900px){#seg-modelo{order:9}}
+/* seletor de estilos: nunca quebra o nome; rola de lado no celular */
+#seg-modelo{max-width:100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#seg-modelo::-webkit-scrollbar{display:none}
+#seg-modelo button{white-space:nowrap;flex:0 0 auto}
+@media (max-width:900px){#g-modelo{max-width:100%;min-width:0}#seg-modelo button{padding:6px 12px}}
