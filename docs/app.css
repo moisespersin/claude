@@ -770,3 +770,12 @@ body.eh-story .grupo.so-story{display:block!important}
 .rot-n{font-size:12.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--g700)}
 .rot-campo textarea{resize:none;overflow:hidden;min-height:40px}
 .roteiro-pronto .mais-opcoes{background:#fff;border:1px solid var(--g300);border-radius:var(--r-g);padding:12px 16px}
+.ref.video::after{content:"";position:absolute;left:0;right:0;bottom:0;height:28px;background:linear-gradient(transparent,rgba(31,34,40,.7))}
+.ref-dur{position:absolute;left:6px;bottom:4px;z-index:1;font-size:11.5px;font-weight:700;color:#fff}
+.painel-video{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid var(--g300);border-radius:var(--r);padding:10px 14px;margin:0 0 16px}
+.painel-video select{width:auto;min-width:160px;max-width:100%}
+.ideia-sug{display:grid;gap:6px;align-content:start;background:#fff;border:1px solid var(--g300);border-radius:var(--r);padding:12px 14px;min-width:0}
+.ideia-sug b{font-size:14.5px;overflow-wrap:anywhere}.ideia-sug span{font-size:13px;overflow-wrap:anywhere}.ideia-sug .chip-info{justify-self:start}
+textarea.ditando,input.ditando{box-shadow:0 0 0 2px var(--g700)}
+.video-ed{margin:0 0 10px;background:#fff;border:1px solid var(--g300);border-radius:var(--r);padding:8px 14px}.video-ed summary{cursor:pointer;font-weight:700;font-size:13.5px}.video-ed .painel-video{border:0;padding:10px 0 2px;margin:0}
+.video-ed .painel-video>b{display:none}

@@ -33,7 +33,7 @@ var S = {
   campo: null,
   sel: "bloco",
   brief: { tipo: "feed", modelo: "padrao", tema: "", base: "", n: "auto", estilo: "regular-bold", legenda: true, fotos: true, gerando: false, msg: "" },
-  ideia: { texto: "", formato: "auto", refs: [], gerando: false, msg: "", sel: null },
+  ideia: { texto: "", formato: "auto", refs: [], videos: [], sugestoes: [], gerando: false, sugerindo: false, msg: "", sel: null },
   selFotos: {},
   chat: [],
   ocupado: false
@@ -382,10 +382,45 @@ function lsGravar(c, arr) { try { localStorage.setItem(lsKey(c), JSON.stringify(
 
 function agendaSalvar(tipo, obj) {
   if (!obj) return;
+  try { propaga(tipo, obj); } catch (e) { /* ignora */ }
   setStatus("salvando");
   var chave = tipo + ":" + obj.id;
   clearTimeout(timers[chave]);
   timers[chave] = setTimeout(function () { salvarAgora(tipo, obj); }, 600);
+}
+
+// ---------- integração entre as abas (roteiro, carrossel, stories, reels, legendas) ----------
+function pedidoDe(id) { return S.textos.find(function (t) { return t.tipo === "pedido" && t.id === id; }) || null; }
+function legendaDoProjeto(p) { return S.textos.find(function (t) { return t.tipo === "legenda" && t.projeto === p.id; }) || null; }
+function propaga(tipo, obj) {
+  if (tipo === "texto" && obj.tipo === "pedido") {
+    // roteiro -> carrossel e legenda
+    S.projetos.filter(function (p) { return p.pedido === obj.id && p.formato === "feed"; }).forEach(function (p) {
+      var mudou = false;
+      (obj.laminas || []).forEach(function (l, i) {
+        var sl = p.slides[i]; if (!sl) return;
+        if (l.titulo && sl.titulo !== l.titulo) { sl.titulo = l.titulo; sl.tituloAuto = null; mudou = true; }
+        if (l.subtitulo != null && sl.subtitulo !== l.subtitulo) { sl.subtitulo = l.subtitulo; mudou = true; }
+      });
+      if (obj.titulo && p.nome !== obj.titulo) { p.nome = obj.titulo; mudou = true; }
+      var lg = legendaDoProjeto(p); if (lg && obj.legenda != null && lg.conteudo !== obj.legenda) { lg.conteudo = obj.legenda; agendaSalvar("texto", lg); }
+      if (mudou) { agendaSalvar("projeto", p); agendaDerivados(p); if (atual() === p && S.secao !== "criar") { montaTira(); pedeRedesenho(); } }
+    });
+  } else if (tipo === "texto" && obj.tipo === "legenda" && obj.projeto) {
+    // legenda -> roteiro
+    var p = S.projetos.find(function (x) { return x.id === obj.projeto; }), t = p && p.pedido ? pedidoDe(p.pedido) : null;
+    if (t && t.legenda !== obj.conteudo) { t.legenda = obj.conteudo; agendaSalvar("texto", t); }
+  } else if (tipo === "projeto" && obj.pedido && obj.formato === "feed") {
+    // carrossel -> roteiro
+    var t2 = pedidoDe(obj.pedido); if (!t2) return; var mu = false;
+    (t2.laminas || []).forEach(function (l, i) {
+      var sl = obj.slides[i]; if (!sl) return;
+      if (typeof sl.titulo === "string" && l.titulo !== sl.titulo) { l.titulo = sl.titulo; mu = true; }
+      if (typeof sl.subtitulo === "string" && l.subtitulo !== sl.subtitulo) { l.subtitulo = sl.subtitulo; mu = true; }
+    });
+    if (obj.nome && t2.titulo !== obj.nome) { t2.titulo = obj.nome; mu = true; }
+    if (mu) agendaSalvar("texto", t2);
+  }
 }
 function colecao(tipo) { return tipo === "projeto" ? "projetos" : tipo === "texto" ? "textos" : "fotos"; }
 async function salvarAgora(tipo, obj) {
@@ -1833,7 +1868,7 @@ function mostraSecao(sec, editar) {
     var doTipo = projetosDaSecao();
     if (abrirEditor && atual() && secaoDe(atual()) === sec) {
       $("v-editor").classList.add("ativa");
-      preencheSelectProjeto(); montaTira(); atualizaPainel(); dimensionaTela(); redesenha(); histDe(atual()); pintaHist(); pintaVinculo();
+      preencheSelectProjeto(); montaTira(); atualizaPainel(); dimensionaTela(); redesenha(); histDe(atual()); pintaHist(); pintaVinculo(); pintaVideoEd(sec);
     } else { if (sec === "stories") garanteDerivados("stories"); $("v-projetos").classList.add("ativa"); pintaProjetos(); }
   } else if (sec === "ideia") { $("v-ideia").classList.add("ativa"); pintaIdeia(); }
   else if (sec === "criar") { $("v-criar").classList.add("ativa"); pintaCriar(); }
@@ -1849,6 +1884,7 @@ function pintaProjetos() {
   var sub = document.createElement("p"); sub.className = "sub";
   sub.textContent = story ? "Cada carrossel vira uma sequência de stories resumida, que se atualiza sozinha quando o carrossel muda. O que você editar aqui fica." : st ? "Carrosséis de história pessoal (quem é), em 1080 × 1350. Uma ideia por lâmina, cada uma com uma composição diferente." : "Carrosséis em 1080 × 1350 (4:5). Abra um para editar, ou peça ao Claude no chat.";
   pg.appendChild(sub);
+  if (!st) pg.appendChild(painelVideo(story ? "story" : "feed"));
   if (st) {
     var bS = document.createElement("div"); bS.className = "linha"; bS.style.marginBottom = "16px";
     var nS = document.createElement("button"); nS.className = "btn cheio"; nS.style.flex = "0 0 auto"; nS.textContent = "Novo storytelling";
@@ -1903,6 +1939,7 @@ function pintaColecao(chave) {
   var C = COLECOES[chave], pg = $(C.pg); pg.textContent = "";
   var h = document.createElement("h2"); h.textContent = C.titulo; pg.appendChild(h);
   var sub = document.createElement("p"); sub.className = "sub"; sub.textContent = C.sub; pg.appendChild(sub);
+  if (chave === "reels") pg.appendChild(painelVideo("reels"));
   var barra = document.createElement("div"); barra.className = "filtros barra-colecao";
   if (chave === "legendas") {
     var sp = document.createElement("select"); sp.setAttribute("aria-label", "Conteúdo"); sp.style.width = "auto"; sp.style.minWidth = "220px";
@@ -2482,10 +2519,105 @@ function miniRef(arq) {
     im.src = u;
   });
 }
+function quadrosDoVideo(arq, n) {
+  return new Promise(function (res, rej) {
+    var u = URL.createObjectURL(arq), v = document.createElement("video"), out = [], feito = false, i = 0;
+    v.muted = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.preload = "auto"; v.src = u;
+    var to = setTimeout(function () { fim(new Error("o vídeo demorou demais para abrir")); }, 45000);
+    function fim(err) { if (feito) return; feito = true; clearTimeout(to); URL.revokeObjectURL(u); err ? rej(err) : res({ dur: v.duration, quadros: out }); }
+    v.onerror = function () { fim(new Error("não consegui abrir o vídeo")); };
+    function prox() { if (i >= n) return fim(); v.currentTime = Math.max(0, Math.min(v.duration - 0.1, v.duration * (i + 0.5) / n)); }
+    v.onseeked = function () {
+      var k = Math.min(1, 768 / Math.max(v.videoWidth, v.videoHeight)), cv = document.createElement("canvas");
+      cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k);
+      try { cv.getContext("2d").drawImage(v, 0, 0, cv.width, cv.height); } catch (e) { return fim(e); }
+      cv.toBlob(function (b) { if (b) out.push(b); i++; prox(); }, "image/jpeg", 0.8);
+    };
+    v.onloadedmetadata = function () { if (!isFinite(v.duration) || v.duration <= 0) return fim(new Error("vídeo sem duração")); prox(); };
+    v.load();
+  });
+}
+function fmtDur(s) { s = Math.round(s || 0); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+async function adicionaVideos(arqs) {
+  var I = S.ideia, lista = Array.prototype.slice.call(arqs || [], 0, Math.max(0, 2 - I.videos.length));
+  if (!lista.length) { toast("Dá para usar até 2 vídeos por vez."); return; }
+  for (var i = 0; i < lista.length; i++) {
+    setStatus("lendo o vídeo"); toast("Lendo o vídeo. Leva alguns segundos.");
+    try {
+      var r = await quadrosDoVideo(lista[i], I.videos.length ? 4 : 6);
+      if (!r.quadros.length) throw new Error("não consegui ler os quadros");
+      I.videos.push({ id: uid("v"), nome: lista[i].name.replace(/\.[^.]+$/, ""), dur: r.dur, quadros: r.quadros, thumb: URL.createObjectURL(r.quadros[0]) });
+    } catch (e) { toast("Não consegui ler " + lista[i].name + ": " + ((e && e.message) || "erro")); }
+  }
+  setStatus("salvo"); repintaVideos();
+}
+function repintaVideos() { if ($("v-editor").classList.contains("ativa")) { pintaVideoEd(S.secao); return; } if (S.secao === "ideia") pintaIdeia(); else if (S.secao === "carrosseis") pintaProjetos(); else if (S.secao === "stories") pintaProjetos(); else if (S.secao === "reels") pintaColecao("reels"); }
+function escolheVideo(cb) {
+  var inp = document.createElement("input"); inp.type = "file"; inp.accept = "video/*"; inp.multiple = true; inp.style.display = "none";
+  inp.addEventListener("change", function () { adicionaVideos(inp.files); inp.remove(); }); document.body.appendChild(inp); inp.click();
+}
+function imagensDoPedido(opts) {
+  var I = S.ideia, out = I.refs.map(function (r) { return r.blob; });
+  var vs = opts && opts.videoId ? I.videos.filter(function (v) { return v.id === opts.videoId; }) : I.videos;
+  vs.forEach(function (v) { out = out.concat(v.quadros); });
+  return out.slice(0, 8);
+}
+function descVideos(opts) {
+  var I = S.ideia, vs = opts && opts.videoId ? I.videos.filter(function (v) { return v.id === opts.videoId; }) : I.videos;
+  return vs.length ? vs.map(function (v, i) { return "vídeo " + (i + 1) + " (" + fmtDur(v.dur) + ", " + v.quadros.length + " quadros em ordem cronológica)"; }).join("; ") : "";
+}
+async function sugerirComVideo() {
+  var I = S.ideia; if (!I.videos.length || !cap.sample || I.sugerindo) return;
+  I.sugerindo = true; I.msg = "O Claude está olhando o vídeo. Leva alguns segundos."; pintaIdeia(); setStatus("Claude pensando");
+  var prompt = REGRAS_IDENTIDADE + "\n\nO Moisés enviou " + descVideos() + ". As imagens são quadros do vídeo; você não ouve o som, então não invente o que é falado." + (I.texto.trim() ? "\nContexto que ele escreveu:\n" + I.texto.trim() : "") +
+    "\nSugira ideias de posts a partir do que aparece no vídeo: 2 para REELS, 2 para STORY e 2 para CARROSSEL (feed). Cada ideia: formato (reels|story|feed), titulo curto (minúsculas), gancho (1 frase), descricao (1 ou 2 frases do que o post mostra e usa do vídeo). Sem emoji, sem promessa de resultado, sem antes e depois falsos." +
+    "\nResponda apenas JSON: {\"ideias\":[{\"formato\":\"reels\",\"titulo\":\"\",\"gancho\":\"\",\"descricao\":\"\"}]}";
+  try {
+    var lim; try { lim = await cap.sample.limits(); } catch (e) { lim = {}; }
+    if (!lim.images) throw new Error("a análise de imagens não está disponível agora");
+    var r = await cap.sample.json(prompt, { images: imagensDoPedido(), cache: false });
+    I.sugestoes = (r.ideias || []).filter(function (x) { return x && x.titulo; }).map(function (x) { return { id: uid("s"), formato: x.formato === "story" || x.formato === "feed" ? x.formato : "reels", titulo: limpaEmoji(x.titulo), gancho: limpaEmoji(x.gancho || ""), descricao: limpaEmoji(x.descricao || "") }; });
+    I.msg = I.sugestoes.length ? "" : "Não vieram ideias. Tente de novo.";
+  } catch (e) { I.msg = "Não consegui sugerir agora. " + ((e && e.message) || ""); }
+  I.sugerindo = false; if (S.secao === "ideia") pintaIdeia(); setStatus("salvo");
+}
+// gera a peça a partir de um roteiro: carrossel, stories ou roteiro em Reels
+function montaPeca(t, tipo) {
+  var B = S.brief; B.tipo = tipo; B.pedidoId = t.id; if (t.legenda) B.legenda = true;
+  B.base = (t.formato === "feed" ? (t.laminas || []).map(function (l) { return [l.titulo, l.subtitulo].filter(Boolean).join(". "); }).join("\n") : (t.cenas || []).map(function (c) { return c.fala; }).join("\n")) || t.titulo;
+  return gerarConteudo();
+}
+function pintaVideoEd(sec) {
+  var d = $("video-ed"); if (!d) return; var fmt = sec === "stories" ? "story" : sec === "carrosseis" ? "feed" : null;
+  d.hidden = !fmt; if (!fmt) return; var c = $("video-ed-corpo"); c.textContent = ""; c.appendChild(painelVideo(fmt));
+}
+function painelVideo(fmt) {
+  var I = S.ideia, w = el("div", "painel-video"), nome = fmt === "feed" ? "carrossel" : fmt === "story" ? "stories" : "reels";
+  w.appendChild(el("b", null, "A partir de um vídeo"));
+  if (!I.videos.length) {
+    w.appendChild(el("span", "ajuda", "Envie um vídeo e eu gero " + (fmt === "feed" ? "um carrossel" : fmt === "story" ? "uma sequência de stories" : "um roteiro de reels") + " com ele. O vídeo fica só nesta página."));
+    var bu = el("button", "btn peq", "Enviar vídeo"); bu.type = "button"; bu.addEventListener("click", function () { escolheVideo(); }); w.appendChild(bu); return w;
+  }
+  var sel = document.createElement("select"); sel.setAttribute("aria-label", "Vídeo");
+  I.videos.forEach(function (v) { var o = document.createElement("option"); o.value = v.id; o.textContent = v.nome + " (" + fmtDur(v.dur) + ")"; sel.appendChild(o); });
+  var g = el("button", "btn cheio peq", "Gerar " + nome); g.type = "button"; g.disabled = !cap.sample || I.gerando;
+  g.addEventListener("click", function () { gerarDoVideo(fmt, sel.value); });
+  var mais = el("button", "btn suave peq", "Outro vídeo"); mais.type = "button"; mais.addEventListener("click", function () { escolheVideo(); });
+  w.appendChild(sel); w.appendChild(g); w.appendChild(mais);
+  if (!cap.sample) w.appendChild(el("span", "ajuda", "O Claude não está disponível nesta visualização."));
+  return w;
+}
+async function gerarDoVideo(fmt, videoId) {
+  var I = S.ideia; if (I.gerando) return;
+  var ant = I.formato; I.formato = fmt;
+  toast("O Claude está escrevendo. Leva alguns segundos.");
+  await gerarRoteiroIdeia({ videoId: videoId, destino: fmt });
+  I.formato = ant;
+}
 function pintaIdeia() {
   var pg = $("pg-ideia"); pg.textContent = ""; var I = S.ideia;
   pg.appendChild(el("h2", null, "Ideia"));
-  pg.appendChild(el("p", "sub", "Conte o que você quer criar: escreva, dite ou mande imagens de referência. O roteiro pronto aparece na aba Roteiro."));
+  pg.appendChild(el("p", "sub", "Conte o que você quer criar: escreva, dite ou mande imagens e vídeos. O roteiro pronto aparece na aba Roteiro."));
   var box = el("div", "criar"); pg.appendChild(box);
   var f = el("div", "cartao-form"); box.appendChild(f);
   var txt = el("textarea", "grande"); txt.rows = 8; txt.value = I.texto;
@@ -2513,6 +2645,21 @@ function pintaIdeia() {
       w.appendChild(x); gr.appendChild(w);
     });
   }
+  // vídeos (só nesta página): o Claude olha alguns quadros e sugere posts
+  var vb = el("div", "refs"); f.appendChild(vb);
+  var vc = el("div", "refs-cab"); vb.appendChild(vc);
+  var av = el("button", "btn peq", "Adicionar vídeo"); av.type = "button"; av.addEventListener("click", function () { escolheVideo(); }); vc.appendChild(av);
+  vc.appendChild(el("span", "ajuda", I.videos.length ? I.videos.length + " de 2. O Claude vê quadros do vídeo, não ouve o som." : "Até 2 vídeos. O Claude vê quadros do vídeo, não ouve o som. Ficam só nesta página."));
+  if (I.videos.length) {
+    var vg = el("div", "refs-grade"); vb.appendChild(vg);
+    I.videos.forEach(function (v) {
+      var w = el("div", "ref video"); var im = document.createElement("img"); im.src = v.thumb; im.alt = v.nome; w.appendChild(im); w.appendChild(el("span", "ref-dur", fmtDur(v.dur)));
+      var x = el("button", "ref-x", "×"); x.type = "button"; x.setAttribute("aria-label", "Remover vídeo");
+      x.addEventListener("click", function () { URL.revokeObjectURL(v.thumb); I.videos = I.videos.filter(function (y) { return y.id !== v.id; }); if (!I.videos.length) I.sugestoes = []; pintaIdeia(); });
+      w.appendChild(x); vg.appendChild(w);
+    });
+    var sg = el("button", "btn cheio peq", I.sugerindo ? "Pensando..." : "Sugerir ideias com o vídeo"); sg.type = "button"; sg.disabled = !cap.sample || I.sugerindo || I.gerando; sg.addEventListener("click", sugerirComVideo); vb.appendChild(sg);
+  }
   var rod = el("div", "rodape"); f.appendChild(rod);
   var seg = el("div", "seg-simples"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Formato");
   FORMATOS_IDEIA.forEach(function (o) {
@@ -2521,9 +2668,20 @@ function pintaIdeia() {
     seg.appendChild(bt);
   });
   var gb = el("button", "btn cheio grande-btn", I.gerando ? "Escrevendo..." : "Gerar roteiro"); gb.type = "button";
-  gb.disabled = I.gerando || !cap.sample; gb.addEventListener("click", gerarRoteiroIdeia);
+  gb.disabled = I.gerando || !cap.sample; gb.addEventListener("click", function () { gerarRoteiroIdeia(); });
   rod.appendChild(seg); rod.appendChild(botaoDitar(txt)); rod.appendChild(gb);
   rod.appendChild(el("span", "estado", !cap.sample ? "O Claude não está disponível nesta visualização." : (I.msg || "")));
+  if (I.sugestoes.length) {
+    box.appendChild(el("h3", "sub-t", "Ideias para o vídeo"));
+    var sgr = el("div", "ideias-rec"); box.appendChild(sgr);
+    I.sugestoes.forEach(function (x) {
+      var c = el("div", "ideia-sug"); c.appendChild(el("span", "chip-info", x.formato === "reels" ? "Reels" : x.formato === "story" ? "Story" : "Carrossel"));
+      c.appendChild(el("b", null, x.titulo)); if (x.gancho) c.appendChild(el("span", null, x.gancho)); if (x.descricao) c.appendChild(el("span", "ajuda", x.descricao));
+      var gb2 = el("button", "btn peq", "Gerar roteiro"); gb2.type = "button"; gb2.disabled = I.gerando || !cap.sample;
+      gb2.addEventListener("click", function () { var ant = I.formato; I.formato = x.formato; var tx0 = I.texto; I.texto = (tx0.trim() ? tx0.trim() + "\n\n" : "") + "Ideia escolhida: " + x.titulo + ". " + x.gancho + " " + x.descricao; gerarRoteiroIdeia({ manterTexto: tx0 }).then(function () { I.formato = ant; }); });
+      c.appendChild(gb2); sgr.appendChild(c);
+    });
+  }
   var lista = pedidos().slice(0, 6);
   if (lista.length) {
     box.appendChild(el("h3", "sub-t", "Ideias recentes"));
@@ -2535,16 +2693,16 @@ function pintaIdeia() {
     });
   }
 }
-async function gerarRoteiroIdeia() {
-  var I = S.ideia;
-  if (!I.texto.trim() && !I.refs.length) { toast("Escreva, dite ou mande uma imagem primeiro."); return; }
+async function gerarRoteiroIdeia(opts) {
+  opts = opts || {}; var I = S.ideia;
+  if (!I.texto.trim() && !I.refs.length && !I.videos.length) { toast("Escreva, dite ou mande uma imagem ou vídeo primeiro."); return; }
   if (!cap.sample || I.gerando) return;
-  I.gerando = true; I.msg = "O Claude está escrevendo o roteiro. Leva alguns segundos."; pintaIdeia(); setStatus("Claude escrevendo");
+  I.gerando = true; I.msg = "O Claude está escrevendo o roteiro. Leva alguns segundos."; if (S.secao === "ideia") pintaIdeia(); setStatus("Claude escrevendo");
   var fmt = I.formato === "reels" ? "REELS: roteiro para eu gravar (30 a 60 s), modo gravar."
     : I.formato === "story" ? "STORIES: sequência de 3 a 6 stories para eu gravar ou montar, modo gravar."
     : I.formato === "feed" ? "CARROSSEL: texto de cada lâmina pronto para escrever, modo escrever."
     : "Escolha o formato que mais combina com a ideia (reels, story ou carrossel).";
-  var prompt = REGRAS_IDENTIDADE + "\n\nO Moisés trouxe uma ideia" + (I.refs.length ? " e " + I.refs.length + " imagem(ns) de referência anexada(s), só para você analisar o clima, o formato e a composição; não copie a imagem nem a marca de ninguém" : "") +
+  var prompt = REGRAS_IDENTIDADE + "\n\nO Moisés trouxe uma ideia" + (I.refs.length ? " e " + I.refs.length + " imagem(ns) de referência anexada(s), só para você analisar o clima, o formato e a composição; não copie a imagem nem a marca de ninguém" : "") + (descVideos(opts) ? ". Anexei também quadros de " + descVideos(opts) + " (você não ouve o som: não invente o que é falado; use o que aparece)" : "") +
     ".\nIdeia dele:\n" + (I.texto.trim() || "(sem texto, use só as referências)") + "\n\nFormato pedido: " + fmt +
     "\nEntregue o roteiro PRONTO. Use as palavras dele sempre que possível, no tom de voz dele, sem emoji, sem promessa de resultado nem antes e depois falsos." +
     "\nReels e story: gancho nos 3 primeiros segundos, desenvolvimento curto, fechamento com convite suave; divida em cenas com tempo, fala (o que ele diz para a câmera), texto na tela (curto, minúsculas) e imagem ou enquadramento sugerido." +
@@ -2553,20 +2711,28 @@ async function gerarRoteiroIdeia() {
     "\nResponda apenas JSON: {\"titulo\":\"\",\"formato\":\"reels|story|feed\",\"gancho\":\"\",\"duracao\":\"\",\"cenas\":[{\"tempo\":\"\",\"fala\":\"\",\"tela\":\"\",\"imagem\":\"\"}],\"laminas\":[{\"titulo\":\"\",\"subtitulo\":\"\",\"nota\":\"\"}],\"legenda\":\"\",\"referencias\":\"\"}";
   try {
     var lim; try { lim = await cap.sample.limits(); } catch (e) { lim = {}; }
-    var opc = { cache: false }; if (I.refs.length && lim.images) opc.images = I.refs.map(function (r) { return r.blob; });
+    var opc = { cache: false }, imgs = imagensDoPedido(opts); if (imgs.length && lim.images) opc.images = imgs;
     var r = await cap.sample.json(prompt, opc);
     var fm = r.formato === "story" || r.formato === "feed" ? r.formato : "reels";
     if (I.formato !== "auto") fm = I.formato;
     var lim2 = function (a) { return (a || []).map(function (x) { var o = {}; Object.keys(x).forEach(function (k) { o[k] = limpaEmoji(x[k]); }); return o; }); };
     var t = { id: uid("t"), tipo: "pedido", titulo: limpaEmoji(r.titulo || I.texto.trim().slice(0, 40) || "Nova ideia"), formato: fm, pedido: I.texto,
       gancho: limpaEmoji(r.gancho || ""), duracao: limpaEmoji(r.duracao || ""), cenas: fm === "feed" ? [] : lim2(r.cenas), laminas: fm === "feed" ? lim2(r.laminas) : [],
-      legenda: limpaEmoji(r.legenda || ""), referencias: I.refs.length ? limpaEmoji(r.referencias || "") : "", conteudo: "", criado: Date.now() };
+      legenda: limpaEmoji(r.legenda || ""), referencias: imgs.length ? limpaEmoji(r.referencias || "") : "", conteudo: "", criado: Date.now() };
     S.textos.unshift(t); agendaSalvar("texto", t);
-    I.gerando = false; I.msg = ""; I.sel = t.id; I.texto = ""; I.refs.forEach(function (x) { URL.revokeObjectURL(x.url); }); I.refs = [];
-    mostraSecao("criar", false); toast("Roteiro pronto.");
+    I.gerando = false; I.msg = ""; I.sel = t.id;
+    if (opts.destino) {
+      // pedido feito dentro da aba de carrosséis, stories ou reels: entrega a peça lá
+      if (opts.destino === "reels") { var rr = { id: uid("t"), tipo: "roteiro", pedido: t.id, titulo: t.titulo, conteudo: (t.cenas || []).map(function (c, i) { return "cena " + (i + 1) + "\nfala: " + (c.fala || "") + "\nna tela: " + (c.tela || "") + (c.imagem ? "\nimagem: " + c.imagem : ""); }).join("\n\n"), criado: Date.now() }; S.textos.unshift(rr); agendaSalvar("texto", rr); S.textoSel = rr.id; mostraSecao("reels", false); toast("Roteiro de reels pronto."); }
+      else { await montaPeca(t, opts.destino); }
+    } else {
+      if (opts.manterTexto != null) I.texto = opts.manterTexto; else I.texto = "";
+      if (opts.manterTexto == null) { I.refs.forEach(function (x) { URL.revokeObjectURL(x.url); }); I.refs = []; }
+      mostraSecao("criar", false); toast("Roteiro pronto.");
+    }
   } catch (e) {
     I.gerando = false; I.msg = e && e.code === "rate_limited" ? "Muitos pedidos seguidos. Espere um instante." : "Não consegui gerar agora. " + ((e && e.message) || "");
-    if (S.secao === "ideia") pintaIdeia();
+    if (S.secao === "ideia") pintaIdeia(); else toast(I.msg);
   }
   setStatus("salvo");
 }
@@ -2628,11 +2794,7 @@ function pintaCriar() {
   // montar a peça visual a partir do roteiro
   var det = el("details", "mais-opcoes"); det.open = !gravar; det.appendChild(el("summary", null, gravar ? "Montar também uma peça visual" : "Montar o carrossel"));
   var op = el("div", "rodape"); det.appendChild(op);
-  function monta(tipo) {
-    B.tipo = tipo; B.base = (t.formato === "feed" ? (t.laminas || []).map(function (l) { return [l.titulo, l.subtitulo].filter(Boolean).join(". "); }).join("\n") : (t.cenas || []).map(function (c) { return c.fala; }).join("\n")) || t.titulo;
-    if (t.legenda && !B.legenda) B.legenda = true;
-    gerarConteudo();
-  }
+  function monta(tipo) { montaPeca(t, tipo); }
   var bc = el("button", "btn cheio peq", "Montar carrossel"); bc.type = "button"; bc.disabled = B.gerando || !cap.sample; bc.addEventListener("click", function () { monta("feed"); });
   var bs = el("button", "btn peq", "Montar stories"); bs.type = "button"; bs.disabled = B.gerando || !cap.sample; bs.addEventListener("click", function () { monta("story"); });
   op.appendChild(bc); op.appendChild(bs); op.appendChild(el("span", "estado", !cap.sample ? "O Claude não está disponível nesta visualização." : (B.msg || "")));
@@ -2663,8 +2825,9 @@ async function gerarConteudo() {
   try {
     var r = await cap.sample.json(prompt, { cache: false });
     var p = criaProjetoIA({ nome: r.nome || B.base.trim().slice(0, 40), formato: B.tipo, estilo: B.estilo, modelo: B.modelo, laminas: r.laminas });
+    if (B.pedidoId) { p.pedido = B.pedidoId; B.pedidoId = null; var pd = pedidoDe(p.pedido); if (pd && B.tipo === "feed") { pd.laminas = p.slides.map(function (x) { return { titulo: x.titulo || "", subtitulo: x.subtitulo || "", nota: "" }; }); agendaSalvar("texto", pd); } }
     if (B.legenda && r.legenda) {
-      var t = { id: uid("t"), tipo: "legenda", titulo: "Legenda: " + p.nome, conteudo: limpaEmoji(r.legenda), projeto: p.id, criado: Date.now() };
+      var t = { id: uid("t"), tipo: "legenda", titulo: "Legenda: " + p.nome, conteudo: limpaEmoji(p.pedido && pedidoDe(p.pedido) && pedidoDe(p.pedido).legenda ? pedidoDe(p.pedido).legenda : r.legenda), projeto: p.id, criado: Date.now() };
       S.textos.unshift(t); agendaSalvar("texto", t);
     }
     B.gerando = false; B.msg = "";
@@ -2899,7 +3062,7 @@ async function enviarChat(texto) {
 
 // ---------- ditado por voz (todos os campos de texto) ----------
 var RecVoz = window.SpeechRecognition || window.webkitSpeechRecognition;
-var dit = { btn: null, alvo: null, rec: null, ativo: false };
+var dit = { btn: null, alvo: null, rec: null, ativo: false, quer: false };
 var MIC_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
 function ehCampoTexto(el) { return !!el && !el.disabled && !el.readOnly && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && (el.type === "text" || el.type === "search"))); }
 function posMic() {
@@ -2927,29 +3090,54 @@ function iniciaDitado(el) {
   if (!el) return;
   if (!RecVoz) { toast("O ditado por voz não funciona neste navegador. No celular, use o microfone do teclado."); return; }
   dit.alvo = el; el.focus(); posMic();
-  var r = new RecVoz(); r.lang = "pt-BR"; r.continuous = true; r.interimResults = true;
   var ini = el.selectionStart == null ? el.value.length : el.selectionStart, fim = el.selectionEnd == null ? ini : el.selectionEnd;
-  var antes = el.value.slice(0, ini), depois = el.value.slice(fim), final = "";
-  r.onresult = function (ev) {
-    var inter = "";
-    for (var i = ev.resultIndex; i < ev.results.length; i++) { var t = ev.results[i][0].transcript; if (ev.results[i].isFinal) final += " " + t; else inter += " " + t; }
-    var tx = (final + inter).replace(/\s+/g, " ").trim();
-    var sep = antes && tx && !/\s$/.test(antes) ? " " : "";
-    var sep2 = depois && tx && !/^\s/.test(depois) ? " " : "";
-    el.value = antes + sep + tx + sep2 + depois;
-    var pos = (antes + sep + tx).length; try { el.setSelectionRange(pos, pos); } catch (e) { /* ignora */ }
+  var d = { antes: el.value.slice(0, ini), depois: el.value.slice(fim), tx: "", ultimo: 0, rapidos: 0 };
+  dit.quer = true;
+  function escreve(tx) {
+    d.tx = tx;
+    var sep = d.antes && tx && !/\s$/.test(d.antes) ? " " : "", sep2 = d.depois && tx && !/^\s/.test(d.depois) ? " " : "";
+    el.value = d.antes + sep + tx + sep2 + d.depois;
+    var pos = (d.antes + sep + tx).length; try { el.setSelectionRange(pos, pos); } catch (e) { /* ignora */ }
+    el.scrollTop = el.scrollHeight;
     el.dispatchEvent(new Event("input", { bubbles: true }));
-  };
-  r.onerror = function (e) {
-    if (e.error === "not-allowed" || e.error === "service-not-allowed") toast("Sem permissão para o microfone aqui. Libere o microfone no navegador ou use o microfone do teclado do celular.");
-    else if (e.error === "no-speech") toast("Não ouvi nada. Toque no microfone e fale.");
-    else if (e.error !== "aborted") toast("O ditado parou (" + e.error + ").");
-  };
-  r.onend = function () { dit.ativo = false; dit.rec = null; dit.btn.classList.remove("gravando"); dit.btn.title = "Ditar por voz"; document.querySelectorAll(".btn-ditar.gravando").forEach(function (x) { x.classList.remove("gravando"); x.lastChild.textContent = "Ditar"; }); el.dispatchEvent(new Event("change", { bubbles: true })); };
-  try { r.start(); } catch (e) { toast("Não consegui ligar o microfone."); return; }
-  dit.rec = r; dit.ativo = true; dit.btn.classList.add("gravando"); dit.btn.title = "Parar o ditado";
+  }
+  function visual(lig) {
+    document.querySelectorAll(".btn-ditar").forEach(function (x) { x.classList.toggle("gravando", lig); if (x.lastChild && x.lastChild.nodeType === 1) x.lastChild.textContent = lig ? "Parar" : "Ditar"; });
+    if (dit.btn) { dit.btn.classList.toggle("gravando", lig); dit.btn.title = lig ? "Parar o ditado" : "Ditar por voz"; }
+    el.classList.toggle("ditando", lig);
+  }
+  function abre() {
+    var r = new RecVoz(); r.lang = "pt-BR"; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+    d.ultimo = Date.now();
+    r.onresult = function (ev) {
+      // remonta tudo o que foi dito nesta escuta, a cada resultado (evita repetir palavras)
+      var tx = ""; for (var i = 0; i < ev.results.length; i++) tx += " " + ev.results[i][0].transcript;
+      escreve(tx.replace(/\s+/g, " ").trim());
+    };
+    r.onerror = function (e) {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") { dit.quer = false; toast("Sem permissão para o microfone aqui. Libere o microfone no navegador ou use o microfone do teclado do celular."); }
+      else if (e.error === "audio-capture") { dit.quer = false; toast("Não encontrei um microfone."); }
+      else if (e.error === "network") { dit.quer = false; toast("O ditado precisa de internet."); }
+    };
+    r.onend = function () {
+      // o navegador encerra a escuta quando você faz uma pausa: religa sozinho enquanto você não tocar em Parar
+      var sep = d.antes && d.tx && !/\s$/.test(d.antes) ? " " : "";
+      d.antes = d.antes + sep + d.tx; d.tx = "";
+      if (dit.quer && document.body.contains(el)) {
+        d.rapidos = Date.now() - d.ultimo < 700 ? d.rapidos + 1 : 0;
+        if (d.rapidos < 3) { setTimeout(function () { if (!dit.quer) return; var n = abre(); try { n.start(); dit.rec = n; } catch (e) { fimDit(); } }, 120); return; }
+        toast("O ditado parou. Toque em Ditar para continuar.");
+      }
+      fimDit();
+    };
+    return r;
+  }
+  function fimDit() { dit.quer = false; dit.ativo = false; dit.rec = null; visual(false); el.dispatchEvent(new Event("change", { bubbles: true })); }
+  var r0 = abre();
+  try { r0.start(); } catch (e) { toast("Não consegui ligar o microfone."); dit.quer = false; return; }
+  dit.rec = r0; dit.ativo = true; visual(true);
 }
-function paraDitado() { if (dit.rec) { try { dit.rec.stop(); } catch (e) { /* ignora */ } } }
+function paraDitado() { dit.quer = false; if (dit.rec) { try { dit.rec.stop(); } catch (e) { /* ignora */ } } }
 function botaoDitar(el, cls) {
   var b = document.createElement("button"); b.type = "button"; b.className = "btn btn-ditar " + (cls || "");
   b.innerHTML = MIC_SVG + "<span>Ditar</span>"; b.title = "Ditar por voz";
