@@ -110,6 +110,14 @@ function erroTxt(e){
   if (/30 days/i.test(m)) return "O plano gratuito do Windsor só lê os últimos 30 dias.";
   if (e?.code === "not_granted" || e?.code === "not_in_manifest") return "A página ainda não tem permissão para usar o seu Windsor. Abra no Claude e aceite o pedido de acesso.";
   if (e?.code === "needs_reauth") return "O Windsor pede para você entrar de novo na conta.";
+  const meta = m.match(/Meta API error:\s*([\s\S]*?)(?:\s*\(code\s*\d+|$)/i);
+  if (meta) {
+    const t = meta[1].trim();
+    if (/targeting_optimization/i.test(t)) return "O Meta não aceita mais copiar esse anúncio do jeito antigo. O app agora cria o teste de outra forma. Tente de novo.";
+    if (/budget|orçamento/i.test(t) && /minimum|mínimo/i.test(t)) return "O valor está abaixo do mínimo que o Meta aceita por dia. Aumente a verba.";
+    if (/permission|permiss/i.test(t)) return "O Meta diz que a sua conta não tem permissão para essa mudança. Confira o acesso no Gerenciador de Negócios.";
+    return "O Meta recusou: " + t.slice(0, 380);
+  }
   try { const j = JSON.parse(m); return j?.error?.message || m; } catch {}
   return m.replace(/^Error calling tool '\w+':\s*/i, "").slice(0, 500) || "Não foi possível falar com o Meta agora.";
 }
@@ -149,20 +157,22 @@ function aplicarLocal(){
     recalc(c);
   }
 }
-async function acao(action, params, rotulo){
+let ULT_ERRO = "";
+async function acao(action, params, rotulo, quieto){
+  const falha = async e => { ULT_ERRO = erroTxt(e); if (!quieto) await aviso(ULT_ERRO); return null; };
   if (!mcp) { toast("Abra esta página dentro do Claude para mexer nos anúncios."); return null; }
   const base = {connector:"facebook", action, account:ACC, params};
   let p;
   toast("Enviando ao Meta…");
-  try { p = await chamar("execute_action", base); } catch (e) { await aviso(erroTxt(e)); return null; }
+  try { p = await chamar("execute_action", base); } catch (e) { return falha(e); }
   const s = typeof p === "string" ? p : JSON.stringify(p);
-  if (p && typeof p === "object" && !p.confirmation_token && (p.error || p.success === false || p.status === "error")) { await aviso(erroTxt(new Error(typeof (p.error || p.message) === "string" ? (p.error || p.message) : JSON.stringify(p.error || p.message || p)))); return null; }
-  if (typeof p === "string" && /^\s*(error|erro|failed|falha)\b/i.test(p)) { await aviso(erroTxt(new Error(p))); return null; }
+  if (p && typeof p === "object" && !p.confirmation_token && (p.error || p.success === false || p.status === "error")) { return falha(new Error(typeof (p.error || p.message) === "string" ? (p.error || p.message) : JSON.stringify(p.error || p.message || p))); }
+  if (typeof p === "string" && /^\s*(error|erro|failed|falha)\b/i.test(p)) { return falha(new Error(p)); }
   const tok = (p && typeof p === "object" && p.confirmation_token) || (s.match(/confirmation_token\\?["']?\s*[:=]\s*\\?["']?([A-Za-z0-9._~\-]{8,})/) || [])[1];
   if (tok) {
     const ok = await sheet({titulo: rotulo || "Confirme no Meta", corpo:`<p class="txt">${esc(textoDaAcao(p))}</p>`, botoes:[{t:"Cancelar", v:null, c:"suave"}, {t:"Confirmar e aplicar", v:true, c:"cheio"}]});
     if (!ok) { toast("Nada foi alterado."); return null; }
-    try { p = await chamar("execute_action", {...base, confirmation_token: tok}); } catch (e) { await aviso(erroTxt(e)); return null; }
+    try { p = await chamar("execute_action", {...base, confirmation_token: tok}); } catch (e) { return falha(e); }
   }
   lembrar(action, params);
   return p ?? "ok";
@@ -707,23 +717,40 @@ async function testar(){
     botoes:[{t:"Criar e ligar (junto com o original)", v:"junto", c:"cheio"}, {t:"Criar e ligar no lugar do original", v:"lugar"}, {t:"Só criar, sem ligar", v:"pausado"}, {t:"Cancelar", v:null, c:"suave"}], abrir:null}).then(v => { escolha = v; });
   if (!escolha) return;
   const res = $("mt-res"), msg = t => { if (res) res.textContent = t; };
-  msg("Copiando o anúncio…");
-  const r1 = await acao("duplicate_adset", {adset_id:base, deep_copy:true, status_option:"paused"}, "Copiar o anúncio");
-  if (r1 === null) { msg("A cópia não foi criada."); return; }
-  const s = JSON.stringify(r1);
-  let novo = (s.match(/(?:copied_adset_id|new_adset_id|adset_id|id)\\?"?\s*[:=]\s*\\?"?(\d{15,20})/) || [])[1];
+  msg("Lendo o anúncio original…");
+  let src = null;
+  try {
+    const L = await lerDados(["adset_id", "ad_id", "creative_id", "adset_destination_type", "adset_billing_event", "adset_bid_strategy", "adset_targeting"], 30, {options:{include_objects_without_insights:true}, filters:[["adset_id", "eq", base]]});
+    const r0 = L.find(r => r.adset_id === base) || L[0];
+    if (r0) { let t = {}; try { t = JSON.parse(r0.adset_targeting || "{}"); } catch {} src = {dest:r0.adset_destination_type || "", billing:r0.adset_billing_event || "IMPRESSIONS", targeting:t, criativos:[...new Set(L.map(r => r.creative_id).filter(Boolean))].slice(0, 3)}; }
+  } catch (e) { await aviso(erroTxt(e)); msg("Não consegui ler o anúncio original."); return; }
+  if (!src || !src.criativos.length) { msg("Não achei o post desse anúncio para copiar. Escolha outro anúncio na lista."); return; }
+  msg("Criando o teste…");
+  const tg = targeting(); delete tg.targeting_automation; delete tg.targeting_optimization;
+  for (const k of ["publisher_platforms", "facebook_positions", "instagram_positions", "messenger_positions", "audience_network_positions", "device_platforms"]) if (src.targeting[k] && !tg[k]) tg[k] = src.targeting[k];
+  const nome = `Teste · ${resumoTxt()[0].replace(/^\w+: /, "")}`.slice(0, 90);
+  const metas = src.dest === "INSTAGRAM_PROFILE" ? ["VISIT_INSTAGRAM_PROFILE", "REACH"] : ["LINK_CLICKS", "LANDING_PAGE_VIEWS", "REACH"];
+  const conj = {campaign_id:c.id, name:nome, billing_event:src.billing, targeting:tg, status:"paused"};
+  if (src.dest) conj.destination_type = src.dest;
+  if (!c.orc && cj?.orc) conj.daily_budget = cj.orc;
+  let novo = null;
+  for (const m of metas) {
+    const r1 = await acao("create_adset", {...conj, optimization_goal:m}, "Criar o teste", true);
+    if (r1 !== null) { novo = (JSON.stringify(r1).match(/(\d{15,20})/) || [])[1] || null; if (novo) break; }
+    if (!/optimiza|otimiza|goal|meta de/i.test(ULT_ERRO)) break;
+  }
+  if (!novo) { await aviso(ULT_ERRO || "O Meta não confirmou a criação do teste."); msg("O teste não foi criado."); return; }
   let ads = [];
-  if (!novo || novo === base) novo = [...s.matchAll(/(\d{15,20})/g)].map(m => m[1]).find(id => id !== base && id !== c.id) || null;
-  if (!novo) { msg("Procurando a cópia no Meta…"); const f = await acharCopia({cid:c.id}, antes); if (f) { novo = f.adset; ads = f.ads; } }
-  if (!novo) { msg("A cópia foi criada pausada, mas ainda não apareceu na lista. Volte em alguns minutos: ela estará em Anúncios, em Pausados. Troque o público dela de lá."); return; }
-  msg("Aplicando o público…");
-  const r2 = await acao("update_adset", {adset_id:novo, name:`Teste · ${resumoTxt()[0].replace(/^\w+: /, "")}`.slice(0, 90), targeting:targeting()}, "Trocar o público da cópia");
-  if (r2 === null) { msg("A cópia foi criada pausada, mas o público não foi trocado. Ela não vai ligar sozinha."); return; }
+  for (const cr of src.criativos) {
+    const r2 = await acao("create_ad", {adset_id:novo, name:nome, creative:{creative_id:cr}, status:"paused"}, "Colocar o post no teste", true);
+    const idAd = r2 !== null ? (JSON.stringify(r2).match(/(\d{15,20})/) || [])[1] : null;
+    if (idAd) ads.push(idAd);
+  }
+  if (!ads.length) { await aviso((ULT_ERRO ? ULT_ERRO + " " : "") + "O público foi criado, mas o post não entrou. Ele está pausado e não gasta."); msg("O teste ficou sem o post."); return; }
   if (escolha === "pausado") { msg("Pronto: teste criado e pausado. Ligue em Anúncios > Pausados quando quiser."); toast("Teste criado, pausado."); setTimeout(carregar, 3000); return; }
   msg("Ligando o teste…");
   if (!c.ligada && (await acao("enable_campaign", {campaign_id:c.id}, "Ligar o anúncio")) === null) { msg("O teste ficou pausado."); return; }
   if ((await acao("enable_adset", {adset_id:novo}, "Ligar o teste")) === null) { msg("O teste ficou pausado."); return; }
-  if (!ads.length) { const f = await acharCopia({cid:c.id}, new Set([...antes].filter(i => i !== novo))); ads = (f && f.adset === novo ? f.ads : []); }
   for (const ad of ads) await acao("enable_ad", {ad_id:ad}, "Ligar o post do teste");
   if (escolha === "lugar") await acao("pause_adset", {adset_id:base}, "Pausar o original");
   msg("Pronto! O teste está no ar. Compare em Resultados em 3 a 5 dias."); toast("Teste ligado."); setTimeout(carregar, 4000);
