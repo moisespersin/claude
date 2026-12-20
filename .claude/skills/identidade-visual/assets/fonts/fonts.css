@@ -1,0 +1,20 @@
+/* Identidade visual — fontes. Caminhos relativos a este arquivo. */
+@font-face{font-family:"Manrope";src:url("manrope/manrope-light.ttf");font-weight:300}
+@font-face{font-family:"Manrope";src:url("manrope/manrope-regular.ttf");font-weight:400}
+@font-face{font-family:"Manrope";src:url("manrope/manrope-medium.ttf");font-weight:500}
+@font-face{font-family:"Manrope";src:url("manrope/manrope-semibold.ttf");font-weight:600}
+@font-face{font-family:"Manrope";src:url("manrope/manrope-bold.ttf");font-weight:700}
+@font-face{font-family:"Manrope";src:url("manrope/manrope-extrabold.ttf");font-weight:800}
+@font-face{font-family:"Manrope";src:url("manrope/Manrope-ExtraLight.ttf");font-weight:200}
+@font-face{font-family:"Relationship";src:url("relationship/RelationshipOfMelodrame.ttf")}
+@font-face{font-family:"Biro Script Reduced";src:url("biro-script/BiroScript-Reduced.ttf")}
+@font-face{font-family:"Biro Script Plus";src:url("biro-script/BiroScript-PlusSloppyUS.ttf")}
+
+:root{
+  --cinza-1:#1F2228; --cinza-2:#454953; --cinza-3:#9198A0; --cinza-4:#C7CDD3; --cinza-5:#EDF0F0;
+  --nude-1:#D9D0C1;  --nude-2:#BFA893;
+}
+body{font-family:"Manrope",sans-serif;color:var(--cinza-1);background:var(--cinza-5)}
+.detalhe{font-family:"Relationship",serif}
+/* Fallback por caractere: letras da Reduced; acentos, números e pontuação caem na Plus */
+.manuscrito{font-family:"Biro Script Reduced","Biro Script Plus",cursive}
