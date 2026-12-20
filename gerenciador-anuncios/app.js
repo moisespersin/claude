@@ -45,7 +45,7 @@ const limpa = s => String(s || "").replace(/^(Post do Instagram|Publicação do 
 const curto = (s, n) => { const a = Array.from(s); return a.length > n ? a.slice(0, n - 1).join("").trim() + "…" : s; };
 
 let mcp = null, sample = null, server = null;
-let periodo = 30, tela = "inicio", filtro = "ligados", busca = "", limite = 12, subPub = "meus";
+let periodo = 30, tela = "anuncios", filtro = "ligados", busca = "", limite = 12, subPub = "menu";
 let ADS = [], CAMPLIST = [], DEMO = [], AUDS = null, SNAP = null, CAMPS = [], media = {cpv:0, ctr:0, tot:{spend:0,visitas:0,msgs:0,imp:0,leads:0}};
 let DEC = [], CRE = {};
 const CTA = {VIEW_INSTAGRAM_PROFILE:"abre o seu perfil do Instagram", WHATSAPP_MESSAGE:"abre uma conversa no WhatsApp", INSTAGRAM_MESSAGE:"abre o Direct do Instagram", MESSAGE_PAGE:"abre uma mensagem", LEARN_MORE:"abre o seu site", SIGN_UP:"abre o seu formulário"};
@@ -295,6 +295,14 @@ function desenharInicio(){
   gerarDecisoes();
   desenharPerfil();
 }
+function desenharSug(){
+  const el = $("sug"); if (!el) return;
+  const L = DEC.slice(0, 2);
+  el.innerHTML = L.map((d, i) => `<div class="sug ${d.k}"><div><b>${esc(d.t)}</b></div><div class="sug-b"><button class="btn cheio peq" data-a="dec" data-i="${i}">${esc(d.b[0].l)}</button><button class="btn suave peq" data-a="manter" data-i="${i}">Agora não</button></div></div>`).join("");
+  const t = media.tot, conv = t.msgs + t.leads;
+  $("resumo-min").innerHTML = `<div><b>${esc(brl0(t.spend))}</b><span>gastos</span></div><div><b>${esc(int(t.visitas))}</b><span>visitas</span></div><div><b>${esc(media.cpv ? brl(media.cpv) : "–")}</b><span>por visita</span></div><div><b>${esc(int(conv))}</b><span>conversas</span></div>`;
+  segPeriodo("seg-periodo-a");
+}
 function desenharPerfil(){
   const L = CAMPS.filter(c => !c.arquivada && (cri(c).b || cri(c).u)).sort((a, b) => (b.noAr - a.noAr) || (b.spend - a.spend)).slice(0, 9);
   const t = media.tot;
@@ -324,6 +332,7 @@ function gerarDecisoes(){
   if (prob) L.push({id:"prob", k:"meio", t:`${prob} anúncio${prob > 1 ? "s" : ""} com problema no Meta`, x:"Quase sempre é post recusado por regra de saúde e estética, ou post apagado do Instagram.", b:[{l:"Ver lista", fn:() => irPara("anuncios", "problema")}]});
   DEC = L.filter(d => !(disp[d.id] && Date.now() - disp[d.id] < 7 * 864e5)).slice(0, 6);
   const dic = id => ({caro:"alert", bom:"up", fant:"pause", religa:"repeat", idade:"users", msg:"chat", prob:"alert"})[String(id).split(":")[0]] || "spark";
+  desenharSug();
   $("decisoes").innerHTML = DEC.length ? DEC.map((d, i) => `<div class="dec ${d.k}"><div class="ib">${ic(dic(d.id))}</div><div><div class="t">${esc(d.t)}</div><div class="x">${esc(d.x)}</div></div><div class="bt${d.b.length === 1 ? "" : " um"}">${
     d.b.map(b => b.href ? `<a class="btn cheio" href="${esc(b.href)}" target="_blank" rel="noopener">${esc(b.l)}</a>` : `<button class="btn cheio" data-a="dec" data-i="${i}">${esc(b.l)}</button>`).join("")
   }<button class="btn suave" data-a="manter" data-i="${i}">Manter</button></div></div>`).join("") : `<div class="vazio">Nada urgente hoje. Volte amanhã.</div>`;
@@ -340,24 +349,24 @@ function desenharFeed(){
   const mostra = L.slice(0, limite);
   $("feed").innerHTML = mostra.length ? mostra.map(cartao).join("") + (L.length > limite ? `<button class="btn suave larga" data-a="vermais">Ver mais ${Math.min(12, L.length - limite)} de ${L.length - limite}</button>` : "") : `<div class="vazio">Nenhum anúncio aqui.</div>`;
 }
+let PEND = {};
 function cartao(c){
-  const v = veredito(c), o = orcDe(c), lig = c.noAr, cr = cri(c), br = breve(c);
-  const img = cr.t ? `<img src="${esc(cr.t)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
-  return `<article class="post">
-    <div class="post-h"><div class="av ${v.k}">p</div><div><b>moisespersin</b><small>${ic("insta")} ${esc(estadoTxt(c))}</small></div><button class="ico" data-a="mais" data-id="${esc(c.id)}" aria-label="Mais opções">${ic("more")}</button></div>
-    <div class="pv${c.noAr ? "" : " off"}">${img}<span class="pill">${c.cpv ? esc(brl(c.cpv)) + " por visita" : "sem visitas ainda"}</span><span class="sel ${v.k}">${esc(v.t)}</span><div class="leg"><p>${esc(curto(legenda(c), 220))}</p></div>${cr.u ? `<a class="ig" href="${esc(cr.u)}" target="_blank" rel="noopener">${ic("insta")}Ver no Instagram</a>` : ""}</div>
-    <div class="desc"><b>${esc(br.resumo)}</b><br>${esc(br.quem)}</div>
-    <div class="acoes">
-      ${c.arquivada ? `<button disabled>${ic("pause")}Arquivado</button>` : `<button class="${lig ? "desl" : "liga"}" data-a="alternar" data-id="${esc(c.id)}">${ic(lig ? "pause" : "play")}${lig ? "Pausar" : "Ligar"}</button>`}
-      <button data-a="verba" data-id="${esc(c.id)}" ${o && !c.arquivada ? "" : "disabled"}>${ic("coin")}${o ? esc(brl0(o / 100)) + "/dia" : "Verba"}</button>
-      <button data-a="publico" data-id="${esc(c.id)}" ${c.arquivada ? "disabled" : ""}>${ic("users")}Público</button>
-      <button data-a="mais" data-id="${esc(c.id)}">${ic("list")}Detalhes</button>
+  const v = veredito(c), o = orcDe(c), cr = cri(c), lig = c.noAr;
+  const val = PEND[c.id] ?? o, mudou = PEND[c.id] != null && PEND[c.id] !== o;
+  const meta = c.cpv ? `${brl(c.cpv)} por visita · ${int(c.visitas)} visitas` : c.spend ? "Nenhuma visita ainda" : "Ainda sem gasto";
+  const aviso = c.problema ? `<div class="aviso-c ruim">O Meta barrou este anúncio.</div>` : c.ligada && !c.noAr && !c.arquivada ? `<div class="aviso-c">Campanha ligada, mas o post está parado.</div>` : "";
+  return `<article class="lin ${v.k}">
+    <div class="lin-t"><span class="selo ${v.k}">${esc(v.t)}</span><span class="lin-e">${esc(estadoTxt(c))}</span><button class="ico" data-a="mais" data-id="${esc(c.id)}" aria-label="Mais opções">${ic("more")}</button></div>
+    <p class="lin-leg">${esc(curto(legenda(c), 130))}</p>
+    <div class="lin-m">${esc(meta)}${cr.u ? ` · <a href="${esc(cr.u)}" target="_blank" rel="noopener">ver post</a>` : ""}</div>
+    ${c.arquivada ? "" : `<div class="lin-a">
+      <button class="liga ${lig ? "on" : ""}" role="switch" aria-checked="${lig}" data-a="alternar" data-id="${esc(c.id)}"><span class="trilho"></span><b>${lig ? "Ligado" : "Desligado"}</b></button>
+      ${val ? `<div class="step"><button data-a="passo" data-id="${esc(c.id)}" data-d="-500" aria-label="Menos R$ 5">${ic("minus")}</button><div><b>${esc(brl0(val / 100))}</b><small>por dia</small></div><button data-a="passo" data-id="${esc(c.id)}" data-d="500" aria-label="Mais R$ 5">${ic("plus")}</button></div>` : ""}
     </div>
-    <div class="post-m">
-      <div class="nums"><div><b>${esc(brl(c.spend))}</b><span>investido</span></div><div><b>${esc(int(c.visitas))}</b><span>visitas ao perfil</span></div><div><b>${esc(int(c.msgs + c.leads))}</b><span>conversas</span></div></div>
-      ${c.ligada && !c.noAr && !c.arquivada ? `<div class="aviso-c">Campanha ligada, mas o anúncio está parado. Toque em Ligar.</div>` : ""}
-      ${c.problema ? `<div class="aviso-c ruim">O Meta marcou este anúncio com problema (provável recusa por regra de saúde e estética).</div>` : ""}
-    </div></article>`;
+    ${mudou ? `<div class="lin-ap"><button class="btn cheio" data-a="aplicar" data-id="${esc(c.id)}">Aplicar ${esc(brl0(val / 100))} por dia</button><button class="btn suave" data-a="desfazer" data-id="${esc(c.id)}">Cancelar</button></div>` : ""}`}
+    ${aviso}
+    ${c.arquivada ? "" : `<button class="lin-l" data-a="publico" data-id="${esc(c.id)}">${ic("users")}Testar outro público</button>`}
+  </article>`;
 }
 const achaC = id => CAMPS.find(c => c.id === id);
 
@@ -529,7 +538,7 @@ async function religar(){
 }
 
 /* ---------- PÚBLICOS ---------- */
-const SUBS = [["meus","Meus públicos","heart"],["parecidos","Parecidos","users"],["montar","Montar e testar","spark"],["pacientes","Meus pacientes","user"]];
+const SUBS = [["menu","Início","grid"],["meus","Meus públicos","heart"],["parecidos","Parecidos","users"],["montar","Montar e testar","spark"],["pacientes","Meus pacientes","user"]];
 function descPub(a){
   const t = a.targeting || {}, p = [];
   if (a.description) p.push(String(a.description));
@@ -568,8 +577,13 @@ function desenharPublicos(){
   $("sub-pub").innerHTML = SUBS.map(([k, n, i]) => `<button data-a="sub" data-k="${k}" aria-pressed="${subPub === k}">${ic(i)}${n}</button>`).join("");
   const b = $("pub-corpo");
   if (AUDS === null) { b.innerHTML = `<p class="carregando">Buscando seus públicos no Meta…</p>`; carregarPublicos(); return; }
-  b.innerHTML = subPub === "meus" ? htmlMeus() : subPub === "parecidos" ? htmlParecidos() : subPub === "montar" ? htmlMontar() : htmlPacientes();
+  $("sub-pub").hidden = subPub === "menu";
+  b.innerHTML = subPub === "menu" ? htmlMenuPub() : subPub === "meus" ? htmlMeus() : subPub === "parecidos" ? htmlParecidos() : subPub === "montar" ? htmlMontar() : htmlPacientes();
   if (subPub === "montar") atualizarResumo();
+}
+function htmlMenuPub(){
+  const T = [["montar", "spark", "Testar um público novo", "Escolha cidade e idade e eu crio o teste."], ["parecidos", "users", "Público parecido", "Gente parecida com quem já te conhece."], ["pacientes", "heart", "Lista de pacientes", "Anuncie só para quem já é seu paciente."], ["meus", "grid", "Ver meus públicos", "O que você já tem criado."]];
+  return `<div class="atalhos grande-a">${T.map(([k, i, t, x]) => `<button class="atalho" data-a="sub" data-k="${k}"><span class="ib">${ic(i)}</span><b>${esc(t)}</b><small>${esc(x)}</small></button>`).join("")}</div>`;
 }
 function htmlMeus(){
   if (!AUDS.length) return `<div class="vazio">${mcp ? "Nenhum público encontrado." : "Abra no Claude para ver seus públicos."}</div>`;
@@ -795,7 +809,7 @@ $("ia-analisar").addEventListener("click", async () => {
 function irPara(t, extra){
   tela = t;
   if (t === "anuncios" && extra) { filtro = extra; limite = 12; busca = ""; $("busca").value = ""; }
-  if (t === "publicos" && extra) subPub = extra;
+  if (t === "publicos") subPub = extra || "menu";
   document.querySelectorAll(".nav [data-t]").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t));
   document.querySelectorAll(".tela").forEach(s => s.classList.toggle("ativa", s.id === "t-" + t));
   if (location.hash !== "#" + t) history.replaceState(null, "", "#" + t);
@@ -873,6 +887,9 @@ $("ajuda").addEventListener("click", ajuda);
 $("ajustes").addEventListener("click", ajustes);
 addEventListener("unhandledrejection", e => { e.preventDefault?.(); toast("Algo deu errado: " + erroTxt(e.reason).slice(0, 140)); });
 const H = {
+  passo: b => { const c = achaC(b.dataset.id); if (!c) return; const base = PEND[c.id] ?? orcDe(c); PEND[c.id] = Math.max(500, base + (+b.dataset.d)); desenharFeed(); },
+  aplicar: async b => { const c = achaC(b.dataset.id), v = c && PEND[c.id]; if (!c || !v) return; if (await definirVerba(c, v)) { delete PEND[c.id]; desenharFeed(); } },
+  desfazer: b => { delete PEND[b.dataset.id]; desenharFeed(); },
   atalho: b => { const k = b.dataset.k;
     if (k === "pausar") irPara("anuncios", "ligados");
     else if (k === "verba") escolherAnuncio("Qual anúncio?").then(c => c && mudarVerba(c));
@@ -889,7 +906,7 @@ const H = {
   verba: b => { const c = achaC(b.dataset.id); if (c) mudarVerba(c); },
   publico: b => { const c = achaC(b.dataset.id); if (c) testarCom(c); },
   dec: b => { const d = DEC[+b.dataset.i]; if (d) d.b[0].fn(); },
-  manter: b => { const d = DEC[+b.dataset.i]; if (d) { dispensar(d.id); gerarDecisoes(); toast("Ok, aviso escondido por 7 dias."); } },
+  manter: b => { const d = DEC[+b.dataset.i]; if (d) { dispensar(d.id); gerarDecisoes(); toast("Ok, escondido por 7 dias."); } },
   sub: b => { subPub = b.dataset.k; desenharPublicos(); },
   usar: b => { sel.incluir = [b.dataset.id]; sel.salvo = null; subPub = "montar"; desenharPublicos(); toast("Público escolhido. Ajuste e toque em Testar."); },
   salvo: b => { sel.salvo = AUDS.find(a => a.id === b.dataset.id) || null; subPub = "montar"; desenharPublicos(); toast("Público salvo escolhido."); },
@@ -927,13 +944,14 @@ addEventListener("claude:export", e => e.detail.setRows("#feed", CAMPS.map(c => 
 /* ---------- início ---------- */
 (async () => {
   let ini = location.hash.slice(1);
-  if (!["inicio", "anuncios", "publicos", "resultados"].includes(ini)) { try { ini = localStorage.getItem("pa-aba") || "inicio"; } catch { ini = "inicio"; } }
-  addEventListener("hashchange", () => { const h = location.hash.slice(1); if (["inicio", "anuncios", "publicos", "resultados"].includes(h) && h !== tela) irPara(h); });
+  if (!["anuncios", "publicos", "resultados"].includes(ini)) { try { ini = localStorage.getItem("pa-aba") || "anuncios"; } catch { ini = "anuncios"; } }
+  if (!["anuncios", "publicos", "resultados"].includes(ini)) ini = "anuncios";
+  addEventListener("hashchange", () => { const h = location.hash.slice(1); if (["anuncios", "publicos", "resultados"].includes(h) && h !== tela) irPara(h); });
   await carregarSnapshot();
   const tem = await Promise.race([conectar(), sleep(8000).then(() => false)]);
   try { sample = await window.claude?.use?.("sample"); } catch { sample = null; }
   if (!sample) $("ia-cartao").hidden = true;
-  if (ini !== "inicio") irPara(ini);
+  irPara(ini);
   await carregar();
   if (!tem) conectar().then(ok => { if (ok) carregar(); });
 })();

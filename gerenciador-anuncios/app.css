@@ -574,3 +574,52 @@ dialog[open]::backdrop{animation:fundo .22s ease-out}
 #feed,#pub-corpo,#decisoes{min-height:60px}
 @media(max-width:700px){.topo .est{display:none}.topo-in{gap:8px}.btn-r{min-width:40px}.topo-in .marca{flex:1}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ===== v7: poucas informações, ação à vista ===== */
+[hidden]{display:none!important}
+.nav{grid-template-columns:repeat(4,1fr)}
+.topo-a{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px}
+.resumo-min{display:flex;gap:6px 22px;flex-wrap:wrap}
+.resumo-min div{display:grid;line-height:1.15}
+.resumo-min b{font-size:20px;font-weight:800;letter-spacing:-.01em}
+.resumo-min span{font-size:12px;color:var(--tinta-3);font-weight:600}
+.seg.peq{margin:0;flex:none}
+.seg.peq button{min-height:36px;padding:6px 14px;font-size:13px}
+.sugs{display:grid;gap:10px;margin-bottom:16px}
+@media(min-width:900px){.sugs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sug{display:grid;gap:10px;padding:14px 16px;background:var(--card);border:1px solid var(--linha);border-left:5px solid var(--tinta-3);border-radius:var(--r)}
+.sug.ok{border-left-color:var(--ok)}.sug.ruim{border-left-color:var(--ruim)}.sug.meio{border-left-color:var(--meio)}
+.sug b{font-size:15px;line-height:1.3}
+.sug-b{display:flex;gap:8px;flex-wrap:wrap}
+#t-anuncios .filtros{margin-bottom:14px}
+#t-anuncios .busca{display:none}
+#feed{gap:14px}
+.lin{background:var(--card);border:1px solid var(--linha);border-radius:var(--r);padding:16px;display:grid;gap:10px;align-content:start;border-top:4px solid var(--linha)}
+.lin.ok{border-top-color:var(--ok)}.lin.ruim{border-top-color:var(--ruim)}.lin.meio{border-top-color:var(--meio)}
+.lin-t{display:flex;align-items:center;gap:8px}
+.lin-t .ico{margin:-8px -8px -8px auto}
+.selo{font-weight:800;font-size:13px;padding:4px 12px;border-radius:var(--rp);background:var(--card-2);color:var(--tinta-2)}
+.selo.ok{background:var(--ok-f);color:var(--ok)}.selo.ruim{background:var(--ruim-f);color:var(--ruim)}.selo.meio{background:var(--meio-f);color:var(--meio)}
+.lin-e{font-size:13px;color:var(--tinta-3);font-weight:600}
+.lin-leg{font-size:16px;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.lin-m{font-size:13.5px;color:var(--tinta-2)}
+.lin-m a{font-weight:700}
+.lin-a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.liga{display:flex;align-items:center;gap:12px;background:var(--card-2);border:1px solid var(--linha);border-radius:var(--rb);padding:10px 14px;min-height:58px;font-size:15px;color:var(--tinta-2)}
+.liga .trilho{width:50px;height:30px;border-radius:15px;background:var(--linha);position:relative;flex:none;transition:background .15s}
+.liga .trilho::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 3px #0004}
+.liga.on{background:var(--ok-f);border-color:var(--ok);color:var(--ok)}
+.liga.on .trilho{background:var(--ok)}
+.liga.on .trilho::after{transform:translateX(20px)}
+.step{display:flex;align-items:center;gap:4px;border:1px solid var(--linha);border-radius:var(--rb);background:var(--card-2);padding:4px}
+.step button{width:46px;height:50px;border:0;border-radius:calc(var(--rb) - 2px);background:var(--card);color:var(--tinta);display:grid;place-items:center;box-shadow:0 0 0 1px var(--linha) inset}
+.step button:hover{background:var(--cheio);color:var(--cheio-t)}
+.step div{min-width:64px;text-align:center;line-height:1.1}
+.step b{display:block;font-size:17px;font-weight:800}
+.step small{font-size:11.5px;color:var(--tinta-3)}
+.lin-ap{display:grid;grid-template-columns:1fr auto;gap:8px}
+.lin-l{background:none;border:0;border-top:1px solid var(--linha);padding:12px 0 0;margin-top:2px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:var(--tinta-2);text-align:left}
+.lin-l:hover{color:var(--tinta)}
+.lin-l .ic{width:18px;height:18px}
+.grande-a{margin-bottom:0}
+@media(max-width:520px){.lin-a{grid-template-columns:1fr}.step{justify-content:space-between}.step div{flex:1}}
