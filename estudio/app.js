@@ -33,6 +33,7 @@ var S = {
   campo: null,
   sel: "bloco",
   brief: { tipo: "feed", modelo: "padrao", tema: "", base: "", n: "auto", estilo: "regular-bold", legenda: true, fotos: true, gerando: false, msg: "" },
+  ideia: { texto: "", formato: "auto", refs: [], gerando: false, msg: "", sel: null },
   selFotos: {},
   chat: [],
   ocupado: false
@@ -1825,7 +1826,7 @@ function mostraSecao(sec, editar) {
   document.querySelectorAll(".aba").forEach(function (a) { a.setAttribute("aria-selected", a.dataset.sec === sec ? "true" : "false"); });
   var emPeca = ehSecaoPeca(sec) || (sec === "reels" && !!editar && ehCapaReels(atual()));
   var abrirEditor = emPeca && (editar || false);
-  ["v-editor", "v-projetos", "v-textos", "v-fotos", "v-criar", "v-reels"].forEach(function (id) { $(id).classList.remove("ativa"); });
+  ["v-editor", "v-projetos", "v-textos", "v-fotos", "v-criar", "v-reels", "v-ideia"].forEach(function (id) { $(id).classList.remove("ativa"); });
   $("corpo").classList.toggle("sem-tira", !abrirEditor);
   $("tira").style.display = abrirEditor ? "" : "none";
   if (emPeca) {
@@ -1834,7 +1835,8 @@ function mostraSecao(sec, editar) {
       $("v-editor").classList.add("ativa");
       preencheSelectProjeto(); montaTira(); atualizaPainel(); dimensionaTela(); redesenha(); histDe(atual()); pintaHist(); pintaVinculo();
     } else { if (sec === "stories") garanteDerivados("stories"); $("v-projetos").classList.add("ativa"); pintaProjetos(); }
-  } else if (sec === "criar") { $("v-criar").classList.add("ativa"); pintaCriar(); }
+  } else if (sec === "ideia") { $("v-ideia").classList.add("ativa"); pintaIdeia(); }
+  else if (sec === "criar") { $("v-criar").classList.add("ativa"); pintaCriar(); }
   else if (sec === "legendas") { $("v-textos").classList.add("ativa"); pintaColecao("legendas"); }
   else if (sec === "reels") { garanteDerivados("reels"); $("v-reels").classList.add("ativa"); pintaColecao("reels"); }
   else { $("v-fotos").classList.add("ativa"); pintaFotos(); }
@@ -1894,7 +1896,7 @@ var COLECOES = {
     vazio: "Nenhuma legenda ainda. Escolha um conteúdo acima e clique em \"Gerar legenda\"." },
   reels: { pg: "pg-reels", titulo: "Reels", tipos: ["roteiro"], novo: "roteiro", nomeNovo: "Novo roteiro",
     sub: "Cada carrossel vira um roteiro de reels e uma capa sugerida, que acompanham o carrossel. O que você editar fica.",
-    vazio: "Nenhum roteiro de reels ainda. Na aba Roteiro, escolha Reels e clique em Gerar." }
+    vazio: "Nenhum roteiro de reels ainda. Na aba Ideia, conte o que quer gravar." }
 };
 function nomeProjeto(id) { var p = S.projetos.find(function (x) { return x.id === id; }); return p ? p.nome : ""; }
 function pintaColecao(chave) {
@@ -2462,43 +2464,185 @@ function ligaSeletor() {
 }
 
 // ---------- criar conteúdo (brief -> Claude monta -> você edita) ----------
-function pintaCriar() {
-  var pg = $("pg-criar"); pg.textContent = ""; var B = S.brief;
-  var h = document.createElement("h2"); h.textContent = "Roteiro"; pg.appendChild(h);
-  var sub = document.createElement("p"); sub.className = "sub"; sub.textContent = "Cole ou escreva seu texto corrido e escolha o formato. O Claude faz o resto: divide em lâminas (ou em cenas, no reels), escreve a legenda e distribui as fotos. Você só edita."; pg.appendChild(sub);
-  var box = document.createElement("div"); box.className = "criar"; pg.appendChild(box);
-  var f = document.createElement("div"); f.className = "cartao-form"; box.appendChild(f);
-  var txt = document.createElement("textarea"); txt.className = "grande"; txt.rows = 14; txt.value = B.base;
-  txt.placeholder = "Escreva aqui do jeito que vier. Pode ser uma ideia solta, um texto inteiro, uma resposta que você daria a um paciente, anotações de um caso.";
-  txt.setAttribute("aria-label", "Texto corrido"); txt.addEventListener("input", function () { B.base = txt.value; atualizaContagem(); });
+// ---------- ideia (pedido) -> roteiro pronto -> peça ----------
+function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+function pedidos() { return S.textos.filter(function (t) { return t.tipo === "pedido"; }); }
+function pedidoSel() { var l = pedidos(); return l.find(function (t) { return t.id === S.ideia.sel; }) || l[0] || null; }
+var FORMATOS_IDEIA = [["auto", "O Claude decide"], ["reels", "Reels"], ["story", "Story"], ["feed", "Carrossel"]];
+function miniRef(arq) {
+  return new Promise(function (res, rej) {
+    var u = URL.createObjectURL(arq), im = new Image();
+    im.onload = function () {
+      var k = Math.min(1, 768 / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement("canvas");
+      cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+      cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u);
+      cv.toBlob(function (b) { b ? res(b) : rej(new Error("falha")); }, "image/jpeg", 0.82);
+    };
+    im.onerror = function () { URL.revokeObjectURL(u); rej(new Error("não consegui abrir a imagem")); };
+    im.src = u;
+  });
+}
+function pintaIdeia() {
+  var pg = $("pg-ideia"); pg.textContent = ""; var I = S.ideia;
+  pg.appendChild(el("h2", null, "Ideia"));
+  pg.appendChild(el("p", "sub", "Conte o que você quer criar: escreva, dite ou mande imagens de referência. O roteiro pronto aparece na aba Roteiro."));
+  var box = el("div", "criar"); pg.appendChild(box);
+  var f = el("div", "cartao-form"); box.appendChild(f);
+  var txt = el("textarea", "grande"); txt.rows = 8; txt.value = I.texto;
+  txt.placeholder = "O que você quer fazer? Pode ser uma ideia solta, uma dúvida de paciente, um caso, um tema que viu por aí.";
+  txt.setAttribute("aria-label", "Sua ideia"); txt.addEventListener("input", function () { I.texto = txt.value; });
   f.appendChild(txt);
-  var rod = document.createElement("div"); rod.className = "rodape"; f.appendChild(rod);
-  var seg = document.createElement("div"); seg.className = "seg-simples"; seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Formato");
-  [["feed", "Carrossel"], ["story", "Story"], ["reels", "Reels"]].forEach(function (o) {
-    var bt = document.createElement("button"); bt.type = "button"; bt.textContent = o[1]; bt.setAttribute("aria-pressed", B.tipo === o[0] ? "true" : "false");
-    bt.addEventListener("click", function () { B.tipo = o[0]; seg.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === bt ? "true" : "false"); }); });
+  // imagens de referência (só nesta página; não são salvas nem enviadas ao banco)
+  var rb = el("div", "refs"); f.appendChild(rb);
+  var cab = el("div", "refs-cab"); rb.appendChild(cab);
+  var inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.multiple = true; inp.style.display = "none";
+  var add = el("button", "btn peq", "Adicionar imagens"); add.type = "button"; add.addEventListener("click", function () { inp.click(); });
+  inp.addEventListener("change", async function () {
+    var arqs = Array.prototype.slice.call(inp.files || [], 0, Math.max(0, 6 - I.refs.length)); inp.value = "";
+    for (var i = 0; i < arqs.length; i++) { try { var b = await miniRef(arqs[i]); I.refs.push({ id: uid("r"), nome: arqs[i].name, blob: b, url: URL.createObjectURL(b) }); } catch (e) { toast("Não consegui abrir " + arqs[i].name + "."); } }
+    pintaIdeia();
+  });
+  cab.appendChild(add); cab.appendChild(inp);
+  cab.appendChild(el("span", "ajuda", I.refs.length ? I.refs.length + " de 6. Ficam só nesta página." : "Até 6 imagens. Ficam só nesta página, não são salvas."));
+  if (I.refs.length) {
+    var gr = el("div", "refs-grade"); rb.appendChild(gr);
+    I.refs.forEach(function (r) {
+      var w = el("div", "ref"); var im = document.createElement("img"); im.src = r.url; im.alt = "Referência"; w.appendChild(im);
+      var x = el("button", "ref-x", "×"); x.type = "button"; x.setAttribute("aria-label", "Remover imagem");
+      x.addEventListener("click", function () { URL.revokeObjectURL(r.url); I.refs = I.refs.filter(function (y) { return y.id !== r.id; }); pintaIdeia(); });
+      w.appendChild(x); gr.appendChild(w);
+    });
+  }
+  var rod = el("div", "rodape"); f.appendChild(rod);
+  var seg = el("div", "seg-simples"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Formato");
+  FORMATOS_IDEIA.forEach(function (o) {
+    var bt = el("button", null, o[1]); bt.type = "button"; bt.setAttribute("aria-pressed", I.formato === o[0] ? "true" : "false");
+    bt.addEventListener("click", function () { I.formato = o[0]; seg.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === bt ? "true" : "false"); }); });
     seg.appendChild(bt);
   });
-  var gb = document.createElement("button"); gb.className = "btn cheio grande-btn"; gb.type = "button"; gb.textContent = B.gerando ? "Escrevendo..." : "Gerar";
-  gb.disabled = B.gerando || !cap.sample; gb.addEventListener("click", gerarConteudo);
-  var cont = document.createElement("span"); cont.className = "estado"; cont.id = "criar-contagem";
-  var es = document.createElement("span"); es.className = "estado"; es.id = "criar-estado"; es.textContent = !cap.sample ? "O Claude não está disponível nesta visualização." : (B.msg || "");
-  rod.appendChild(seg); rod.appendChild(botaoDitar(txt)); rod.appendChild(gb); rod.appendChild(cont); rod.appendChild(es);
-  function atualizaContagem() { var n = (B.base.trim().match(/\S+/g) || []).length; cont.textContent = n ? n + (n === 1 ? " palavra" : " palavras") : ""; }
-  atualizaContagem();
-  var det = document.createElement("details"); det.className = "mais-opcoes";
-  var sm = document.createElement("summary"); sm.textContent = "Mais opções"; det.appendChild(sm);
-  var dois = document.createElement("div"); dois.className = "dois"; det.appendChild(dois);
-  function campo(rot, el) { var w = document.createElement("div"); var l = document.createElement("label"); l.textContent = rot; w.appendChild(l); w.appendChild(el); return w; }
-  var sN = document.createElement("select"); [["auto", "O Claude decide"], ["4", "4 lâminas"], ["5", "5 lâminas"], ["6", "6 lâminas"], ["7", "7 lâminas"], ["8", "8 lâminas"]].forEach(function (o) { var op = document.createElement("option"); op.value = o[0]; op.textContent = o[1]; sN.appendChild(op); }); sN.value = B.n; sN.addEventListener("change", function () { B.n = sN.value; });
-  var sE = document.createElement("select"); [["regular-bold", "Regular com destaque em Bold"], ["bold", "Tudo Bold"]].forEach(function (o) { var op = document.createElement("option"); op.value = o[0]; op.textContent = o[1]; sE.appendChild(op); }); sE.value = B.estilo; sE.addEventListener("change", function () { B.estilo = sE.value; });
-  var sM = document.createElement("select"); MODELOS.forEach(function (o) { var op2 = document.createElement("option"); op2.value = o[0]; op2.textContent = o[1]; sM.appendChild(op2); }); sM.value = B.modelo || "padrao"; sM.addEventListener("change", function () { B.modelo = sM.value; });
-  dois.appendChild(campo("Quantidade de lâminas", sN)); dois.appendChild(campo("Peso das letras", sE)); dois.appendChild(campo("Estilo do carrossel", sM));
-  var op = document.createElement("div"); op.className = "opcoes"; det.appendChild(op);
-  function check(rot, chave) { var l = document.createElement("label"); var c = document.createElement("input"); c.type = "checkbox"; c.checked = !!B[chave]; c.addEventListener("change", function () { B[chave] = c.checked; }); l.appendChild(c); l.appendChild(document.createTextNode(rot)); op.appendChild(l); }
-  check("Escrever também a legenda (salva em Textos)", "legenda");
-  check("Distribuir as fotos do banco nos cards (se houver)", "fotos");
-  f.appendChild(det);
+  var gb = el("button", "btn cheio grande-btn", I.gerando ? "Escrevendo..." : "Gerar roteiro"); gb.type = "button";
+  gb.disabled = I.gerando || !cap.sample; gb.addEventListener("click", gerarRoteiroIdeia);
+  rod.appendChild(seg); rod.appendChild(botaoDitar(txt)); rod.appendChild(gb);
+  rod.appendChild(el("span", "estado", !cap.sample ? "O Claude não está disponível nesta visualização." : (I.msg || "")));
+  var lista = pedidos().slice(0, 6);
+  if (lista.length) {
+    box.appendChild(el("h3", "sub-t", "Ideias recentes"));
+    var ul = el("div", "ideias-rec"); box.appendChild(ul);
+    lista.forEach(function (t) {
+      var b = el("button", "ideia-rec"); b.type = "button";
+      b.appendChild(el("b", null, t.titulo || "Sem título")); b.appendChild(el("span", null, (t.formato === "reels" ? "Reels" : t.formato === "story" ? "Story" : "Carrossel") + " · " + new Date(t.criado).toLocaleDateString("pt-BR")));
+      b.addEventListener("click", function () { S.ideia.sel = t.id; mostraSecao("criar", false); }); ul.appendChild(b);
+    });
+  }
+}
+async function gerarRoteiroIdeia() {
+  var I = S.ideia;
+  if (!I.texto.trim() && !I.refs.length) { toast("Escreva, dite ou mande uma imagem primeiro."); return; }
+  if (!cap.sample || I.gerando) return;
+  I.gerando = true; I.msg = "O Claude está escrevendo o roteiro. Leva alguns segundos."; pintaIdeia(); setStatus("Claude escrevendo");
+  var fmt = I.formato === "reels" ? "REELS: roteiro para eu gravar (30 a 60 s), modo gravar."
+    : I.formato === "story" ? "STORIES: sequência de 3 a 6 stories para eu gravar ou montar, modo gravar."
+    : I.formato === "feed" ? "CARROSSEL: texto de cada lâmina pronto para escrever, modo escrever."
+    : "Escolha o formato que mais combina com a ideia (reels, story ou carrossel).";
+  var prompt = REGRAS_IDENTIDADE + "\n\nO Moisés trouxe uma ideia" + (I.refs.length ? " e " + I.refs.length + " imagem(ns) de referência anexada(s), só para você analisar o clima, o formato e a composição; não copie a imagem nem a marca de ninguém" : "") +
+    ".\nIdeia dele:\n" + (I.texto.trim() || "(sem texto, use só as referências)") + "\n\nFormato pedido: " + fmt +
+    "\nEntregue o roteiro PRONTO. Use as palavras dele sempre que possível, no tom de voz dele, sem emoji, sem promessa de resultado nem antes e depois falsos." +
+    "\nReels e story: gancho nos 3 primeiros segundos, desenvolvimento curto, fechamento com convite suave; divida em cenas com tempo, fala (o que ele diz para a câmera), texto na tela (curto, minúsculas) e imagem ou enquadramento sugerido." +
+    "\nCarrossel: 5 a 8 lâminas, cada uma com titulo (minúsculas, **palavra** para o destaque), subtitulo curto e uma nota do que mostrar." +
+    "\nEscreva também a legenda do post (curta, sem emoji, convite suave no fim) e, se houve imagens, uma frase em 'referencias' sobre o que aproveitou delas." +
+    "\nResponda apenas JSON: {\"titulo\":\"\",\"formato\":\"reels|story|feed\",\"gancho\":\"\",\"duracao\":\"\",\"cenas\":[{\"tempo\":\"\",\"fala\":\"\",\"tela\":\"\",\"imagem\":\"\"}],\"laminas\":[{\"titulo\":\"\",\"subtitulo\":\"\",\"nota\":\"\"}],\"legenda\":\"\",\"referencias\":\"\"}";
+  try {
+    var lim; try { lim = await cap.sample.limits(); } catch (e) { lim = {}; }
+    var opc = { cache: false }; if (I.refs.length && lim.images) opc.images = I.refs.map(function (r) { return r.blob; });
+    var r = await cap.sample.json(prompt, opc);
+    var fm = r.formato === "story" || r.formato === "feed" ? r.formato : "reels";
+    if (I.formato !== "auto") fm = I.formato;
+    var lim2 = function (a) { return (a || []).map(function (x) { var o = {}; Object.keys(x).forEach(function (k) { o[k] = limpaEmoji(x[k]); }); return o; }); };
+    var t = { id: uid("t"), tipo: "pedido", titulo: limpaEmoji(r.titulo || I.texto.trim().slice(0, 40) || "Nova ideia"), formato: fm, pedido: I.texto,
+      gancho: limpaEmoji(r.gancho || ""), duracao: limpaEmoji(r.duracao || ""), cenas: fm === "feed" ? [] : lim2(r.cenas), laminas: fm === "feed" ? lim2(r.laminas) : [],
+      legenda: limpaEmoji(r.legenda || ""), referencias: I.refs.length ? limpaEmoji(r.referencias || "") : "", conteudo: "", criado: Date.now() };
+    S.textos.unshift(t); agendaSalvar("texto", t);
+    I.gerando = false; I.msg = ""; I.sel = t.id; I.texto = ""; I.refs.forEach(function (x) { URL.revokeObjectURL(x.url); }); I.refs = [];
+    mostraSecao("criar", false); toast("Roteiro pronto.");
+  } catch (e) {
+    I.gerando = false; I.msg = e && e.code === "rate_limited" ? "Muitos pedidos seguidos. Espere um instante." : "Não consegui gerar agora. " + ((e && e.message) || "");
+    if (S.secao === "ideia") pintaIdeia();
+  }
+  setStatus("salvo");
+}
+function roteiroTexto(t) {
+  var o = [t.titulo, ""];
+  if (t.gancho) o.push("Gancho: " + t.gancho, "");
+  if (t.cenas && t.cenas.length) t.cenas.forEach(function (c, i) { o.push((t.formato === "story" ? "Story " : "Cena ") + (i + 1) + (c.tempo ? " (" + c.tempo + ")" : ""), "Fala: " + (c.fala || ""), "Na tela: " + (c.tela || ""), "Imagem: " + (c.imagem || ""), ""); });
+  if (t.laminas && t.laminas.length) t.laminas.forEach(function (l, i) { o.push("Lâmina " + (i + 1), "Título: " + (l.titulo || ""), "Subtítulo: " + (l.subtitulo || ""), "Mostrar: " + (l.nota || ""), ""); });
+  if (t.legenda) o.push("Legenda:", t.legenda);
+  return o.join("\n").trim();
+}
+function pintaCriar() {
+  var pg = $("pg-criar"); pg.textContent = ""; var B = S.brief, t = pedidoSel();
+  pg.appendChild(el("h2", null, "Roteiro"));
+  if (!t) {
+    pg.appendChild(el("p", "sub", "Ainda não há roteiro. Conte a sua ideia na aba Ideia e o roteiro pronto aparece aqui."));
+    var ir = el("button", "btn cheio", "Ir para Ideia"); ir.type = "button"; ir.addEventListener("click", function () { mostraSecao("ideia", false); }); pg.appendChild(ir); return;
+  }
+  var gravar = t.formato !== "feed";
+  pg.appendChild(el("p", "sub", gravar ? "Pronto para gravar. Ajuste o que quiser, copie e grave." : "Pronto para escrever. Ajuste o que quiser e monte o carrossel quando estiver bom."));
+  var box = el("div", "criar roteiro-pronto"); pg.appendChild(box);
+  var bar = el("div", "rodape"); box.appendChild(bar);
+  var sel = document.createElement("select"); sel.setAttribute("aria-label", "Roteiro"); sel.style.width = "auto"; sel.style.minWidth = "220px";
+  pedidos().forEach(function (p) { var o = document.createElement("option"); o.value = p.id; o.textContent = p.titulo || "Sem título"; sel.appendChild(o); });
+  sel.value = t.id; sel.addEventListener("change", function () { S.ideia.sel = sel.value; pintaCriar(); });
+  var novo = el("button", "btn suave peq", "Nova ideia"); novo.type = "button"; novo.addEventListener("click", function () { mostraSecao("ideia", false); });
+  var cp = el("button", "btn peq", "Copiar roteiro"); cp.type = "button"; cp.addEventListener("click", function () { copiar(roteiroTexto(t)); });
+  var ex = el("button", "btn suave peq", "Excluir"); ex.type = "button";
+  ex.addEventListener("click", function () { if (!confirm("Excluir este roteiro?")) return; S.textos = S.textos.filter(function (x) { return x.id !== t.id; }); apagarRegistro("texto", t.id); S.ideia.sel = null; pintaCriar(); });
+  bar.appendChild(sel); bar.appendChild(novo); bar.appendChild(cp); bar.appendChild(ex);
+  var cartao = el("div", "cartao-form"); box.appendChild(cartao);
+  var tt = el("div", "rot-titulo"); var ti = document.createElement("input"); ti.type = "text"; ti.value = t.titulo || ""; ti.setAttribute("aria-label", "Título"); ti.addEventListener("input", function () { t.titulo = ti.value; agendaSalvar("texto", t); });
+  tt.appendChild(ti); tt.appendChild(el("span", "chip-info", (t.formato === "reels" ? "Reels" : t.formato === "story" ? "Story" : "Carrossel") + (t.duracao ? " · " + t.duracao : ""))); cartao.appendChild(tt);
+  function campo(rot, obj, k, linhas) {
+    var w = el("div", "rot-campo"); w.appendChild(el("label", null, rot)); var a = document.createElement("textarea"); a.rows = linhas || 2; a.value = obj[k] || "";
+    function ajusta() { a.style.height = "auto"; a.style.height = Math.max(a.scrollHeight, 40) + "px"; }
+    a.addEventListener("input", function () { obj[k] = a.value; ajusta(); agendaSalvar("texto", t); }); w.appendChild(a); setTimeout(ajusta, 0); return w;
+  }
+  if (t.gancho) cartao.appendChild(campo("Gancho", t, "gancho", 2));
+  (t.cenas || []).forEach(function (c, i) {
+    var cd = el("div", "rot-cena"); cd.appendChild(el("div", "rot-n", (t.formato === "story" ? "Story " : "Cena ") + (i + 1) + (c.tempo ? " · " + c.tempo : "")));
+    cd.appendChild(campo("Fala", c, "fala", 3)); cd.appendChild(campo("Na tela", c, "tela", 2)); cd.appendChild(campo("Imagem", c, "imagem", 2)); cartao.appendChild(cd);
+  });
+  (t.laminas || []).forEach(function (l, i) {
+    var cd = el("div", "rot-cena"); cd.appendChild(el("div", "rot-n", "Lâmina " + (i + 1)));
+    cd.appendChild(campo("Título", l, "titulo", 2)); cd.appendChild(campo("Subtítulo", l, "subtitulo", 2)); cd.appendChild(campo("Mostrar", l, "nota", 2)); cartao.appendChild(cd);
+  });
+  if (t.referencias) cartao.appendChild(el("p", "ajuda", "Das referências: " + t.referencias));
+  cartao.appendChild(campo("Legenda", t, "legenda", 4));
+  var ac = el("div", "rodape"); cartao.appendChild(ac);
+  var sl = el("button", "btn peq", "Salvar legenda em Legendas"); sl.type = "button";
+  sl.addEventListener("click", function () { if (!t.legenda) return; var l = { id: uid("t"), tipo: "legenda", titulo: "Legenda: " + t.titulo, conteudo: t.legenda, criado: Date.now() }; S.textos.unshift(l); agendaSalvar("texto", l); toast("Legenda salva em Legendas."); });
+  ac.appendChild(sl);
+  if (gravar && t.cenas && t.cenas.length) {
+    var sr = el("button", "btn peq", "Salvar roteiro em Reels"); sr.type = "button";
+    sr.addEventListener("click", function () { var r = { id: uid("t"), tipo: "roteiro", titulo: t.titulo, conteudo: t.cenas.map(function (c, i) { return "cena " + (i + 1) + "\nfala: " + (c.fala || "") + "\nna tela: " + (c.tela || "") + (c.imagem ? "\nimagem: " + c.imagem : ""); }).join("\n\n"), criado: Date.now() }; S.textos.unshift(r); agendaSalvar("texto", r); toast("Roteiro salvo em Reels."); });
+    ac.appendChild(sr);
+  }
+  // montar a peça visual a partir do roteiro
+  var det = el("details", "mais-opcoes"); det.open = !gravar; det.appendChild(el("summary", null, gravar ? "Montar também uma peça visual" : "Montar o carrossel"));
+  var op = el("div", "rodape"); det.appendChild(op);
+  function monta(tipo) {
+    B.tipo = tipo; B.base = (t.formato === "feed" ? (t.laminas || []).map(function (l) { return [l.titulo, l.subtitulo].filter(Boolean).join(". "); }).join("\n") : (t.cenas || []).map(function (c) { return c.fala; }).join("\n")) || t.titulo;
+    if (t.legenda && !B.legenda) B.legenda = true;
+    gerarConteudo();
+  }
+  var bc = el("button", "btn cheio peq", "Montar carrossel"); bc.type = "button"; bc.disabled = B.gerando || !cap.sample; bc.addEventListener("click", function () { monta("feed"); });
+  var bs = el("button", "btn peq", "Montar stories"); bs.type = "button"; bs.disabled = B.gerando || !cap.sample; bs.addEventListener("click", function () { monta("story"); });
+  op.appendChild(bc); op.appendChild(bs); op.appendChild(el("span", "estado", !cap.sample ? "O Claude não está disponível nesta visualização." : (B.msg || "")));
+  var dois = el("div", "dois"); det.appendChild(dois);
+  function cp2(rot, w) { var d = el("div"); d.appendChild(el("label", null, rot)); d.appendChild(w); return d; }
+  var sN = document.createElement("select"); [["auto", "O Claude decide"], ["4", "4 lâminas"], ["5", "5 lâminas"], ["6", "6 lâminas"], ["7", "7 lâminas"], ["8", "8 lâminas"]].forEach(function (o) { var q = document.createElement("option"); q.value = o[0]; q.textContent = o[1]; sN.appendChild(q); }); sN.value = B.n; sN.addEventListener("change", function () { B.n = sN.value; });
+  var sE = document.createElement("select"); [["regular-bold", "Regular com destaque em Bold"], ["bold", "Tudo Bold"]].forEach(function (o) { var q = document.createElement("option"); q.value = o[0]; q.textContent = o[1]; sE.appendChild(q); }); sE.value = B.estilo; sE.addEventListener("change", function () { B.estilo = sE.value; });
+  var sM = document.createElement("select"); MODELOS.forEach(function (o) { var q = document.createElement("option"); q.value = o[0]; q.textContent = o[1]; sM.appendChild(q); }); sM.value = B.modelo || "padrao"; sM.addEventListener("change", function () { B.modelo = sM.value; });
+  dois.appendChild(cp2("Quantidade de lâminas", sN)); dois.appendChild(cp2("Peso das letras", sE)); dois.appendChild(cp2("Estilo do carrossel", sM));
+  box.appendChild(det);
 }
 async function gerarConteudo() {
   var B = S.brief;
@@ -3067,7 +3211,7 @@ async function main() {
     await Promise.all([document.fonts.load("400 40px Manrope"), document.fonts.load("700 40px Manrope"), document.fonts.load("400 60px Relationship")]);
   } catch (e) { /* segue com a fonte reserva */ }
   mesclar({ projetos: lsLer("projetos"), textos: lsLer("textos"), fotos: lsLer("fotos") });
-  mostraSecao("criar", false);
+  mostraSecao("ideia", false);
   setStatus("salvo neste navegador");
   await iniciaCapacidades();
   if (!cap.assets) { /* esconde ações que dependem de envio permanente, mantém o banco temporário */ }
