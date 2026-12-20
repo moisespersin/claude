@@ -1243,11 +1243,21 @@ function montaTira() {
     cam.addEventListener("click", abreFoto); cam.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") abreFoto(ev); });
     b.appendChild(cam);
     b.addEventListener("click", function () { S.idx = i; atualizaPainel(); pedeRedesenho(); });
-    tira.appendChild(b);
+    var w = document.createElement("div"); w.className = "mini-wrap"; w.appendChild(b);
+    var dp = document.createElement("button"); dp.type = "button"; dp.className = "aba-dup"; dp.title = "Duplicar esta lâmina"; dp.setAttribute("aria-label", "Duplicar a lâmina " + (i + 1));
+    dp.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="1.5"/><path d="M15.5 8.5V5.5a1.5 1.5 0 0 0-1.5-1.5H5.5A1.5 1.5 0 0 0 4 5.5V14a1.5 1.5 0 0 0 1.5 1.5h3"/></svg>';
+    dp.addEventListener("click", function (ev) { ev.stopPropagation(); duplicaLamina(i); });
+    w.appendChild(dp); tira.appendChild(w);
   });
   var mais = document.createElement("button"); mais.className = "mais"; mais.type = "button"; mais.textContent = "+ lâmina";
   mais.addEventListener("click", function () { adicionaLamina(); });
   tira.appendChild(mais);
+}
+function duplicaLamina(i) {
+  var p = atual(); if (!p || !p.slides[i]) return;
+  var c = JSON.parse(JSON.stringify(p.slides[i])); c.id = uid("l");
+  p.slides.splice(i + 1, 0, c); S.idx = i + 1;
+  montaTira(); atualizaPainel(); pedeRedesenho(); toqueProjeto(); toast("Lâmina duplicada.");
 }
 function adicionaLamina(dados, apos) {
   var p = atual(); if (!p) return null;
@@ -2566,21 +2576,6 @@ function descVideos(opts) {
   var I = S.ideia, vs = opts && opts.videoId ? I.videos.filter(function (v) { return v.id === opts.videoId; }) : I.videos;
   return vs.length ? vs.map(function (v, i) { return "vídeo " + (i + 1) + " (" + fmtDur(v.dur) + ", " + v.quadros.length + " quadros em ordem cronológica)"; }).join("; ") : "";
 }
-async function sugerirComVideo() {
-  var I = S.ideia; if (!I.videos.length || !cap.sample || I.sugerindo) return;
-  I.sugerindo = true; I.msg = "O Claude está olhando o vídeo. Leva alguns segundos."; pintaIdeia(); setStatus("Claude pensando");
-  var prompt = REGRAS_IDENTIDADE + "\n\nO Moisés enviou " + descVideos() + ". As imagens são quadros do vídeo; você não ouve o som, então não invente o que é falado." + (I.texto.trim() ? "\nContexto que ele escreveu:\n" + I.texto.trim() : "") +
-    "\nSugira ideias de posts a partir do que aparece no vídeo: 2 para REELS, 2 para STORY e 2 para CARROSSEL (feed). Cada ideia: formato (reels|story|feed), titulo curto (minúsculas), gancho (1 frase), descricao (1 ou 2 frases do que o post mostra e usa do vídeo). Sem emoji, sem promessa de resultado, sem antes e depois falsos." +
-    "\nResponda apenas JSON: {\"ideias\":[{\"formato\":\"reels\",\"titulo\":\"\",\"gancho\":\"\",\"descricao\":\"\"}]}";
-  try {
-    var lim; try { lim = await cap.sample.limits(); } catch (e) { lim = {}; }
-    if (!lim.images) throw new Error("a análise de imagens não está disponível agora");
-    var r = await cap.sample.json(prompt, { images: imagensDoPedido(), cache: false });
-    I.sugestoes = (r.ideias || []).filter(function (x) { return x && x.titulo; }).map(function (x) { return { id: uid("s"), formato: x.formato === "story" || x.formato === "feed" ? x.formato : "reels", titulo: limpaEmoji(x.titulo), gancho: limpaEmoji(x.gancho || ""), descricao: limpaEmoji(x.descricao || "") }; });
-    I.msg = I.sugestoes.length ? "" : "Não vieram ideias. Tente de novo.";
-  } catch (e) { I.msg = "Não consegui sugerir agora. " + ((e && e.message) || ""); }
-  I.sugerindo = false; if (S.secao === "ideia") pintaIdeia(); setStatus("salvo");
-}
 // gera a peça a partir de um roteiro: carrossel, stories ou roteiro em Reels
 function montaPeca(t, tipo) {
   var B = S.brief; B.tipo = tipo; B.pedidoId = t.id; if (t.legenda) B.legenda = true;
@@ -2608,130 +2603,78 @@ function painelVideo(fmt) {
   return w;
 }
 async function gerarDoVideo(fmt, videoId) {
-  var I = S.ideia; if (I.gerando) return;
-  var ant = I.formato; I.formato = fmt;
-  toast("O Claude está escrevendo. Leva alguns segundos.");
-  await gerarRoteiroIdeia({ videoId: videoId, destino: fmt });
-  I.formato = ant;
+  if (S.ideia.gerando) return;
+  toast("Montando a partir do vídeo. Leva alguns segundos.");
+  await criarTudo({ videoId: videoId, irPara: fmt === "feed" ? "carrosseis" : fmt === "story" ? "stories" : "reels" });
 }
 function pintaIdeia() {
   var pg = $("pg-ideia"); pg.textContent = ""; var I = S.ideia;
   pg.appendChild(el("h2", null, "Ideia"));
-  pg.appendChild(el("p", "sub", "Conte o que você quer criar: escreva, dite ou mande imagens e vídeos. O roteiro pronto aparece na aba Roteiro."));
+  pg.appendChild(el("p", "sub", "Mande a ideia, uma foto ou um vídeo. Eu monto o roteiro, o carrossel, os stories e o reels."));
   var box = el("div", "criar"); pg.appendChild(box);
   var f = el("div", "cartao-form"); box.appendChild(f);
-  var txt = el("textarea", "grande"); txt.rows = 8; txt.value = I.texto;
-  txt.placeholder = "O que você quer fazer? Pode ser uma ideia solta, uma dúvida de paciente, um caso, um tema que viu por aí.";
+  var txt = el("textarea", "grande"); txt.rows = 5; txt.value = I.texto;
+  txt.placeholder = "Escreva ou dite a ideia. Ou só envie uma foto ou um vídeo.";
   txt.setAttribute("aria-label", "Sua ideia"); txt.addEventListener("input", function () { I.texto = txt.value; });
   f.appendChild(txt);
-  // imagens de referência (só nesta página; não são salvas nem enviadas ao banco)
-  var rb = el("div", "refs"); f.appendChild(rb);
-  var cab = el("div", "refs-cab"); rb.appendChild(cab);
+  var anexos = I.refs.length + I.videos.length;
+  if (anexos) {
+    var gr = el("div", "refs-grade"); f.appendChild(gr);
+    I.refs.forEach(function (r) {
+      var w = el("div", "ref"); var im = document.createElement("img"); im.src = r.url; im.alt = "Foto"; w.appendChild(im);
+      var x = el("button", "ref-x", "×"); x.type = "button"; x.setAttribute("aria-label", "Remover foto");
+      x.addEventListener("click", function () { URL.revokeObjectURL(r.url); I.refs = I.refs.filter(function (y) { return y.id !== r.id; }); pintaIdeia(); });
+      w.appendChild(x); gr.appendChild(w);
+    });
+    I.videos.forEach(function (v) {
+      var w = el("div", "ref video"); var im = document.createElement("img"); im.src = v.thumb; im.alt = v.nome; w.appendChild(im); w.appendChild(el("span", "ref-dur", fmtDur(v.dur)));
+      var x = el("button", "ref-x", "×"); x.type = "button"; x.setAttribute("aria-label", "Remover vídeo");
+      x.addEventListener("click", function () { URL.revokeObjectURL(v.thumb); I.videos = I.videos.filter(function (y) { return y.id !== v.id; }); pintaIdeia(); });
+      w.appendChild(x); gr.appendChild(w);
+    });
+  }
+  var rod = el("div", "rodape"); f.appendChild(rod);
   var inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.multiple = true; inp.style.display = "none";
-  var add = el("button", "btn peq", "Adicionar imagens"); add.type = "button"; add.addEventListener("click", function () { inp.click(); });
   inp.addEventListener("change", async function () {
     var arqs = Array.prototype.slice.call(inp.files || [], 0, Math.max(0, 6 - I.refs.length)); inp.value = "";
     for (var i = 0; i < arqs.length; i++) { try { var b = await miniRef(arqs[i]); I.refs.push({ id: uid("r"), nome: arqs[i].name, blob: b, url: URL.createObjectURL(b) }); } catch (e) { toast("Não consegui abrir " + arqs[i].name + "."); } }
     pintaIdeia();
   });
-  cab.appendChild(add); cab.appendChild(inp);
-  cab.appendChild(el("span", "ajuda", I.refs.length ? I.refs.length + " de 6. Ficam só nesta página." : "Até 6 imagens. Ficam só nesta página, não são salvas."));
-  if (I.refs.length) {
-    var gr = el("div", "refs-grade"); rb.appendChild(gr);
-    I.refs.forEach(function (r) {
-      var w = el("div", "ref"); var im = document.createElement("img"); im.src = r.url; im.alt = "Referência"; w.appendChild(im);
-      var x = el("button", "ref-x", "×"); x.type = "button"; x.setAttribute("aria-label", "Remover imagem");
-      x.addEventListener("click", function () { URL.revokeObjectURL(r.url); I.refs = I.refs.filter(function (y) { return y.id !== r.id; }); pintaIdeia(); });
-      w.appendChild(x); gr.appendChild(w);
-    });
-  }
-  // vídeos (só nesta página): o Claude olha alguns quadros e sugere posts
-  var vb = el("div", "refs"); f.appendChild(vb);
-  var vc = el("div", "refs-cab"); vb.appendChild(vc);
-  var av = el("button", "btn peq", "Adicionar vídeo"); av.type = "button"; av.addEventListener("click", function () { escolheVideo(); }); vc.appendChild(av);
-  vc.appendChild(el("span", "ajuda", I.videos.length ? I.videos.length + " de 2. O Claude vê quadros do vídeo, não ouve o som." : "Até 2 vídeos. O Claude vê quadros do vídeo, não ouve o som. Ficam só nesta página."));
-  if (I.videos.length) {
-    var vg = el("div", "refs-grade"); vb.appendChild(vg);
-    I.videos.forEach(function (v) {
-      var w = el("div", "ref video"); var im = document.createElement("img"); im.src = v.thumb; im.alt = v.nome; w.appendChild(im); w.appendChild(el("span", "ref-dur", fmtDur(v.dur)));
-      var x = el("button", "ref-x", "×"); x.type = "button"; x.setAttribute("aria-label", "Remover vídeo");
-      x.addEventListener("click", function () { URL.revokeObjectURL(v.thumb); I.videos = I.videos.filter(function (y) { return y.id !== v.id; }); if (!I.videos.length) I.sugestoes = []; pintaIdeia(); });
-      w.appendChild(x); vg.appendChild(w);
-    });
-    var sg = el("button", "btn cheio peq", I.sugerindo ? "Pensando..." : "Sugerir ideias com o vídeo"); sg.type = "button"; sg.disabled = !cap.sample || I.sugerindo || I.gerando; sg.addEventListener("click", sugerirComVideo); vb.appendChild(sg);
-  }
-  var rod = el("div", "rodape"); f.appendChild(rod);
-  var seg = el("div", "seg-simples"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Formato");
-  FORMATOS_IDEIA.forEach(function (o) {
-    var bt = el("button", null, o[1]); bt.type = "button"; bt.setAttribute("aria-pressed", I.formato === o[0] ? "true" : "false");
-    bt.addEventListener("click", function () { I.formato = o[0]; seg.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === bt ? "true" : "false"); }); });
-    seg.appendChild(bt);
-  });
-  var gb = el("button", "btn cheio grande-btn", I.gerando ? "Escrevendo..." : "Gerar roteiro"); gb.type = "button";
-  gb.disabled = I.gerando || !cap.sample; gb.addEventListener("click", function () { gerarRoteiroIdeia(); });
-  rod.appendChild(seg); rod.appendChild(botaoDitar(txt)); rod.appendChild(gb);
+  var bf = el("button", "btn peq", "Foto"); bf.type = "button"; bf.addEventListener("click", function () { inp.click(); });
+  var bv = el("button", "btn peq", "Vídeo"); bv.type = "button"; bv.addEventListener("click", function () { escolheVideo(); });
+  var gb = el("button", "btn cheio grande-btn", I.gerando ? "Montando..." : "Enviar"); gb.type = "button"; gb.disabled = I.gerando || !cap.sample;
+  gb.addEventListener("click", function () { criarTudo(); });
+  rod.appendChild(bf); rod.appendChild(inp); rod.appendChild(bv); rod.appendChild(botaoDitar(txt)); rod.appendChild(gb);
   rod.appendChild(el("span", "estado", !cap.sample ? "O Claude não está disponível nesta visualização." : (I.msg || "")));
-  if (I.sugestoes.length) {
-    box.appendChild(el("h3", "sub-t", "Ideias para o vídeo"));
-    var sgr = el("div", "ideias-rec"); box.appendChild(sgr);
-    I.sugestoes.forEach(function (x) {
-      var c = el("div", "ideia-sug"); c.appendChild(el("span", "chip-info", x.formato === "reels" ? "Reels" : x.formato === "story" ? "Story" : "Carrossel"));
-      c.appendChild(el("b", null, x.titulo)); if (x.gancho) c.appendChild(el("span", null, x.gancho)); if (x.descricao) c.appendChild(el("span", "ajuda", x.descricao));
-      var gb2 = el("button", "btn peq", "Gerar roteiro"); gb2.type = "button"; gb2.disabled = I.gerando || !cap.sample;
-      gb2.addEventListener("click", function () { var ant = I.formato; I.formato = x.formato; var tx0 = I.texto; I.texto = (tx0.trim() ? tx0.trim() + "\n\n" : "") + "Ideia escolhida: " + x.titulo + ". " + x.gancho + " " + x.descricao; gerarRoteiroIdeia({ manterTexto: tx0 }).then(function () { I.formato = ant; }); });
-      c.appendChild(gb2); sgr.appendChild(c);
-    });
-  }
-  var lista = pedidos().slice(0, 6);
-  if (lista.length) {
-    box.appendChild(el("h3", "sub-t", "Ideias recentes"));
-    var ul = el("div", "ideias-rec"); box.appendChild(ul);
-    lista.forEach(function (t) {
-      var b = el("button", "ideia-rec"); b.type = "button";
-      b.appendChild(el("b", null, t.titulo || "Sem título")); b.appendChild(el("span", null, (t.formato === "reels" ? "Reels" : t.formato === "story" ? "Story" : "Carrossel") + " · " + new Date(t.criado).toLocaleDateString("pt-BR")));
-      b.addEventListener("click", function () { S.ideia.sel = t.id; mostraSecao("criar", false); }); ul.appendChild(b);
-    });
-  }
+  if (anexos) box.appendChild(el("p", "ajuda", "Fotos e vídeos ficam só nesta página e não são salvos. O Claude vê a imagem e alguns quadros do vídeo, mas não ouve o som."));
 }
-async function gerarRoteiroIdeia(opts) {
-  opts = opts || {}; var I = S.ideia;
-  if (!I.texto.trim() && !I.refs.length && !I.videos.length) { toast("Escreva, dite ou mande uma imagem ou vídeo primeiro."); return; }
+// uma ideia entra; sai o roteiro, o carrossel, os stories e o reels prontos
+async function criarTudo(opts) {
+  opts = opts || {}; var I = S.ideia, B = S.brief;
+  if (!I.texto.trim() && !I.refs.length && !I.videos.length) { toast("Escreva, dite ou envie uma foto ou vídeo."); return; }
   if (!cap.sample || I.gerando) return;
-  I.gerando = true; I.msg = "O Claude está escrevendo o roteiro. Leva alguns segundos."; if (S.secao === "ideia") pintaIdeia(); setStatus("Claude escrevendo");
-  var fmt = I.formato === "reels" ? "REELS: roteiro para eu gravar (30 a 60 s), modo gravar."
-    : I.formato === "story" ? "STORIES: sequência de 3 a 6 stories para eu gravar ou montar, modo gravar."
-    : I.formato === "feed" ? "CARROSSEL: texto de cada lâmina pronto para escrever, modo escrever."
-    : "Escolha o formato que mais combina com a ideia (reels, story ou carrossel).";
-  var prompt = REGRAS_IDENTIDADE + "\n\nO Moisés trouxe uma ideia" + (I.refs.length ? " e " + I.refs.length + " imagem(ns) de referência anexada(s), só para você analisar o clima, o formato e a composição; não copie a imagem nem a marca de ninguém" : "") + (descVideos(opts) ? ". Anexei também quadros de " + descVideos(opts) + " (você não ouve o som: não invente o que é falado; use o que aparece)" : "") +
-    ".\nIdeia dele:\n" + (I.texto.trim() || "(sem texto, use só as referências)") + "\n\nFormato pedido: " + fmt +
-    "\nEntregue o roteiro PRONTO. Use as palavras dele sempre que possível, no tom de voz dele, sem emoji, sem promessa de resultado nem antes e depois falsos." +
-    "\nReels e story: gancho nos 3 primeiros segundos, desenvolvimento curto, fechamento com convite suave; divida em cenas com tempo, fala (o que ele diz para a câmera), texto na tela (curto, minúsculas) e imagem ou enquadramento sugerido." +
-    "\nCarrossel: 5 a 8 lâminas, cada uma com titulo (minúsculas, **palavra** para o destaque), subtitulo curto e uma nota do que mostrar." +
-    "\nEscreva também a legenda do post (curta, sem emoji, convite suave no fim) e, se houve imagens, uma frase em 'referencias' sobre o que aproveitou delas." +
-    "\nResponda apenas JSON: {\"titulo\":\"\",\"formato\":\"reels|story|feed\",\"gancho\":\"\",\"duracao\":\"\",\"cenas\":[{\"tempo\":\"\",\"fala\":\"\",\"tela\":\"\",\"imagem\":\"\"}],\"laminas\":[{\"titulo\":\"\",\"subtitulo\":\"\",\"nota\":\"\"}],\"legenda\":\"\",\"referencias\":\"\"}";
+  I.gerando = true; I.msg = "Escrevendo o roteiro..."; if (S.secao === "ideia") pintaIdeia(); setStatus("Claude escrevendo");
+  var imgs = imagensDoPedido(opts), lim; try { lim = await cap.sample.limits(); } catch (e) { lim = {}; }
+  var prompt = REGRAS_IDENTIDADE + "\n\nO Moisés trouxe uma ideia" + (imgs.length ? " com imagens anexadas (fotos e/ou quadros de vídeo, em ordem)" : "") + ". Use só para analisar clima, assunto e composição; não copie imagem nem marca de ninguém." + (descVideos(opts) ? " Você não ouve o som do vídeo: não invente o que é falado." : "") +
+    "\nIdeia dele:\n" + (I.texto.trim() || "(sem texto: crie a partir do que aparece nas imagens)") +
+    "\n\nEntregue o roteiro de um carrossel de Instagram de 5 a 8 lâminas, no tom dele, com as palavras dele sempre que possível, sem emoji, sem promessa de resultado nem antes e depois falsos. Divida em: gancho (a ideia central em 1 frase, que vira a capa), e por lâmina: titulo (minúsculas, linhas curtas separadas por \\n, **palavra** para o destaque), subtitulo (opcional, 1 a 2 linhas) e imagem (que foto ou cena entra nessa lâmina). Escreva também a legenda do post (curta, convite suave no fim)." +
+    "\nResponda apenas JSON: {\"titulo\":\"\",\"gancho\":\"\",\"laminas\":[{\"titulo\":\"\",\"subtitulo\":\"\",\"imagem\":\"\"}],\"legenda\":\"\"}";
   try {
-    var lim; try { lim = await cap.sample.limits(); } catch (e) { lim = {}; }
-    var opc = { cache: false }, imgs = imagensDoPedido(opts); if (imgs.length && lim.images) opc.images = imgs;
+    var opc = { cache: false }; if (imgs.length && lim.images) opc.images = imgs;
     var r = await cap.sample.json(prompt, opc);
-    var fm = r.formato === "story" || r.formato === "feed" ? r.formato : "reels";
-    if (I.formato !== "auto") fm = I.formato;
-    var lim2 = function (a) { return (a || []).map(function (x) { var o = {}; Object.keys(x).forEach(function (k) { o[k] = limpaEmoji(x[k]); }); return o; }); };
-    var t = { id: uid("t"), tipo: "pedido", titulo: limpaEmoji(r.titulo || I.texto.trim().slice(0, 40) || "Nova ideia"), formato: fm, pedido: I.texto,
-      gancho: limpaEmoji(r.gancho || ""), duracao: limpaEmoji(r.duracao || ""), cenas: fm === "feed" ? [] : lim2(r.cenas), laminas: fm === "feed" ? lim2(r.laminas) : [],
-      legenda: limpaEmoji(r.legenda || ""), referencias: imgs.length ? limpaEmoji(r.referencias || "") : "", conteudo: "", criado: Date.now() };
-    S.textos.unshift(t); agendaSalvar("texto", t);
-    I.gerando = false; I.msg = ""; I.sel = t.id;
-    if (opts.destino) {
-      // pedido feito dentro da aba de carrosséis, stories ou reels: entrega a peça lá
-      if (opts.destino === "reels") { var rr = { id: uid("t"), tipo: "roteiro", pedido: t.id, titulo: t.titulo, conteudo: (t.cenas || []).map(function (c, i) { return "cena " + (i + 1) + "\nfala: " + (c.fala || "") + "\nna tela: " + (c.tela || "") + (c.imagem ? "\nimagem: " + c.imagem : ""); }).join("\n\n"), criado: Date.now() }; S.textos.unshift(rr); agendaSalvar("texto", rr); S.textoSel = rr.id; mostraSecao("reels", false); toast("Roteiro de reels pronto."); }
-      else { await montaPeca(t, opts.destino); }
-    } else {
-      if (opts.manterTexto != null) I.texto = opts.manterTexto; else I.texto = "";
-      if (opts.manterTexto == null) { I.refs.forEach(function (x) { URL.revokeObjectURL(x.url); }); I.refs = []; }
-      mostraSecao("criar", false); toast("Roteiro pronto.");
-    }
+    var lm = (r.laminas || []).map(function (x) { return { titulo: limpaEmoji(x.titulo || ""), subtitulo: limpaEmoji(x.subtitulo || ""), imagem: limpaEmoji(x.imagem || "") }; });
+    if (!lm.length) throw new Error("o roteiro veio vazio");
+    var t = { id: uid("t"), tipo: "pedido", titulo: limpaEmoji(r.titulo || I.texto.trim().slice(0, 40) || "Nova ideia"), formato: "feed", pedido: I.texto, gancho: limpaEmoji(r.gancho || ""), cenas: [], laminas: lm, legenda: limpaEmoji(r.legenda || ""), criado: Date.now() };
+    S.textos.unshift(t); agendaSalvar("texto", t); I.sel = t.id;
+    I.msg = "Montando o carrossel, os stories e o reels..."; if (S.secao === "ideia") pintaIdeia(); setStatus("Claude montando");
+    B.msg = ""; await montaPeca(t, "feed");
+    if (B.msg) { I.gerando = false; I.msg = B.msg; if (S.secao === "ideia") pintaIdeia(); return; }
+    garanteDerivados();
+    I.gerando = false; I.msg = ""; I.texto = ""; I.refs.forEach(function (x) { URL.revokeObjectURL(x.url); }); I.refs = [];
+    mostraSecao(opts.irPara || "criar", opts.irPara === "carrosseis" || opts.irPara === "stories" ? true : false);
+    toast("Pronto: roteiro, carrossel, stories e reels.");
   } catch (e) {
-    I.gerando = false; I.msg = e && e.code === "rate_limited" ? "Muitos pedidos seguidos. Espere um instante." : "Não consegui gerar agora. " + ((e && e.message) || "");
+    I.gerando = false; I.msg = e && e.code === "rate_limited" ? "Muitos pedidos seguidos. Espere um instante." : "Não consegui montar agora. " + ((e && e.message) || "");
     if (S.secao === "ideia") pintaIdeia(); else toast(I.msg);
   }
   setStatus("salvo");
@@ -2739,72 +2682,53 @@ async function gerarRoteiroIdeia(opts) {
 function roteiroTexto(t) {
   var o = [t.titulo, ""];
   if (t.gancho) o.push("Gancho: " + t.gancho, "");
-  if (t.cenas && t.cenas.length) t.cenas.forEach(function (c, i) { o.push((t.formato === "story" ? "Story " : "Cena ") + (i + 1) + (c.tempo ? " (" + c.tempo + ")" : ""), "Fala: " + (c.fala || ""), "Na tela: " + (c.tela || ""), "Imagem: " + (c.imagem || ""), ""); });
-  if (t.laminas && t.laminas.length) t.laminas.forEach(function (l, i) { o.push("Lâmina " + (i + 1), "Título: " + (l.titulo || ""), "Subtítulo: " + (l.subtitulo || ""), "Mostrar: " + (l.nota || ""), ""); });
-  if (t.legenda) o.push("Legenda:", t.legenda);
+  (t.laminas || []).forEach(function (l, i) { o.push("Lâmina " + (i + 1), "Texto: " + textoCard(l), "Imagem: " + (l.imagem || ""), ""); });
   return o.join("\n").trim();
 }
+function textoCard(l) { return (l.titulo || "") + (l.subtitulo ? "\n\n" + l.subtitulo : ""); }
 function pintaCriar() {
-  var pg = $("pg-criar"); pg.textContent = ""; var B = S.brief, t = pedidoSel();
+  var pg = $("pg-criar"); pg.textContent = ""; var t = pedidoSel();
   pg.appendChild(el("h2", null, "Roteiro"));
   if (!t) {
-    pg.appendChild(el("p", "sub", "Ainda não há roteiro. Conte a sua ideia na aba Ideia e o roteiro pronto aparece aqui."));
+    pg.appendChild(el("p", "sub", "Ainda não há roteiro. Mande uma ideia na aba Ideia."));
     var ir = el("button", "btn cheio", "Ir para Ideia"); ir.type = "button"; ir.addEventListener("click", function () { mostraSecao("ideia", false); }); pg.appendChild(ir); return;
   }
-  var gravar = t.formato !== "feed";
-  pg.appendChild(el("p", "sub", gravar ? "Pronto para gravar. Ajuste o que quiser, copie e grave." : "Pronto para escrever. Ajuste o que quiser e monte o carrossel quando estiver bom."));
   var box = el("div", "criar roteiro-pronto"); pg.appendChild(box);
   var bar = el("div", "rodape"); box.appendChild(bar);
-  var sel = document.createElement("select"); sel.setAttribute("aria-label", "Roteiro"); sel.style.width = "auto"; sel.style.minWidth = "220px";
-  pedidos().forEach(function (p) { var o = document.createElement("option"); o.value = p.id; o.textContent = p.titulo || "Sem título"; sel.appendChild(o); });
-  sel.value = t.id; sel.addEventListener("change", function () { S.ideia.sel = sel.value; pintaCriar(); });
+  var lista = pedidos();
+  if (lista.length > 1) {
+    var sel = document.createElement("select"); sel.setAttribute("aria-label", "Roteiro"); sel.style.width = "auto"; sel.style.minWidth = "200px";
+    lista.forEach(function (p) { var o = document.createElement("option"); o.value = p.id; o.textContent = p.titulo || "Sem título"; sel.appendChild(o); });
+    sel.value = t.id; sel.addEventListener("change", function () { S.ideia.sel = sel.value; pintaCriar(); }); bar.appendChild(sel);
+  }
+  var cp = el("button", "btn peq", "Copiar"); cp.type = "button"; cp.addEventListener("click", function () { copiar(roteiroTexto(t)); });
   var novo = el("button", "btn suave peq", "Nova ideia"); novo.type = "button"; novo.addEventListener("click", function () { mostraSecao("ideia", false); });
-  var cp = el("button", "btn peq", "Copiar roteiro"); cp.type = "button"; cp.addEventListener("click", function () { copiar(roteiroTexto(t)); });
   var ex = el("button", "btn suave peq", "Excluir"); ex.type = "button";
   ex.addEventListener("click", function () { if (!confirm("Excluir este roteiro?")) return; S.textos = S.textos.filter(function (x) { return x.id !== t.id; }); apagarRegistro("texto", t.id); S.ideia.sel = null; pintaCriar(); });
-  bar.appendChild(sel); bar.appendChild(novo); bar.appendChild(cp); bar.appendChild(ex);
+  bar.appendChild(cp); bar.appendChild(novo); bar.appendChild(ex);
   var cartao = el("div", "cartao-form"); box.appendChild(cartao);
-  var tt = el("div", "rot-titulo"); var ti = document.createElement("input"); ti.type = "text"; ti.value = t.titulo || ""; ti.setAttribute("aria-label", "Título"); ti.addEventListener("input", function () { t.titulo = ti.value; agendaSalvar("texto", t); });
-  tt.appendChild(ti); tt.appendChild(el("span", "chip-info", (t.formato === "reels" ? "Reels" : t.formato === "story" ? "Story" : "Carrossel") + (t.duracao ? " · " + t.duracao : ""))); cartao.appendChild(tt);
-  function campo(rot, obj, k, linhas) {
-    var w = el("div", "rot-campo"); w.appendChild(el("label", null, rot)); var a = document.createElement("textarea"); a.rows = linhas || 2; a.value = obj[k] || "";
-    function ajusta() { a.style.height = "auto"; a.style.height = Math.max(a.scrollHeight, 40) + "px"; }
-    a.addEventListener("input", function () { obj[k] = a.value; ajusta(); agendaSalvar("texto", t); }); w.appendChild(a); setTimeout(ajusta, 0); return w;
+  var ti = document.createElement("input"); ti.type = "text"; ti.className = "rot-nome"; ti.value = t.titulo || ""; ti.setAttribute("aria-label", "Título");
+  ti.addEventListener("input", function () { t.titulo = ti.value; agendaSalvar("texto", t); }); cartao.appendChild(ti);
+  function ajusta(a) { a.style.height = "auto"; a.style.height = Math.max(a.scrollHeight, 40) + "px"; }
+  function campo(rot, valor, aoMudar, linhas) {
+    var w = el("div", "rot-campo"); w.appendChild(el("label", null, rot)); var a = document.createElement("textarea"); a.rows = linhas || 2; a.value = valor || "";
+    a.addEventListener("input", function () { aoMudar(a.value); ajusta(a); agendaSalvar("texto", t); }); w.appendChild(a); setTimeout(function () { ajusta(a); }, 0); return w;
   }
-  if (t.gancho) cartao.appendChild(campo("Gancho", t, "gancho", 2));
-  (t.cenas || []).forEach(function (c, i) {
-    var cd = el("div", "rot-cena"); cd.appendChild(el("div", "rot-n", (t.formato === "story" ? "Story " : "Cena ") + (i + 1) + (c.tempo ? " · " + c.tempo : "")));
-    cd.appendChild(campo("Fala", c, "fala", 3)); cd.appendChild(campo("Na tela", c, "tela", 2)); cd.appendChild(campo("Imagem", c, "imagem", 2)); cartao.appendChild(cd);
-  });
+  cartao.appendChild(campo("Gancho", t.gancho, function (v) { t.gancho = v; }, 2));
   (t.laminas || []).forEach(function (l, i) {
-    var cd = el("div", "rot-cena"); cd.appendChild(el("div", "rot-n", "Lâmina " + (i + 1)));
-    cd.appendChild(campo("Título", l, "titulo", 2)); cd.appendChild(campo("Subtítulo", l, "subtitulo", 2)); cd.appendChild(campo("Mostrar", l, "nota", 2)); cartao.appendChild(cd);
+    var cd = el("div", "rot-cena"); cd.appendChild(el("div", "rot-n", (i === 0 ? "Capa" : "Lâmina " + (i + 1))));
+    var par = el("div", "rot-par");
+    par.appendChild(campo("Texto", textoCard(l), function (v) { var k = v.indexOf("\n\n"); l.titulo = k < 0 ? v : v.slice(0, k); l.subtitulo = k < 0 ? "" : v.slice(k + 2).trim(); }, 3));
+    par.appendChild(campo("Imagem", l.imagem, function (v) { l.imagem = v; }, 3));
+    cd.appendChild(par); cartao.appendChild(cd);
   });
-  if (t.referencias) cartao.appendChild(el("p", "ajuda", "Das referências: " + t.referencias));
-  cartao.appendChild(campo("Legenda", t, "legenda", 4));
-  var ac = el("div", "rodape"); cartao.appendChild(ac);
-  var sl = el("button", "btn peq", "Salvar legenda em Legendas"); sl.type = "button";
-  sl.addEventListener("click", function () { if (!t.legenda) return; var l = { id: uid("t"), tipo: "legenda", titulo: "Legenda: " + t.titulo, conteudo: t.legenda, criado: Date.now() }; S.textos.unshift(l); agendaSalvar("texto", l); toast("Legenda salva em Legendas."); });
-  ac.appendChild(sl);
-  if (gravar && t.cenas && t.cenas.length) {
-    var sr = el("button", "btn peq", "Salvar roteiro em Reels"); sr.type = "button";
-    sr.addEventListener("click", function () { var r = { id: uid("t"), tipo: "roteiro", titulo: t.titulo, conteudo: t.cenas.map(function (c, i) { return "cena " + (i + 1) + "\nfala: " + (c.fala || "") + "\nna tela: " + (c.tela || "") + (c.imagem ? "\nimagem: " + c.imagem : ""); }).join("\n\n"), criado: Date.now() }; S.textos.unshift(r); agendaSalvar("texto", r); toast("Roteiro salvo em Reels."); });
-    ac.appendChild(sr);
-  }
-  // montar a peça visual a partir do roteiro
-  var det = el("details", "mais-opcoes"); det.open = !gravar; det.appendChild(el("summary", null, gravar ? "Montar também uma peça visual" : "Montar o carrossel"));
-  var op = el("div", "rodape"); det.appendChild(op);
-  function monta(tipo) { montaPeca(t, tipo); }
-  var bc = el("button", "btn cheio peq", "Montar carrossel"); bc.type = "button"; bc.disabled = B.gerando || !cap.sample; bc.addEventListener("click", function () { monta("feed"); });
-  var bs = el("button", "btn peq", "Montar stories"); bs.type = "button"; bs.disabled = B.gerando || !cap.sample; bs.addEventListener("click", function () { monta("story"); });
-  op.appendChild(bc); op.appendChild(bs); op.appendChild(el("span", "estado", !cap.sample ? "O Claude não está disponível nesta visualização." : (B.msg || "")));
-  var dois = el("div", "dois"); det.appendChild(dois);
-  function cp2(rot, w) { var d = el("div"); d.appendChild(el("label", null, rot)); d.appendChild(w); return d; }
-  var sN = document.createElement("select"); [["auto", "O Claude decide"], ["4", "4 lâminas"], ["5", "5 lâminas"], ["6", "6 lâminas"], ["7", "7 lâminas"], ["8", "8 lâminas"]].forEach(function (o) { var q = document.createElement("option"); q.value = o[0]; q.textContent = o[1]; sN.appendChild(q); }); sN.value = B.n; sN.addEventListener("change", function () { B.n = sN.value; });
-  var sE = document.createElement("select"); [["regular-bold", "Regular com destaque em Bold"], ["bold", "Tudo Bold"]].forEach(function (o) { var q = document.createElement("option"); q.value = o[0]; q.textContent = o[1]; sE.appendChild(q); }); sE.value = B.estilo; sE.addEventListener("change", function () { B.estilo = sE.value; });
-  var sM = document.createElement("select"); MODELOS.forEach(function (o) { var q = document.createElement("option"); q.value = o[0]; q.textContent = o[1]; sM.appendChild(q); }); sM.value = B.modelo || "padrao"; sM.addEventListener("change", function () { B.modelo = sM.value; });
-  dois.appendChild(cp2("Quantidade de lâminas", sN)); dois.appendChild(cp2("Peso das letras", sE)); dois.appendChild(cp2("Estilo do carrossel", sM));
-  box.appendChild(det);
+  // alterações: peça em uma frase e o Claude ajusta
+  var al = el("div", "rodape pedir"); box.appendChild(al);
+  var ia = document.createElement("input"); ia.type = "text"; ia.placeholder = "Quer mudar algo? Peça aqui. Ex.: deixe a capa mais curta."; ia.setAttribute("aria-label", "Pedir alteração");
+  var ib = el("button", "btn cheio peq", "Pedir"); ib.type = "button"; ib.disabled = !cap.sample;
+  function pedir() { var v = ia.value.trim(); if (!v) return; ia.value = ""; abreLateral("claude"); enviarChat("Sobre o roteiro \"" + t.titulo + "\" e o carrossel montado dele: " + v + "\n\nRoteiro atual:\n" + roteiroTexto(t)); }
+  ib.addEventListener("click", pedir); ia.addEventListener("keydown", function (e) { if (e.key === "Enter") pedir(); });
+  al.appendChild(ia); al.appendChild(botaoDitar(ia)); al.appendChild(ib);
 }
 async function gerarConteudo() {
   var B = S.brief;
@@ -2825,7 +2749,7 @@ async function gerarConteudo() {
   try {
     var r = await cap.sample.json(prompt, { cache: false });
     var p = criaProjetoIA({ nome: r.nome || B.base.trim().slice(0, 40), formato: B.tipo, estilo: B.estilo, modelo: B.modelo, laminas: r.laminas });
-    if (B.pedidoId) { p.pedido = B.pedidoId; B.pedidoId = null; var pd = pedidoDe(p.pedido); if (pd && B.tipo === "feed") { pd.laminas = p.slides.map(function (x) { return { titulo: x.titulo || "", subtitulo: x.subtitulo || "", nota: "" }; }); agendaSalvar("texto", pd); } }
+    if (B.pedidoId) { p.pedido = B.pedidoId; B.pedidoId = null; var pd = pedidoDe(p.pedido); if (pd && B.tipo === "feed") { var antigas = pd.laminas || []; pd.laminas = p.slides.map(function (x, i) { return { titulo: x.titulo || "", subtitulo: x.subtitulo || "", imagem: (antigas[i] && antigas[i].imagem) || "" }; }); agendaSalvar("texto", pd); } }
     if (B.legenda && r.legenda) {
       var t = { id: uid("t"), tipo: "legenda", titulo: "Legenda: " + p.nome, conteudo: limpaEmoji(p.pedido && pedidoDe(p.pedido) && pedidoDe(p.pedido).legenda ? pedidoDe(p.pedido).legenda : r.legenda), projeto: p.id, criado: Date.now() };
       S.textos.unshift(t); agendaSalvar("texto", t);
@@ -3402,6 +3326,7 @@ async function main() {
   mostraSecao("ideia", false);
   setStatus("salvo neste navegador");
   await iniciaCapacidades();
+  if (S.secao === "ideia") pintaIdeia(); else if (S.secao === "criar") pintaCriar();
   if (!cap.assets) { /* esconde ações que dependem de envio permanente, mantém o banco temporário */ }
   if (!cap.downloads) { $("exp-um").disabled = true; $("exp-todas").disabled = true; $("exp-um").title = "Download indisponível nesta visualização"; }
   if (!cap.sample) { $("enviar").disabled = true; $("b-enquadrar").disabled = true; addMsg("sis", "Chat indisponível nesta visualização."); }
