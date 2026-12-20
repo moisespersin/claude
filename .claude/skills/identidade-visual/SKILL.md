@@ -263,3 +263,8 @@ O studio tem um seletor de estilo (Padrão | Rotina | Antes e depois), por proje
 - A abinha com o ícone de copiar duplica o texto (até 4 cópias por lâmina), que vira um texto livre para arrastar.
 - Os rótulos ANTES e DEPOIS podem ser selecionados no card e excluídos com o X (com desfazer).
 - Cada lâmina da faixa lateral tem uma abinha para duplicar a lâmina.
+
+## Estúdio: aba Fotos (decisão)
+
+- Foto nova entra sem tratamento. Quem escolhe o que vai para tratamento é o Moisés (marcar e "Mandar para tratamento").
+- As fotos se organizam em pastas e podem ser arquivadas (ficam em "Arquivadas", fora do seletor de fotos dos cards).

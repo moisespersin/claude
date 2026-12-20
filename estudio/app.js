@@ -2206,10 +2206,31 @@ function thumbFoto(f) {
   return cv;
 }
 var PEDIDO_TRATAR = "trate as fotos novas do persin studio";
+// ---------- pastas e arquivo ----------
+function pastasFotos() { return S.textos.filter(function (t) { return t.tipo === "pasta"; }); }
+function pastaDe(id) { return pastasFotos().find(function (p) { return p.id === id; }) || null; }
+function fotosAtivas() { return S.fotos.filter(function (f) { return !f.arquivada; }); }
+function marcaFoto(f, mudanca) { Object.keys(mudanca).forEach(function (k) { if (mudanca[k] === null) delete f[k]; else f[k] = mudanca[k]; }); agendaSalvar("foto", f); }
+function mandarTratar(lista) {
+  var n = 0; lista.forEach(function (f) { if (!temVersoes(f) && f.status !== "fila") { marcaFoto(f, { status: "fila" }); n++; } });
+  toast(n ? (n === 1 ? "1 foto foi para tratamento." : n + " fotos foram para tratamento.") : "Essas fotos já estão na fila ou já foram tratadas.");
+}
+function filtraFotos() {
+  var pf = S.pastaFiltro || "todas", sf = S.filtroFotos || "todas";
+  return S.fotos.filter(function (f) {
+    if (pf === "arq") { if (!f.arquivada) return false; }
+    else {
+      if (f.arquivada) return false;
+      if (pf === "sem" && f.pasta && pastaDe(f.pasta)) return false;
+      if (pf !== "todas" && pf !== "sem" && f.pasta !== pf) return false;
+    }
+    return sf === "todas" || (sf === "fila" ? (f.status === "fila" && !temVersoes(f)) : temVersoes(f));
+  });
+}
 function pintaFotos() {
   var fa = S.fotoAberta && fotoPorId(S.fotoAberta);
   if (fa) { pintaEditorFoto(fa); return; }
-  S.fotoAberta = null;
+  S.fotoAberta = null; S.marcadas = S.marcadas || {};
   var pg = $("pg-fotos"); pg.textContent = "";
   var cab = document.createElement("div"); cab.className = "fb-cab";
   var h = document.createElement("h2"); h.textContent = "Fotos"; cab.appendChild(h);
@@ -2219,10 +2240,9 @@ function pintaFotos() {
   bu.addEventListener("click", function () { up.click(); });
   up.addEventListener("change", function () { subirFotos(Array.prototype.slice.call(up.files)); up.value = ""; });
   cab.appendChild(bu); cab.appendChild(up); pg.appendChild(cab);
-  var sub = document.createElement("p"); sub.className = "sub"; sub.textContent = "Seu banco de imagens. Toda foto nova entra na fila de tratamento do Claude; escolha Original, Base ou Mediano e ajuste se precisar.";
-  pg.appendChild(sub);
+  var sub = document.createElement("p"); sub.className = "sub"; sub.textContent = "Seu banco de imagens. As fotos entram sem tratamento: marque as que você quer mandar para tratamento. Organize em pastas e arquive o que não usa mais."; pg.appendChild(sub);
 
-  var fila = S.fotos.filter(function (f) { return f.status === "fila" && !temVersoes(f); });
+  var fila = S.fotos.filter(function (f) { return f.status === "fila" && !temVersoes(f) && !f.arquivada; });
   if (fila.length) {
     var bn = document.createElement("div"); bn.className = "fb-aviso";
     var tx = document.createElement("div"); tx.className = "tx";
@@ -2236,28 +2256,92 @@ function pintaFotos() {
 
   if (!S.fotos.length) {
     var dz = document.createElement("button"); dz.type = "button"; dz.className = "fb-vazio";
-    dz.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 18l5-5 4 4 3-3 3.5 3.5"/></svg><strong>Solte as fotos aqui ou clique para subir</strong><span>Elas ficam no banco e entram na fila de tratamento.</span>';
+    dz.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 18l5-5 4 4 3-3 3.5 3.5"/></svg><strong>Solte as fotos aqui ou clique para subir</strong>';
     dz.addEventListener("click", function () { up.click(); }); pg.appendChild(dz); ligaSoltar(pg); return;
   }
+  // pastas
+  var pf = S.pastaFiltro || "todas";
+  if (pf !== "todas" && pf !== "sem" && pf !== "arq" && !pastaDe(pf)) pf = S.pastaFiltro = "todas";
+  var ativas = fotosAtivas(), arq = S.fotos.filter(function (f) { return f.arquivada; });
+  var barra = document.createElement("div"); barra.className = "fb-pastas"; pg.appendChild(barra);
+  function chipPasta(id, rot, n) {
+    var b = document.createElement("button"); b.type = "button"; b.className = "chip-pasta"; b.textContent = rot + " (" + n + ")"; b.setAttribute("aria-pressed", pf === id ? "true" : "false");
+    b.addEventListener("click", function () { S.pastaFiltro = id; S.marcadas = {}; pintaFotos(); }); barra.appendChild(b);
+  }
+  chipPasta("todas", "Todas", ativas.length);
+  pastasFotos().forEach(function (p) { chipPasta(p.id, p.titulo, ativas.filter(function (f) { return f.pasta === p.id; }).length); });
+  chipPasta("sem", "Sem pasta", ativas.filter(function (f) { return !f.pasta || !pastaDe(f.pasta); }).length);
+  chipPasta("arq", "Arquivadas", arq.length);
+  var np = document.createElement("button"); np.type = "button"; np.className = "chip-pasta nova"; np.textContent = "+ Nova pasta";
+  np.addEventListener("click", function () {
+    var nome = (prompt("Nome da pasta:") || "").trim(); if (!nome) return;
+    var t = { id: uid("t"), tipo: "pasta", titulo: nome.slice(0, 40), criado: Date.now() }; S.textos.push(t); agendaSalvar("texto", t); S.pastaFiltro = t.id; pintaFotos();
+  });
+  barra.appendChild(np);
+  var pAt = pastaDe(pf);
+  if (pAt) {
+    var ger = document.createElement("div"); ger.className = "fb-pasta-acoes";
+    var rn = document.createElement("button"); rn.type = "button"; rn.className = "btn peq suave"; rn.textContent = "Renomear pasta";
+    rn.addEventListener("click", function () { var n = (prompt("Novo nome:", pAt.titulo) || "").trim(); if (n) { pAt.titulo = n.slice(0, 40); agendaSalvar("texto", pAt); pintaFotos(); } });
+    var dl = document.createElement("button"); dl.type = "button"; dl.className = "btn peq suave"; dl.textContent = "Excluir pasta";
+    dl.addEventListener("click", function () {
+      if (!confirm("Excluir a pasta \"" + pAt.titulo + "\"? As fotos ficam no banco, sem pasta.")) return;
+      S.fotos.forEach(function (f) { if (f.pasta === pAt.id) marcaFoto(f, { pasta: null }); });
+      S.textos = S.textos.filter(function (x) { return x.id !== pAt.id; }); apagarRegistro("texto", pAt.id); S.pastaFiltro = "todas"; pintaFotos();
+    });
+    ger.appendChild(rn); ger.appendChild(dl); pg.appendChild(ger);
+  }
+  // filtro por tratamento
   var filtro = S.filtroFotos || "todas";
   var fl = document.createElement("div"); fl.className = "fb-filtros";
   var seg = document.createElement("div"); seg.className = "seg-simples"; seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Filtrar fotos");
-  var nT = S.fotos.filter(temVersoes).length;
-  [["todas", "Todas (" + S.fotos.length + ")"], ["fila", "Aguardando (" + fila.length + ")"], ["tratadas", "Tratadas (" + nT + ")"]].forEach(function (o) {
+  var nT = ativas.filter(temVersoes).length;
+  [["todas", "Todas"], ["fila", "Aguardando (" + fila.length + ")"], ["tratadas", "Tratadas (" + nT + ")"]].forEach(function (o) {
     var b = document.createElement("button"); b.type = "button"; b.textContent = o[1]; b.setAttribute("aria-pressed", filtro === o[0] ? "true" : "false");
     b.addEventListener("click", function () { S.filtroFotos = o[0]; pintaFotos(); }); seg.appendChild(b);
   });
   fl.appendChild(seg); pg.appendChild(fl);
-  var lista = S.fotos.filter(function (f) { return filtro === "todas" || (filtro === "fila" ? (f.status === "fila" && !temVersoes(f)) : temVersoes(f)); });
+  var lista = filtraFotos();
+  // barra de ações das marcadas
+  var ids = Object.keys(S.marcadas).filter(function (id) { return lista.some(function (f) { return f.id === id; }); }), marc = lista.filter(function (f) { return S.marcadas[f.id]; });
+  var acoes = document.createElement("div"); acoes.className = "fb-acoes"; pg.appendChild(acoes);
+  var bt = document.createElement("button"); bt.type = "button"; bt.className = "btn peq suave"; bt.textContent = marc.length === lista.length && lista.length ? "Desmarcar todas" : "Marcar todas";
+  bt.addEventListener("click", function () { if (marc.length === lista.length) S.marcadas = {}; else lista.forEach(function (f) { S.marcadas[f.id] = true; }); pintaFotos(); });
+  acoes.appendChild(bt);
+  if (marc.length) {
+    acoes.appendChild(Object.assign(document.createElement("span"), { className: "estado", textContent: marc.length + (marc.length === 1 ? " marcada" : " marcadas") }));
+    if (pf !== "arq") {
+      var tr = document.createElement("button"); tr.type = "button"; tr.className = "btn peq cheio"; tr.textContent = "Mandar para tratamento";
+      tr.addEventListener("click", function () { mandarTratar(marc); S.marcadas = {}; pintaFotos(); }); acoes.appendChild(tr);
+      var sp = document.createElement("select"); sp.setAttribute("aria-label", "Mover para a pasta"); sp.className = "fb-sel";
+      var o0 = document.createElement("option"); o0.value = ""; o0.textContent = "Mover para..."; sp.appendChild(o0);
+      var o1 = document.createElement("option"); o1.value = "__sem"; o1.textContent = "Sem pasta"; sp.appendChild(o1);
+      pastasFotos().forEach(function (p) { var o = document.createElement("option"); o.value = p.id; o.textContent = p.titulo; sp.appendChild(o); });
+      var o2 = document.createElement("option"); o2.value = "__nova"; o2.textContent = "Nova pasta..."; sp.appendChild(o2);
+      sp.addEventListener("change", function () {
+        var v = sp.value; if (!v) return;
+        if (v === "__nova") { var nome = (prompt("Nome da nova pasta:") || "").trim(); if (!nome) { sp.value = ""; return; } var t = { id: uid("t"), tipo: "pasta", titulo: nome.slice(0, 40), criado: Date.now() }; S.textos.push(t); agendaSalvar("texto", t); v = t.id; }
+        marc.forEach(function (f) { marcaFoto(f, { pasta: v === "__sem" ? null : v }); }); toast("Fotos movidas."); S.marcadas = {}; pintaFotos();
+      });
+      acoes.appendChild(sp);
+    }
+    var ar = document.createElement("button"); ar.type = "button"; ar.className = "btn peq suave"; ar.textContent = pf === "arq" ? "Desarquivar" : "Arquivar";
+    ar.addEventListener("click", function () { marc.forEach(function (f) { marcaFoto(f, { arquivada: pf === "arq" ? null : true }); }); toast(pf === "arq" ? "Fotos desarquivadas." : "Fotos arquivadas. Ficam em Arquivadas."); S.marcadas = {}; pintaFotos(); });
+    acoes.appendChild(ar);
+  }
   var gr = document.createElement("div"); gr.className = "grade-fotos fb-grade";
-  if (!lista.length) { var v = document.createElement("div"); v.className = "vazio"; v.textContent = "Nenhuma foto neste filtro."; gr.appendChild(v); }
+  if (!lista.length) { var v = document.createElement("div"); v.className = "vazio"; v.textContent = pf === "arq" ? "Nada arquivado." : "Nenhuma foto aqui."; gr.appendChild(v); }
   lista.forEach(function (f) {
-    var c = document.createElement("div"); c.className = "fb-card";
+    var c = document.createElement("div"); c.className = "fb-card" + (S.marcadas[f.id] ? " marcada" : "");
     var abre = function () { S.fotoAberta = f.id; pintaFotos(); window.scrollTo(0, 0); };
     var vis = document.createElement("button"); vis.type = "button"; vis.className = "foto-vis"; vis.title = "Abrir para ajustar";
     vis.appendChild(thumbFoto(f)); vis.addEventListener("click", abre);
     var es = estadoFoto(f), bd = document.createElement("span"); bd.className = "selo selo-" + es[1]; bd.textContent = es[0]; vis.appendChild(bd);
     c.appendChild(vis);
+    var lm = document.createElement("label"); lm.className = "fb-marca"; lm.title = "Marcar";
+    var ck = document.createElement("input"); ck.type = "checkbox"; ck.checked = !!S.marcadas[f.id]; ck.setAttribute("aria-label", "Marcar " + (f.nome || "foto"));
+    ck.addEventListener("change", function () { if (ck.checked) S.marcadas[f.id] = true; else delete S.marcadas[f.id]; pintaFotos(); });
+    lm.appendChild(ck); c.appendChild(lm);
     var rod = document.createElement("div"); rod.className = "fb-rod";
     var t = document.createElement("span"); t.className = "t"; t.textContent = f.nome || "foto"; rod.appendChild(t);
     var u = document.createElement("button"); u.type = "button"; u.className = "btn peq"; u.textContent = "Usar"; u.title = "Usar no card aberto";
@@ -2323,7 +2407,7 @@ function pintaEditorFoto(f) {
       b.addEventListener("click", function () { f.versao = o[0]; agendaSalvar("foto", f); montaTira(); pedeRedesenho(); pintaVersoes(); atualizaSelo(); carrega(urlDe(f)); });
       vers.appendChild(b);
     });
-    info.textContent = temVersoes(f) ? VER_DESC[versaoDe(f)] : (f.status === "fila" ? "Aguardando o Claude tratar esta foto. Enquanto isso, o original está em uso." : "Foto sem versões tratadas.");
+    info.textContent = temVersoes(f) ? VER_DESC[versaoDe(f)] : (f.status === "fila" ? "Aguardando o Claude tratar esta foto. Enquanto isso, o original está em uso." : "Foto original, sem tratamento.");
   }
   pintaVersoes();
 
@@ -2334,11 +2418,25 @@ function pintaEditorFoto(f) {
 
   // status do tratamento
   if (!temVersoes(f)) {
-    var bs = bloco("Tratamento", "Esta foto está na fila. O tratamento usa o método de região da sua identidade (fundo para cinza frio, pele e lábios intactos) e gera duas versões: Base e Mediano.");
+    var naFila = f.status === "fila";
+    var bs = bloco("Tratamento", naFila ? "Esta foto está na fila. O tratamento usa o método de região da sua identidade (fundo para cinza frio, pele e lábios intactos) e gera duas versões: Base e Mediano." : "Esta foto não vai para tratamento a menos que você peça. Quando quiser, mande para a fila.");
     var lbs = document.createElement("div"); lbs.className = "linha fe-acoes";
-    var bcp = document.createElement("button"); bcp.type = "button"; bcp.className = "btn peq cheio"; bcp.textContent = "Copiar pedido para o Claude"; bcp.addEventListener("click", function () { copiar(PEDIDO_TRATAR); });
-    lbs.appendChild(bcp); bs.appendChild(lbs);
+    var bcp = document.createElement("button"); bcp.type = "button"; bcp.className = "btn peq cheio";
+    if (naFila) { bcp.textContent = "Copiar pedido para o Claude"; bcp.addEventListener("click", function () { copiar(PEDIDO_TRATAR); }); }
+    else { bcp.textContent = "Mandar para tratamento"; bcp.addEventListener("click", function () { mandarTratar([f]); pintaEditorFoto(f); }); }
+    lbs.appendChild(bcp);
+    if (naFila) { var bnf = document.createElement("button"); bnf.type = "button"; bnf.className = "btn peq suave"; bnf.textContent = "Tirar da fila"; bnf.addEventListener("click", function () { marcaFoto(f, { status: "nova" }); pintaEditorFoto(f); }); lbs.appendChild(bnf); }
+    bs.appendChild(lbs);
   }
+  // pasta e arquivo
+  var bo = bloco("Organizar", null);
+  var lpo = document.createElement("div"); lpo.className = "linha fe-acoes";
+  var sP = document.createElement("select"); sP.setAttribute("aria-label", "Pasta");
+  [["", "Sem pasta"]].concat(pastasFotos().map(function (p) { return [p.id, p.titulo]; })).forEach(function (o) { var op = document.createElement("option"); op.value = o[0]; op.textContent = o[1]; sP.appendChild(op); });
+  sP.value = f.pasta && pastaDe(f.pasta) ? f.pasta : ""; sP.addEventListener("change", function () { marcaFoto(f, { pasta: sP.value || null }); toast("Foto movida."); });
+  var bAr = document.createElement("button"); bAr.type = "button"; bAr.className = "btn peq suave"; bAr.textContent = f.arquivada ? "Desarquivar" : "Arquivar";
+  bAr.addEventListener("click", function () { marcaFoto(f, { arquivada: f.arquivada ? null : true }); toast(f.arquivada ? "Foto arquivada." : "Foto desarquivada."); S.fotoAberta = null; pintaFotos(); });
+  lpo.appendChild(sP); lpo.appendChild(bAr); bo.appendChild(lpo);
 
   // pedir alteração
   var bp = bloco("Pedir uma alteração", "Escreva ou dite o que quer mudar nesta foto.");
@@ -2454,15 +2552,16 @@ async function subirFotos(arquivos, silencioso) {
   var novas = [];
   for (var i = 0; i < arquivos.length; i++) {
     var arq = arquivos[i];
-    var f = { id: uid("f"), nome: arq.name.replace(/\.[^.]+$/, ""), assetId: null, url: null, status: "fila", versao: "original", criado: Date.now() };
+    var f = { id: uid("f"), nome: arq.name.replace(/\.[^.]+$/, ""), assetId: null, url: null, status: "nova", versao: "original", criado: Date.now() };
+    if (S.pastaFiltro && S.pastaFiltro !== "todas" && S.pastaFiltro !== "sem" && S.pastaFiltro !== "arq" && pastaDe(S.pastaFiltro)) f.pasta = S.pastaFiltro;
     try {
       if (cap.assets) { var r = await cap.assets.upload(arq); f.assetId = r.id; f.url = r.url; }
-      else { f.url = URL.createObjectURL(arq); f.status = "local"; }
+      else { f.url = URL.createObjectURL(arq); }
     } catch (e) { toast("Não consegui enviar " + arq.name + (e && e.message ? ": " + e.message : "")); continue; }
     S.fotos.unshift(f); novas.push(f); if (f.assetId) agendaSalvar("foto", f);
   }
   if (S.secao === "fotos") pintaFotos();
-  if (novas.length && !silencioso) toast(novas.length === 1 ? "Foto adicionada. Entrou na fila de tratamento." : novas.length + " fotos adicionadas. Entraram na fila de tratamento.");
+  if (novas.length && !silencioso) toast(novas.length === 1 ? "Foto adicionada. Marque as que quiser tratar." : novas.length + " fotos adicionadas. Marque as que quiser tratar.");
   return novas;
 }
 async function removeFoto(f) {
@@ -2490,8 +2589,8 @@ function abreSeletorFoto(modo) {
 }
 function pintaSeletor() {
   var g = $("grade-sel"); g.textContent = "";
-  if (!S.fotos.length) { var v = document.createElement("div"); v.className = "vazio"; v.textContent = "O banco está vazio. Use \"Subir fotos\" abaixo."; g.appendChild(v); }
-  S.fotos.forEach(function (f) {
+  if (!fotosAtivas().length) { var v = document.createElement("div"); v.className = "vazio"; v.textContent = "O banco está vazio. Use \"Subir fotos\" abaixo."; g.appendChild(v); }
+  fotosAtivas().forEach(function (f) {
     var c = document.createElement("div"); c.className = "foto" + (S.selFotos[f.id] ? " escolhida" : "");
     var im = document.createElement("img"); im.src = urlDe(f); im.alt = f.nome; im.title = "Usar neste card";
     im.addEventListener("click", function () { $("sel-foto").classList.remove("ativo"); usarFoto(f); });
@@ -2572,13 +2671,13 @@ function ligaSeletor() {
     var arqs = Array.prototype.slice.call(this.files); this.value = "";
     var novas = await subirFotos(arqs); novas.forEach(function (f) { S.selFotos[f.id] = true; }); pintaSeletor();
   });
-  $("sel-todas").addEventListener("click", function () { S.fotos.forEach(function (f) { S.selFotos[f.id] = true; }); pintaSeletor(); });
+  $("sel-todas").addEventListener("click", function () { fotosAtivas().forEach(function (f) { S.selFotos[f.id] = true; }); pintaSeletor(); });
   $("sel-distribuir").addEventListener("click", async function () {
     var fs = S.fotos.filter(function (f) { return S.selFotos[f.id]; });
     $("sel-foto").classList.remove("ativo"); await distribuirFotos(fs);
   });
   $("q-foto-banco").addEventListener("click", function () { abreSeletorFoto(); });
-  $("q-foto-todas").addEventListener("click", function () { abreSeletorFoto(); S.fotos.forEach(function (f) { S.selFotos[f.id] = true; }); pintaSeletor(); });
+  $("q-foto-todas").addEventListener("click", function () { abreSeletorFoto(); fotosAtivas().forEach(function (f) { S.selFotos[f.id] = true; }); pintaSeletor(); });
   $("q-foto-subir").addEventListener("click", function () { $("q-arquivo").click(); });
   $("q-arquivo").addEventListener("change", async function () {
     var arqs = Array.prototype.slice.call(this.files); this.value = "";
@@ -2844,7 +2943,7 @@ async function gerarConteudo() {
     }
     B.gerando = false; B.msg = "";
     toast("Pronto. Agora é só editar.");
-    if (B.fotos && S.fotos.length) await distribuirFotos(S.fotos);
+    if (B.fotos && fotosAtivas().length) await distribuirFotos(fotosAtivas());
   } catch (e) {
     B.gerando = false; B.msg = e && e.code === "rate_limited" ? "Muitos pedidos seguidos. Espere um instante." : "Não consegui gerar agora. " + ((e && e.message) || "");
     if (S.secao === "criar") pintaCriar();
