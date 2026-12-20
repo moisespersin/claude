@@ -794,3 +794,9 @@ textarea.ditando,input.ditando{box-shadow:0 0 0 2px var(--g700)}
 #pg-ideia textarea.grande{min-height:0;height:150px}
 #pg-ideia .rodape{flex-wrap:wrap}
 #pg-ideia .rodape .grande-btn{flex:1 1 120px;min-width:120px}
+.abas-texto{position:absolute;z-index:5;display:flex;flex-direction:column;gap:2px;line-height:0}
+.abas-texto.horiz{flex-direction:row}
+.abas-texto button{width:32px;height:32px;border:1px solid var(--g300);background:var(--g900);color:var(--g100);display:grid;place-items:center;padding:0;cursor:pointer;border-radius:6px}
+.abas-texto button:hover,.abas-texto button:focus-visible{background:var(--g700)}
+.abas-texto svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.edita-card{position:absolute;z-index:6;box-sizing:border-box;background:rgba(31,34,40,.94);color:#EDF0F0;border:2px solid #EDF0F0;border-radius:4px;padding:6px 8px;font-family:Manrope,sans-serif;font-weight:500;resize:none;overflow:hidden;line-height:1.2;outline:0}

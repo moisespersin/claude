@@ -503,7 +503,11 @@ function quebra(ctx, linhasRuns, size, maxW, tr) {
 }
 
 // ---------- layout: elementos separados (rel, titulo, subtitulo, assinatura) ----------
-var ORDEM = ["rel", "titulo", "subtitulo", "nota", "extra", "fecho", "assinatura"];
+var COPIAS = ["copia1", "copia2", "copia3", "copia4"];
+var ORDEM = ["rel", "titulo", "subtitulo", "nota", "extra", "fecho", "copia1", "copia2", "copia3", "copia4", "assinatura"];
+function ehCopia(id) { return /^copia\d$/.test(id || ""); }
+function ehRot(id) { return /^rot\d$/.test(id || ""); }
+var ROTS_TMP = {};
 function clampK(v) { return Math.min(3, Math.max(0.3, v || 1)); }
 function medeParte(ctx, id, s, p, W) {
   var E = ESC[p.formato], temRel = !!(s.rel && s.rel.trim() && !ehRotina(p)), tSize = temRel && !ehComp(p) ? E.tituloRel : E.titulo, q, lh, w;
@@ -534,6 +538,14 @@ function medeParte(ctx, id, s, p, W) {
     qn.linhas.forEach(function (l) { wn = Math.max(wn, l.w + pd * 2); });
     if (id === "nota") wn = W;
     return { id: id, w: wn, h: qn.linhas.length * lhn + pd * 2, linhas: qn.linhas, size: sz, lh: lhn, tr: tpn.tr, estouro: qn.estouro, pad: pd, nota: id === "nota" };
+  }
+  if (ehCopia(id)) {
+    var cpi = s.cp && s.cp[id]; if (!cpi || !cpi.txt || !cpi.txt.trim()) return null;
+    if (cpi.de === "rel") { ctx.font = "400 " + E.rel + "px Relationship, cursive"; var rw2 = ctx.measureText(cpi.txt.trim()).width; return { id: id, w: rw2, h: E.rel * 0.78, texto: cpi.txt.trim(), size: E.rel, rel: true, estouro: false }; }
+    var tit = cpi.de === "titulo", szc = tit ? tSize : E.corpo, tpc = tpDe(s, id);
+    var qc = quebra(ctx, parseRuns(limpaEmoji(cpi.txt), tit ? p.estilo : "regular-bold"), szc, Math.max(60, W), tpc.tr), lhc = szc * tpc.lh, wc = 0;
+    qc.linhas.forEach(function (l) { wc = Math.max(wc, l.w); });
+    return { id: id, w: wc, h: qc.linhas.length * lhc, linhas: qc.linhas, size: szc, lh: lhc, tr: tpc.tr, estouro: qc.estouro, tit: tit };
   }
   if (id === "assinatura") {
     if (!s.assinatura) return null;
@@ -591,6 +603,7 @@ function rectAlvo(L, sel) {
   if (sel === "logo") return L.logo || null;
   if (sel === "bloco") return L.tem ? { x: L.x, y: L.y, w: L.w, h: L.h } : null;
   if (sel === "foto") return null;
+  if (ehRot(sel)) return (L.rots && L.rots[sel.slice(3)]) || null;
   var it = itemDe(L, sel); return it ? it.rect : null;
 }
 
@@ -730,12 +743,12 @@ function desenhaLamina(ctx, s, p, opts) {
       }
       ctx.restore();
     });
-    if (s.rotulos !== false) desenhaRotulosAD(ctx, p, s, cpA, slA);
+    ROTS_TMP = {}; if (s.rotulos !== false) desenhaRotulosAD(ctx, p, s, cpA, slA);
   } else if (s.fundo === "foto" && s.foto && s.foto.url) {
     var im = pegaImg(urlFoto(s.foto));
     if (im) { desenhaFoto(ctx, imgAjustada(im, s.foto), s.foto, W, H); temFoto = true; }
   }
-  var L = layout(ctx, s, p);
+  var L = layout(ctx, s, p); L.rots = ROTS_TMP; ROTS_TMP = {};
   var esfAlpha = 0, U = L.uni;
   if (ehComp(p)) {
     var bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9, achou = false;
@@ -808,6 +821,9 @@ function desenhaLamina(ctx, s, p, opts) {
       ctx.save(); ctx.translate(m.pad, m.pad); desenhaLinhas(ctx, m.linhas, 0, it.oy, m.size, m.lh, corDe(s, "nota", COR.g900), false, itN, m.tr); ctx.restore();
     } else if (it.id === "extra" || it.id === "fecho") {
       desenhaLinhas(ctx, m.linhas, 0, it.oy, m.size, m.lh, corDe(s, it.id, c.apoio), false, it, m.tr);
+    } else if (ehCopia(it.id)) {
+      if (m.rel) { ctx.fillStyle = corDe(s, it.id, c.texto); ctx.font = "400 " + m.size + "px Relationship, cursive"; ctx.fillText(m.texto, deslocaX(it, m.w), it.oy + m.size * 0.62); }
+      else desenhaLinhas(ctx, m.linhas, 0, it.oy, m.size, m.lh, corDe(s, it.id, m.tit ? c.texto : c.apoio), !!m.tit, it, m.tr);
     } else if (it.id === "assinatura") {
       var xx = deslocaX(it, m.w), base = it.oy + m.size;
       [["@", 700], ["moises", 400], ["persin", 700]].forEach(function (a) {
@@ -855,9 +871,9 @@ function desenhaLamina(ctx, s, p, opts) {
       ctx.strokeRect(R.x - 17, R.y - 17, R.w + 34, R.h + 34);
       var hx = R.x + R.w + 14, hy = R.y + R.h + 14;
       ctx.fillStyle = "#EDF0F0"; ctx.strokeStyle = "#1F2228"; ctx.lineWidth = 3;
-      var af = opts.alcaF || 1; ctx.beginPath(); ctx.arc(hx, hy, 17 * af, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      L.handle = { x: hx, y: hy };
-      if (opts.sel !== "logo") {
+      var af = opts.alcaF || 1, rotSel = ehRot(opts.sel);
+      if (!rotSel) { ctx.beginPath(); ctx.arc(hx, hy, 17 * af, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); L.handle = { x: hx, y: hy }; }
+      if (opts.sel !== "logo" && !rotSel) {
         L.hLarg = { x: R.x + R.w + 14, y: R.y + R.h / 2 }; L.hAlt = { x: R.x + R.w / 2, y: R.y + R.h + 14 };
         [L.hLarg, L.hAlt].forEach(function (hh) {
           ctx.beginPath(); ctx.arc(hh.x, hh.y, 13 * af, 0, Math.PI * 2); ctx.fillStyle = "#C7CDD3"; ctx.fill(); ctx.stroke();
@@ -899,7 +915,10 @@ function desenhaRotulosAD(ctx, p, s, cp, slots) {
       else if (p.formato === "story") { ctx.font = "500 26px Manrope, sans-serif"; if ("letterSpacing" in ctx) ctx.letterSpacing = "8px"; ctx.textAlign = "right"; x = W - 72; y = r.y + (r.y === 0 ? 250 : 80); }
       else { ctx.textAlign = "right"; x = W - 60; y = r.y + 68; }
     }
-    ctx.fillText(tx, x, y); ctx.restore();
+    ctx.fillText(tx, x, y);
+    var w2 = ctx.measureText(tx).width, fsz = parseInt((ctx.font.match(/(\d+)px/) || [0, 24])[1], 10), al = ctx.textAlign;
+    ROTS_TMP[r.n] = { x: al === "right" ? x - w2 : al === "center" ? x - w2 / 2 : x, y: y - fsz * 0.85, w: w2, h: fsz * 1.05 };
+    ctx.restore();
   });
 }
 function deslocaX(L, w) {
@@ -991,7 +1010,7 @@ function redesenha() {
   if (!secaoEditavel()) return;
   ultimoL = desenhaLamina(tctx, s, p, { escala: ultimaEscala, guias: S.guias, selecao: true, sel: S.sel, snap: drag && drag.snap, alcaF: alcaF() });
   estadoEsf(s, ultimoL);
-  pintaMinis(); pintaAlertas();
+  pintaMinis(); pintaAlertas(); posAbasTexto();
 }
 var redesenhaAgendado = false;
 function pedeRedesenho() {
@@ -1002,7 +1021,7 @@ function pedeRedesenho() {
 // interação: selecionar elemento, mover, redimensionar, enquadrar foto
 var drag = null;
 var pts = {};
-var ALVOS_TEXTO = ["rel", "titulo", "subtitulo", "nota", "extra", "fecho", "assinatura"];
+var ALVOS_TEXTO = ["rel", "titulo", "subtitulo", "nota", "extra", "fecho", "assinatura", "copia1", "copia2", "copia3", "copia4"];
 var CAMPO_DE = { rel: "f-rel", titulo: "f-titulo", subtitulo: "f-sub", nota: "f-nota", extra: "f-extra", fecho: "f-fecho", bloco: "f-titulo" };
 function coordsTela(e) {
   var r = tela.getBoundingClientRect(), p = atual(), D = DIM[p.formato];
@@ -1052,6 +1071,7 @@ function iniciaDrag(e) {
   var c = coordsTela(e), R = rectSel();
   function perto(h, r) { return h && Math.hypot(c.x - h.x, c.y - h.y) < r; }
   if (R && perto(L.hDel, 30 * alcaF())) { excluiTexto(S.sel); return; }
+  if (R && ehRot(S.sel) && dentro(R, c)) { drag = null; return; }
   if (R && perto(L.handle, 34 * alcaF())) {
     congela(s); R = rectSel(); var hd = holder(s, S.sel);
     drag = { tipo: "resize", x0: R.x, w0: R.w, k0: hd.o[hd.k] || 1, wi: hd.w ? hd.o[hd.w] : null, hi: hd.h ? hd.o[hd.h] : null };
@@ -1060,10 +1080,11 @@ function iniciaDrag(e) {
   else if (dentro(R, c)) { drag = { tipo: "mover", moveu: false, x0: c.x, y0: c.y }; }
   else {
     var hit = null;
-    ["assinatura", "nota", "extra", "fecho", "subtitulo", "titulo", "rel"].forEach(function (id) { var r = rectAlvo(L, id); if (!hit && r && dentro(r, c)) hit = id; });
+    ["copia4", "copia3", "copia2", "copia1", "assinatura", "nota", "extra", "fecho", "subtitulo", "titulo", "rel"].forEach(function (id) { var r = rectAlvo(L, id); if (!hit && r && dentro(r, c)) hit = id; });
     if (!hit && L.logo && dentro(L.logo, c)) hit = "logo";
+    if (!hit && L.rots) ["1", "2", "3"].forEach(function (n) { var r = L.rots[n]; if (!hit && r && dentro(r, c)) hit = "rot" + n; });
     if (!hit && L.tem && dentro(rectAlvo(L, "bloco"), c)) hit = "bloco";
-    if (hit) { S.sel = hit; drag = { tipo: "mover", moveu: false, x0: c.x, y0: c.y }; atualizaPainel(); }
+    if (hit) { S.sel = hit; drag = ehRot(hit) ? null : { tipo: "mover", moveu: false, x0: c.x, y0: c.y }; atualizaPainel(); pedeRedesenho(); }
     else if (temFotoAlvo(s, p)) { var fX = fotoDe(s, p), imx = pegaImg(urlFoto(fX)), Dx = dimFoto(p, s); var Gx = imx ? normalizaFoto(fX, imx, Dx.w, Dx.h) : { fx: 0.5, fy: 0.5 }; drag = { tipo: "foto", x0: c.x, y0: c.y, fx: Gx.fx, fy: Gx.fy }; }
     else drag = null;
   }
@@ -1150,6 +1171,22 @@ function fimDrag(e) {
 var CAMPO_TXT = { titulo: "titulo", subtitulo: "subtitulo", rel: "rel", nota: "nota", extra: "extra", fecho: "fecho" };
 function excluiTexto(id) {
   var s = lamina(); if (!s || !id) return;
+  if (ehCopia(id) && s.cp && s.cp[id]) {
+    var ac = JSON.parse(JSON.stringify({ cp: s.cp[id], el: s.el && s.el[id] || null, tp: s.tp && s.tp[id] || null, cor: s.cor && s.cor[id] || null })), sidc = s.id;
+    delete s.cp[id]; if (s.el) delete s.el[id]; S.sel = "titulo"; atualizaPainel(); pedeRedesenho(); toqueProjeto();
+    toastAcao("Texto excluído.", "Desfazer", function () {
+      var p = atual(), l = p && p.slides.find(function (x) { return x.id === sidc; }); if (!l) return;
+      l.cp = l.cp || {}; l.cp[id] = ac.cp; l.el = l.el || {}; if (ac.el) l.el[id] = ac.el; if (ac.tp) { l.tp = l.tp || {}; l.tp[id] = ac.tp; } if (ac.cor) { l.cor = l.cor || {}; l.cor[id] = ac.cor; }
+      S.sel = id; atualizaPainel(); pedeRedesenho(); toqueProjeto();
+    }); return;
+  }
+  if (ehRot(id)) {
+    var antR = s[id], sidr = s.id; s[id] = ""; S.sel = "titulo"; atualizaPainel(); pedeRedesenho(); toqueProjeto();
+    toastAcao("Rótulo excluído.", "Desfazer", function () {
+      var p = atual(), l = p && p.slides.find(function (x) { return x.id === sidr; }); if (!l) return;
+      if (antR === undefined) delete l[id]; else l[id] = antR; S.sel = id; atualizaPainel(); pedeRedesenho(); toqueProjeto();
+    }); return;
+  }
   var antes = { campo: null, valor: null, el: s.el && s.el[id] ? JSON.parse(JSON.stringify(s.el[id])) : null, id: id, sid: s.id };
   if (CAMPO_TXT[id]) { antes.campo = CAMPO_TXT[id]; antes.valor = s[antes.campo]; s[antes.campo] = ""; }
   else if (id === "assinatura") { antes.campo = "assinatura"; antes.valor = s.assinatura; s.assinatura = false; }
@@ -1253,6 +1290,57 @@ function montaTira() {
   mais.addEventListener("click", function () { adicionaLamina(); });
   tira.appendChild(mais);
 }
+// ---------- editar direto no card e duplicar texto ----------
+var edicao = { ta: null };
+function textoDe(s, id) { return ehCopia(id) ? (s.cp && s.cp[id] && s.cp[id].txt) || "" : s[CAMPO_TXT[id]] || ""; }
+function duplicaTexto() {
+  var s = lamina(), L = ultimoL, sel = S.sel; if (!s || !L || !itemDe(L, sel) || sel === "assinatura") return;
+  var livre = COPIAS.filter(function (id) { return !(s.cp && s.cp[id]); })[0];
+  if (!livre) { toast("Cada lâmina aceita até 4 textos copiados."); return; }
+  var it = itemDe(L, sel), de = ehCopia(sel) ? s.cp[sel].de : sel, tipo = de === "titulo" || de === "rel" ? de : "subtitulo", D = DIM[atual().formato];
+  var h = it.rect.h, y = it.rect.y + it.rect.h + 36; if (y + h > D.h - 40) y = Math.max(40, it.rect.y - h - 36);
+  s.cp = s.cp || {}; s.cp[livre] = { txt: textoDe(s, sel), de: tipo };
+  s.el = s.el || {}; s.el[livre] = { x: Math.min(it.rect.x + 36, Math.max(20, D.w - it.rect.w - 20)), y: y, k: it.k, w: it.boxW * it.k, h: null, va: "topo", al: it.alinha };
+  s.tp = s.tp || {}; s.tp[livre] = tpDe(s, ehCopia(sel) ? sel : de);
+  if (s.cor && s.cor[sel]) { s.cor[livre] = s.cor[sel]; }
+  S.sel = livre; atualizaPainel(); pedeRedesenho(); toqueProjeto(); toast("Texto duplicado. Arraste para onde quiser.");
+}
+function podeEditarNoCard(id) { return !!id && (ehCopia(id) || !!CAMPO_TXT[id]); }
+function fechaEdicao() { if (edicao.ta) { var t = edicao.ta; edicao.ta = null; t.remove(); } posAbasTexto(); }
+function editaNoCard(id) {
+  var s = lamina(), L = ultimoL; if (!s || !L) return;
+  if (id === "bloco") id = "titulo";
+  if (!podeEditarNoCard(id)) return;
+  var it = itemDe(L, id); if (!it) return;
+  fechaEdicao(); S.sel = id;
+  var sc = escalaTela(), R = it.rect, ta = document.createElement("textarea"); ta.className = "edita-card"; ta.value = textoDe(s, id); ta.setAttribute("aria-label", "Editar texto no card");
+  var fs = Math.max(13, it.m.size * it.k * sc);
+  ta.style.left = Math.max(0, R.x * sc - 8) + "px"; ta.style.top = Math.max(0, R.y * sc - 6) + "px"; ta.style.width = Math.max(150, R.w * sc + 16) + "px";
+  ta.style.fontSize = fs + "px"; ta.style.lineHeight = ((it.m.lh || it.m.size * 1.1) * it.k * sc) + "px";
+  ta.style.minHeight = Math.max(44, R.h * sc + 12) + "px";
+  function aplica() {
+    var v = ta.value;
+    if (ehCopia(id)) { s.cp[id].txt = v; pedeRedesenho(); toqueProjeto(); }
+    else { var f = $(CAMPO_DE[id]); if (f) { f.value = v; f.dispatchEvent(new Event("input", { bubbles: true })); } else { s[CAMPO_TXT[id]] = v; pedeRedesenho(); toqueProjeto(); } }
+    ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px";
+  }
+  ta.addEventListener("input", aplica);
+  ta.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Escape") { fechaEdicao(); tela.focus(); } });
+  ta.addEventListener("blur", function () { setTimeout(fechaEdicao, 120); });
+  $("moldura").appendChild(ta); edicao.ta = ta; ta.style.height = "auto"; ta.style.height = Math.max(ta.scrollHeight, 44) + "px";
+  ta.focus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) { /* ignora */ }
+  posAbasTexto();
+}
+function posAbasTexto() {
+  var d = $("abas-texto"); if (!d || !tela) return;
+  var sel = S.sel, R = ultimoL && secaoEditavel() ? rectAlvo(ultimoL, sel) : null;
+  if (!R || edicao.ta || !(podeEditarNoCard(sel) || (ALVOS_TEXTO.indexOf(sel) >= 0 && sel !== "assinatura")) || !itemDe(ultimoL, sel)) { d.hidden = true; return; }
+  var sc = escalaTela(), cw = tela.clientWidth, esq = (R.x - 17) * sc, topo = (R.y - 17) * sc;
+  d.hidden = false; $("at-dup").hidden = sel === "assinatura"; $("at-editar").hidden = !podeEditarNoCard(sel);
+  var horiz = esq < 40; d.classList.toggle("horiz", horiz);
+  if (horiz) { d.style.left = Math.min(Math.max(2, esq + 2), Math.max(2, cw - 80)) + "px"; d.style.top = Math.max(2, topo - 36) + "px"; }
+  else { d.style.left = Math.max(2, esq - 34) + "px"; d.style.top = Math.max(2, topo) + "px"; }
+}
 function duplicaLamina(i) {
   var p = atual(); if (!p || !p.slides[i]) return;
   var c = JSON.parse(JSON.stringify(p.slides[i])); c.id = uid("l");
@@ -1306,7 +1394,7 @@ function sincCor() {
   document.querySelectorAll(".swatches .sw").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.cor === atual ? "true" : "false"); });
 }
 // ---------- espaçamento do texto (entre linhas e entre letras) ----------
-function alvosTexto() { return S.sel === "titulo" ? ["titulo"] : S.sel === "subtitulo" ? ["subtitulo"] : S.sel === "nota" ? ["nota"] : S.sel === "extra" ? ["extra"] : S.sel === "fecho" ? ["fecho"] : S.sel === "bloco" ? ["titulo", "subtitulo"] : []; }
+function alvosTexto() { return S.sel === "titulo" ? ["titulo"] : S.sel === "subtitulo" ? ["subtitulo"] : S.sel === "nota" ? ["nota"] : S.sel === "extra" ? ["extra"] : S.sel === "fecho" ? ["fecho"] : S.sel === "bloco" ? ["titulo", "subtitulo"] : ehCopia(S.sel) ? [S.sel] : []; }
 function aplicaEsp(campo, v) {
   var s = lamina(), al = alvosTexto(); if (!s || !al.length) return;
   s.tp = s.tp || {};
@@ -3143,10 +3231,13 @@ function ligaGeral() {
     });
   });
   document.querySelectorAll(".lateral-abas button").forEach(function (b) { b.addEventListener("click", function () { abreLateral(b.dataset.lat); }); });
+  $("at-editar").addEventListener("click", function () { editaNoCard(S.sel); });
+  $("at-dup").addEventListener("click", function () { duplicaTexto(); });
+  ["pointerdown", "mousedown"].forEach(function (ev) { $("abas-texto").addEventListener(ev, function (e) { e.preventDefault(); e.stopPropagation(); }); });
   tela.addEventListener("pointerdown", iniciaDrag); tela.addEventListener("pointermove", moveDrag);
   tela.addEventListener("pointerup", fimDrag); tela.addEventListener("pointercancel", function (e) { fimPonto(e); drag = null; });
   tela.addEventListener("wheel", roda, { passive: false }); tela.addEventListener("keydown", teclado);
-  tela.addEventListener("dblclick", function () { var campo = CAMPO_DE[S.sel]; if (campo) { abreLateral("lamina"); setTimeout(function () { $(campo).focus(); }, 30); } });
+  tela.addEventListener("dblclick", function () { if (podeEditarNoCard(S.sel) || (S.sel === "bloco" && lamina() && lamina().titulo)) { editaNoCard(S.sel); return; } var campo = CAMPO_DE[S.sel]; if (campo) { abreLateral("lamina"); setTimeout(function () { $(campo).focus(); }, 30); } });
   window.addEventListener("resize", function () { if ($("v-editor").classList.contains("ativa")) { dimensionaTela(); redesenha(); } });
   $("sel-projeto").addEventListener("change", function () { S.atual = this.value; S.idx = 0; montaTira(); atualizaPainel(); dimensionaTela(); redesenha(); });
   $("nome-projeto").addEventListener("input", function () { var p = atual(); p.nome = this.value; toqueProjeto(); var o = $("sel-projeto").selectedOptions[0]; if (o) o.textContent = p.nome; });
@@ -3187,7 +3278,7 @@ function restauraAlvo() {
   else if (sel !== "foto") { if (s.el) delete s.el[sel]; }
   atualizaPainel(); pedeRedesenho(); toqueProjeto();
 }
-var NOMES_ALVO = { bloco: "Bloco todo", titulo: "Título", rel: "Destaque", subtitulo: "Subtítulo", nota: "Nota", extra: "Texto extra", fecho: "Frase final", assinatura: "Assinatura", logo: "Logo", foto: "Foto de fundo" };
+var NOMES_ALVO = { copia1: "Texto copiado", copia2: "Texto copiado", copia3: "Texto copiado", copia4: "Texto copiado", rot1: "Rótulo", rot2: "Rótulo", rot3: "Rótulo", bloco: "Bloco todo", titulo: "Título", rel: "Destaque", subtitulo: "Subtítulo", nota: "Nota", extra: "Texto extra", fecho: "Frase final", assinatura: "Assinatura", logo: "Logo", foto: "Foto de fundo" };
 function alvoDisponivel(s, id) {
   if (id === "bloco") return !!(ultimoL && ultimoL.tem);
   if (id === "titulo") return !!(s.titulo && s.titulo.trim());
@@ -3197,6 +3288,8 @@ function alvoDisponivel(s, id) {
   if (id === "extra") return ehComp(atual()) && !!(s.extra && s.extra.trim());
   if (id === "fecho") return ehComp(atual()) && !!(s.fecho && s.fecho.trim());
   if (id === "assinatura") return !!s.assinatura;
+  if (ehCopia(id)) return !!(s.cp && s.cp[id] && s.cp[id].txt && s.cp[id].txt.trim());
+  if (ehRot(id)) return !!(ultimoL && ultimoL.rots && ultimoL.rots[id.slice(3)]);
   if (id === "logo") return !!s.logo;
   if (id === "foto") return true;
   return false;
