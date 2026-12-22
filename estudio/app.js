@@ -757,7 +757,12 @@ function desenhaLamina(ctx, s, p, opts) {
     if (compDe(s) === "quadro" && achou) { ctx.fillStyle = COR.g900; ctx.fillRect(Math.round(U.x - 80), Math.round(U.y - 80), Math.round(U.w + 160), Math.round(U.h + 160)); L.quadro = { x: U.x - 80, y: U.y - 80, w: U.w + 160, h: U.h + 160 }; }
   }
   var UE = (function () { var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, ok = false; L.items.forEach(function (it) { if (it.id !== "titulo" && it.id !== "subtitulo") return; ok = true; x0 = Math.min(x0, it.rect.x); y0 = Math.min(y0, it.rect.y); x1 = Math.max(x1, it.rect.x + it.rect.w); y1 = Math.max(y1, it.rect.y + it.rect.h); }); return ok ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : { x: 0, y: 0, w: 0, h: 0 }; })();
-  if ((s.fundo === "foto" || ehStory(p)) && temFoto && s.esfModo !== "off" && UE.w > 0) {
+  if (s.caixa && UE.w > 0) {
+    var cxp = 46, cyp = 38, cx0 = Math.round(UE.x - cxp), cw0 = Math.round(UE.w + cxp * 2);
+    if (s.caixaCentro !== false) cx0 = Math.round((W - cw0) / 2);
+    ctx.fillStyle = s.caixa; ctx.fillRect(cx0, Math.round(UE.y - cyp), cw0, Math.round(UE.h + cyp * 2));
+  }
+  if ((s.fundo === "foto" || ehStory(p)) && temFoto && s.esfModo !== "off" && !s.caixa && UE.w > 0) {
     if (s.esfModo === "manual") esfAlpha = Math.min(0.4, Math.max(0, s.esf));
     else {
       // só quando falta contraste: texto claro sobre área clara (fundo medido no próprio retângulo do texto)
@@ -1482,6 +1487,7 @@ function pintaModelo(p, s) {
   $("g-ad").style.display = ehADs(p, s) ? "" : "none";
   if (ehADs(p, s)) pintaAD(p, s);
   if (document.activeElement !== $("f-tarja")) $("f-tarja").value = tarjaModo(p, s);
+  if (document.activeElement !== $("f-caixa")) $("f-caixa").value = s.caixa || "";
   if (ehComp(p)) { $("g-rel").style.display = ""; $("q-rel").hidden = false; return; }
   $("g-rel").style.display = ehRotina(p) ? "none" : "";
   $("q-rel").hidden = ehRotina(p);
@@ -1579,6 +1585,8 @@ function ligaCampos() {
     $("f-diag-tipo").addEventListener("change", function () { var s = lamina(); if (!s) return; s.diag = s.diag || {}; s.diag.tipo = this.value; pedeRedesenho(); toqueProjeto(); });
     $("f-grao").addEventListener("change", function () { var s = lamina(); if (!s) return; s.grao = this.checked; pedeRedesenho(); toqueProjeto(); });
   })();
+  $("f-caixa").addEventListener("change", function () { var s = lamina(); s.caixa = this.value || null; if (s.caixa) { s.cor = s.cor || {}; s.cor.titulo = /^#(EDF0F0|C7CDD3)$/i.test(s.caixa) ? "#1F2228" : "#EDF0F0"; } pedeRedesenho(); toqueProjeto(); });
+  $("f-caixa-todas").addEventListener("click", function () { var p = atual(), v = $("f-caixa").value; p.slides.forEach(function (x) { x.caixa = v || null; if (v) { x.cor = x.cor || {}; x.cor.titulo = /^#(EDF0F0|C7CDD3)$/i.test(v) ? "#1F2228" : "#EDF0F0"; } }); pedeRedesenho(); toqueProjeto(); toast("Caixa aplicada em todas as lâminas."); });
   $("f-tarja").addEventListener("change", function () { var s = lamina(); s.tarja = this.value; pedeRedesenho(); toqueProjeto(); });
   $("f-tarja-todas").addEventListener("click", function () { var p = atual(), v = $("f-tarja").value; p.slides.forEach(function (x) { x.tarja = v; }); pedeRedesenho(); toqueProjeto(); toast("Tarja aplicada em todas as lâminas."); });
   $("f-rot").addEventListener("change", function () { var s = lamina(); s.rotulos = this.checked; atualizaPainel(); pedeRedesenho(); toqueProjeto(); });

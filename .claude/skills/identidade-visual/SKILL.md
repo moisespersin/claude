@@ -273,3 +273,7 @@ O studio tem um seletor de estilo (Padrão | Rotina | Antes e depois), por proje
 - Botão "Retrospectiva" na aba Fotos (ou "Montar retrospectiva" com fotos marcadas): lê a data de cada foto nos metadados (EXIF; se não houver, a data do arquivo) e ordena do ano mais novo para o mais antigo.
 - Cada card: tela dividida esquerda/direita com 2 fotos sempre, o ano em Bold por cima e o mês/ano pequeno sobre cada foto. 1º card é a capa (2026 primeiro), o último é o fechamento; `@moisespersin` só nesses dois.
 - Fotos de gravação de tela com barras pretas: ajustar zoom/posição da foto no card. Fotos ficam só locais.
+
+## Caixa de cor atrás do texto (DECIDIDO)
+- Opção "Caixa de cor atrás do texto" no carrossel (`s.caixa`): retângulo sólido de cor da paleta (grafite, cinza escuro, cinza médio, cinza claro, quase branco), centralizado na horizontal, que acompanha o bloco de texto (sem esfumado atrás). Texto grafite sobre caixa clara, claro sobre caixa escura. Texto pequeno (escala ~0.5), no terço de baixo, altura variando entre lâminas.
+- Na retrospectiva: os textos são do Moisés (um por card, com a data em dezembro de cada ano); rótulos de foto "DEZ aaaa". Fechamento com foto única tratada e frase final.
