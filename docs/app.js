@@ -2280,6 +2280,7 @@ async function montaRetrospectiva(fotos) {
   var anoMax = new Date(com[0].data).getFullYear();
   var p = novoProjeto("feed", "Retrospectiva " + anoMax, lams); p.modelo = "padrao";
   S.projetos.unshift(p); S.atual = p.id; S.idx = 0; agendaSalvar("projeto", p); mostraSecao("carrosseis", true);
+  mandarTratar([fotoPorId(com[0].id), fotoPorId(com[1].id)].filter(Boolean)); // a capa (ano mais novo) passa pelo tratamento de imagem
   var avisos = []; if (sobra) avisos.push("1 foto ficou de fora por falta de par"); if (n > 10) avisos.push("o Instagram aceita 10 cards; apague alguns");
   var apr = com.filter(function (f) { return f.dataOrigem === "arquivo"; }).length; if (apr) avisos.push(apr + " sem data na foto (usei a data do arquivo)");
   toast("Retrospectiva montada: " + n + " cards, de " + anoMax + " para trás." + (avisos.length ? " Atenção: " + avisos.join("; ") + "." : ""));
