@@ -2241,10 +2241,32 @@ async function dataDaFoto(arq) {
 var MESES_ABR = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
 function rotuloData(t) { var d = new Date(t); return MESES_ABR[d.getMonth()] + " " + d.getFullYear(); }
 // retrospectiva: tela dividida com duas fotos por card, do ano mais novo para o mais antigo
-function montaRetrospectiva(fotos) {
+// gravações de tela vêm com faixas pretas em cima e embaixo: detecta e corta
+async function cortaFaixas(f) {
+  try {
+    var im = await new Promise(function (res, rej) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = rej; i.src = f.url; });
+    var w = im.naturalWidth, h = im.naturalHeight, sc = Math.min(1, 400 / w), cw = Math.max(1, Math.round(w * sc)), ch = Math.max(1, Math.round(h * sc));
+    var cv = document.createElement("canvas"); cv.width = cw; cv.height = ch; var cx = cv.getContext("2d"); cx.drawImage(im, 0, 0, cw, ch);
+    var d = cx.getImageData(0, 0, cw, ch).data;
+    function preta(y) { var m = 0; for (var x = 0; x < cw; x += 3) { var k = (y * cw + x) * 4; m = Math.max(m, d[k], d[k + 1], d[k + 2]); if (m > 24) return false; } return true; }
+    var t = 0, b = ch - 1; while (t < ch / 3 && preta(t)) t++; while (b > ch * 2 / 3 && preta(b)) b--;
+    if (t < ch * 0.03 && ch - 1 - b < ch * 0.03) return f;
+    var sy = Math.round(t / sc), sh = Math.round((b - t + 1) / sc), o = document.createElement("canvas"); o.width = w; o.height = sh;
+    o.getContext("2d").drawImage(im, 0, sy, w, sh, 0, 0, w, sh);
+    var blob = await new Promise(function (res) { o.toBlob(res, "image/jpeg", 0.92); });
+    if (!blob) return f;
+    var arq = new File([blob], (f.nome || "foto") + "-corte.jpg", { type: "image/jpeg" }), r = null;
+    var nf = { id: uid("f"), nome: arq.name.replace(/\.[^.]+$/, ""), assetId: null, url: null, status: "nova", versao: "original", criado: Date.now(), data: f.data, dataOrigem: f.dataOrigem, pasta: f.pasta };
+    if (cap.assets) { r = await cap.assets.upload(arq); nf.assetId = r.id; nf.url = r.url; } else nf.url = URL.createObjectURL(arq);
+    S.fotos.unshift(nf); if (nf.assetId) agendaSalvar("foto", nf);
+    return nf;
+  } catch (e) { return f; }
+}
+async function montaRetrospectiva(fotos) {
   var com = fotos.filter(function (f) { return f.url && f.data; }).sort(function (a, b) { return b.data - a.data; });
   if (com.length < 2) { toast("Preciso de pelo menos 2 fotos com data."); return null; }
   var sobra = com.length % 2 ? com[com.length - 1] : null; if (sobra) com = com.slice(0, -1);
+  for (var q = 0; q < com.length; q++) { com[q] = await cortaFaixas(com[q]); }
   var n = com.length / 2, lams = [];
   for (var i = 0; i < n; i++) {
     var a = com[i * 2], b = com[i * 2 + 1], ya = new Date(a.data).getFullYear(), yb = new Date(b.data).getFullYear();
