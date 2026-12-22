@@ -2249,7 +2249,7 @@ async function cortaFaixas(f) {
     var cv = document.createElement("canvas"); cv.width = cw; cv.height = ch; var cx = cv.getContext("2d"); cx.drawImage(im, 0, 0, cw, ch);
     var d = cx.getImageData(0, 0, cw, ch).data;
     function preta(y) { var m = 0; for (var x = 0; x < cw; x += 3) { var k = (y * cw + x) * 4; m = Math.max(m, d[k], d[k + 1], d[k + 2]); if (m > 24) return false; } return true; }
-    var t = 0, b = ch - 1; while (t < ch / 3 && preta(t)) t++; while (b > ch * 2 / 3 && preta(b)) b--;
+    var t = 0, b = ch - 1; while (t < ch * 0.45 && preta(t)) t++; while (b > ch * 0.55 && preta(b)) b--;
     if (t < ch * 0.03 && ch - 1 - b < ch * 0.03) return f;
     var sy = Math.round(t / sc), sh = Math.round((b - t + 1) / sc), o = document.createElement("canvas"); o.width = w; o.height = sh;
     o.getContext("2d").drawImage(im, 0, sy, w, sh, 0, 0, w, sh);
