@@ -268,3 +268,8 @@ O studio tem um seletor de estilo (Padrão | Rotina | Antes e depois), por proje
 
 - Foto nova entra sem tratamento. Quem escolhe o que vai para tratamento é o Moisés (marcar e "Mandar para tratamento").
 - As fotos se organizam em pastas e podem ser arquivadas (ficam em "Arquivadas", fora do seletor de fotos dos cards).
+
+## Retrospectiva (carrossel de tela dividida por ano)
+- Botão "Retrospectiva" na aba Fotos (ou "Montar retrospectiva" com fotos marcadas): lê a data de cada foto nos metadados (EXIF; se não houver, a data do arquivo) e ordena do ano mais novo para o mais antigo.
+- Cada card: tela dividida esquerda/direita com 2 fotos sempre, o ano em Bold por cima e o mês/ano pequeno sobre cada foto. 1º card é a capa (2026 primeiro), o último é o fechamento; `@moisespersin` só nesses dois.
+- Fotos de gravação de tela com barras pretas: ajustar zoom/posição da foto no card. Fotos ficam só locais.

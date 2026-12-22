@@ -812,3 +812,5 @@ textarea.ditando,input.ditando{box-shadow:0 0 0 2px var(--g700)}
 .fb-marca{position:absolute;right:8px;top:8px;width:30px;height:30px;display:grid;place-items:center;background:rgba(255,255,255,.92);border:1px solid var(--g300);border-radius:8px;cursor:pointer}
 .fb-marca input{width:18px;height:18px;margin:0;accent-color:var(--g900)}
 .fb-card.marcada .foto-vis{outline:3px solid var(--g900);outline-offset:-3px}
+.fb-cab-bt{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.fb-data{display:block;font-size:11.5px;font-weight:600;color:var(--g700);letter-spacing:.02em}

@@ -2206,6 +2206,63 @@ function thumbFoto(f) {
   return cv;
 }
 var PEDIDO_TRATAR = "trate as fotos novas do persin studio";
+// ---------- data da foto (metadados EXIF) e retrospectiva ----------
+function exifData(v, base) {
+  var le = v.getUint16(base) === 0x4949;
+  function u16(o) { return v.getUint16(base + o, le); } function u32(o) { return v.getUint32(base + o, le); }
+  function texto(e) { var n = u32(e + 4), off = n > 4 ? u32(e + 8) : e + 8, r = ""; for (var i = 0; i < n - 1; i++) r += String.fromCharCode(v.getUint8(base + off + i)); return r; }
+  var achou = {};
+  function ifd(off, ptr) {
+    var n = u16(off);
+    for (var i = 0; i < n; i++) {
+      var e = off + 2 + i * 12, tag = u16(e);
+      if (tag === 0x9003 || tag === 0x9004 || tag === 0x0132) achou[tag] = texto(e);
+      else if (tag === 0x8769 && ptr) achou.sub = u32(e + 8);
+    }
+  }
+  ifd(u32(4), true); if (achou.sub) ifd(achou.sub, false);
+  var t = achou[0x9003] || achou[0x9004] || achou[0x0132], m = t && /^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(t);
+  return m && Number(m[1]) > 1990 ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime() : null;
+}
+async function dataDaFoto(arq) {
+  try {
+    var v = new DataView(await arq.slice(0, 262144).arrayBuffer());
+    if (v.getUint16(0) === 0xFFD8) {
+      var o = 2;
+      while (o + 4 < v.byteLength) {
+        var m = v.getUint16(o), len = v.getUint16(o + 2);
+        if (m === 0xFFE1 && v.getUint32(o + 4) === 0x45786966) { var t = exifData(v, o + 10); if (t) return { t: t, origem: "exif" }; }
+        if ((m & 0xFF00) !== 0xFF00 || m === 0xFFDA) break; o += 2 + len;
+      }
+    }
+  } catch (e) { /* sem metadados */ }
+  return { t: arq.lastModified || null, origem: "arquivo" };
+}
+var MESES_ABR = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
+function rotuloData(t) { var d = new Date(t); return MESES_ABR[d.getMonth()] + " " + d.getFullYear(); }
+// retrospectiva: tela dividida com duas fotos por card, do ano mais novo para o mais antigo
+function montaRetrospectiva(fotos) {
+  var com = fotos.filter(function (f) { return f.url && f.data; }).sort(function (a, b) { return b.data - a.data; });
+  if (com.length < 2) { toast("Preciso de pelo menos 2 fotos com data."); return null; }
+  var sobra = com.length % 2 ? com[com.length - 1] : null; if (sobra) com = com.slice(0, -1);
+  var n = com.length / 2, lams = [];
+  for (var i = 0; i < n; i++) {
+    var a = com[i * 2], b = com[i * 2 + 1], ya = new Date(a.data).getFullYear(), yb = new Date(b.data).getFullYear();
+    lams.push(novaLamina({
+      tipo: i === 0 ? "capa" : i === n - 1 ? "fechamento" : "conteudo", fundo: "foto", duasFotos: true, divisao: "colunas", rotulos: true,
+      foto: fotoCopia(a), foto2: fotoCopia(b), rot1: rotuloData(a.data), rot2: rotuloData(b.data),
+      titulo: ya === yb ? "**" + ya + "**" : "**" + ya + "** · " + yb, rel: "",
+      pos: "baixo", align: "centro", assinatura: i === 0 || i === n - 1
+    }));
+  }
+  var anoMax = new Date(com[0].data).getFullYear();
+  var p = novoProjeto("feed", "Retrospectiva " + anoMax, lams); p.modelo = "padrao";
+  S.projetos.unshift(p); S.atual = p.id; S.idx = 0; agendaSalvar("projeto", p); mostraSecao("carrosseis", true);
+  var avisos = []; if (sobra) avisos.push("1 foto ficou de fora por falta de par"); if (n > 10) avisos.push("o Instagram aceita 10 cards; apague alguns");
+  var apr = com.filter(function (f) { return f.dataOrigem === "arquivo"; }).length; if (apr) avisos.push(apr + " sem data na foto (usei a data do arquivo)");
+  toast("Retrospectiva montada: " + n + " cards, de " + anoMax + " para trás." + (avisos.length ? " Atenção: " + avisos.join("; ") + "." : ""));
+  return p;
+}
 // ---------- pastas e arquivo ----------
 function pastasFotos() { return S.textos.filter(function (t) { return t.tipo === "pasta"; }); }
 function pastaDe(id) { return pastasFotos().find(function (p) { return p.id === id; }) || null; }
@@ -2239,7 +2296,12 @@ function pintaFotos() {
   bu.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19h14"/></svg><span>Subir fotos</span>';
   bu.addEventListener("click", function () { up.click(); });
   up.addEventListener("change", function () { subirFotos(Array.prototype.slice.call(up.files)); up.value = ""; });
-  cab.appendChild(bu); cab.appendChild(up); pg.appendChild(cab);
+  var br = document.createElement("button"); br.className = "btn"; br.type = "button"; br.textContent = "Retrospectiva"; br.title = "Escolha as fotos: eu leio a data de cada uma e monto o carrossel, do ano mais novo para o mais antigo";
+  var upr = document.createElement("input"); upr.type = "file"; upr.accept = "image/*"; upr.multiple = true; upr.hidden = true;
+  br.addEventListener("click", function () { upr.click(); });
+  upr.addEventListener("change", async function () { var arqs = Array.prototype.slice.call(upr.files); upr.value = ""; if (arqs.length < 2) { toast("Escolha pelo menos 2 fotos."); return; } toast("Lendo as datas das fotos..."); var novas = await subirFotos(arqs, true); if (novas.length) montaRetrospectiva(novas); });
+  var gb0 = document.createElement("div"); gb0.className = "fb-cab-bt"; gb0.appendChild(br); gb0.appendChild(bu); gb0.appendChild(upr);
+  cab.appendChild(gb0); cab.appendChild(up); pg.appendChild(cab);
   var sub = document.createElement("p"); sub.className = "sub"; sub.textContent = "Seu banco de imagens. As fotos entram sem tratamento: marque as que você quer mandar para tratamento. Organize em pastas e arquive o que não usa mais."; pg.appendChild(sub);
 
   var fila = S.fotos.filter(function (f) { return f.status === "fila" && !temVersoes(f) && !f.arquivada; });
@@ -2325,6 +2387,10 @@ function pintaFotos() {
       });
       acoes.appendChild(sp);
     }
+    if (pf !== "arq" && marc.length >= 2) {
+      var rt = document.createElement("button"); rt.type = "button"; rt.className = "btn peq"; rt.textContent = "Montar retrospectiva";
+      rt.addEventListener("click", function () { montaRetrospectiva(marc); S.marcadas = {}; }); acoes.appendChild(rt);
+    }
     var ar = document.createElement("button"); ar.type = "button"; ar.className = "btn peq suave"; ar.textContent = pf === "arq" ? "Desarquivar" : "Arquivar";
     ar.addEventListener("click", function () { marc.forEach(function (f) { marcaFoto(f, { arquivada: pf === "arq" ? null : true }); }); toast(pf === "arq" ? "Fotos desarquivadas." : "Fotos arquivadas. Ficam em Arquivadas."); S.marcadas = {}; pintaFotos(); });
     acoes.appendChild(ar);
@@ -2343,7 +2409,7 @@ function pintaFotos() {
     ck.addEventListener("change", function () { if (ck.checked) S.marcadas[f.id] = true; else delete S.marcadas[f.id]; pintaFotos(); });
     lm.appendChild(ck); c.appendChild(lm);
     var rod = document.createElement("div"); rod.className = "fb-rod";
-    var t = document.createElement("span"); t.className = "t"; t.textContent = f.nome || "foto"; rod.appendChild(t);
+    var t = document.createElement("span"); t.className = "t"; t.textContent = f.nome || "foto"; if (f.data) { var dsp = document.createElement("small"); dsp.className = "fb-data"; dsp.textContent = rotuloData(f.data) + (f.dataOrigem === "arquivo" ? " (arquivo)" : ""); t.appendChild(dsp); } rod.appendChild(t);
     var u = document.createElement("button"); u.type = "button"; u.className = "btn peq"; u.textContent = "Usar"; u.title = "Usar no card aberto";
     u.addEventListener("click", function () { usarFoto(f); }); rod.appendChild(u);
     c.appendChild(rod); gr.appendChild(c);
@@ -2553,6 +2619,7 @@ async function subirFotos(arquivos, silencioso) {
   for (var i = 0; i < arquivos.length; i++) {
     var arq = arquivos[i];
     var f = { id: uid("f"), nome: arq.name.replace(/\.[^.]+$/, ""), assetId: null, url: null, status: "nova", versao: "original", criado: Date.now() };
+    var dd = await dataDaFoto(arq); f.data = dd.t; f.dataOrigem = dd.origem;
     if (S.pastaFiltro && S.pastaFiltro !== "todas" && S.pastaFiltro !== "sem" && S.pastaFiltro !== "arq" && pastaDe(S.pastaFiltro)) f.pasta = S.pastaFiltro;
     try {
       if (cap.assets) { var r = await cap.assets.upload(arq); f.assetId = r.id; f.url = r.url; }
