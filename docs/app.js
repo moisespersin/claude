@@ -2273,7 +2273,7 @@ async function montaRetrospectiva(fotos) {
     lams.push(novaLamina({
       tipo: i === 0 ? "capa" : i === n - 1 ? "fechamento" : "conteudo", fundo: "foto", duasFotos: true, divisao: "colunas", rotulos: true,
       foto: fotoCopia(a), foto2: fotoCopia(b), rot1: rotuloData(a.data), rot2: rotuloData(b.data),
-      titulo: ya === yb ? "**" + ya + "**" : "**" + ya + "** · " + yb, rel: "",
+      titulo: "", rel: "",
       pos: "baixo", align: "centro", assinatura: i === 0 || i === n - 1
     }));
   }
